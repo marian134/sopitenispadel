@@ -28,7 +28,9 @@ URL_PUBLICA = os.environ.get("URL_BASE", "http://127.0.0.1:5000").rstrip("/")
 NEGOCIO = {
     "nombre": "SOPI Sports",
     "localidad": "Quilmes, Provincia de Buenos Aires",
-    "email": "sopisports@gmail.com",
+    # Mail que ven los clientes (Contacto, legales, lista de precios). Por ahora el
+    # personal, porque a sopisports@gmail.com no están llegando los mails (30/11/2026).
+    "email": "mariano.d.vallejos@gmail.com",
     "whatsapp_texto": "+54 9 11 2832-1531",
     "whatsapp_url": "https://wa.me/5491128321531",
     "instagram_url": "https://www.instagram.com/sopi.tenispadel/",
