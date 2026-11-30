@@ -754,7 +754,17 @@ LOCALIDADES_ZONA_SUR_GRATIS = {
 ZONA_GRATIS_TEXTO = "Quilmes, Bernal, Ezpeleta, Hudson, Berazategui, San Francisco Solano y Florencio Varela"
 
 
-def es_zona_sur_gratis(localidad, provincia):
+# Códigos postales de la zona gratis: 1876 a 1888 (Bernal, Quilmes, Solano,
+# Ezpeleta, Berazategui, Hudson y Florencio Varela).
+CP_ZONA_GRATIS = {str(n) for n in range(1876, 1889)}
+
+
+def es_zona_sur_gratis(localidad, provincia, cp=""):
+    """Entrega gratis si el código postal está en la zona o, si no hay código
+    postal válido, si la localidad de Buenos Aires está en la lista."""
+    cp4 = normalizar_cp(cp)
+    if cp4:
+        return cp4 in CP_ZONA_GRATIS
     prov = normalizar_localidad(provincia)
     loc = normalizar_localidad(localidad)
     if prov not in {
@@ -772,8 +782,8 @@ def tarifas_envio(items, subtotal, cp):
 
 def resolver_envio(items, subtotal, cp_texto, codigo, localidad="", provincia=""):
     """Recalcula el envío en servidor; nunca confía en el precio enviado por el navegador."""
-    if es_zona_sur_gratis(localidad, provincia):
-        return 0, "Entrega gratis (Quilmes y alrededores)"
+    if es_zona_sur_gratis(localidad, provincia, cp_texto):
+        return 0, "Entrega gratis a domicilio"
     try:
         opciones = tarifas_envio(items, subtotal, normalizar_cp(cp_texto))
     except micorreo.MiCorreoError:
@@ -2509,10 +2519,10 @@ def envio_cotizar():
     provincia = (datos.get("provincia") or "").strip()
     if not cp:
         return {"error": "Ingresá un código postal de 4 números."}, 400
-    if es_zona_sur_gratis(localidad, provincia):
+    if es_zona_sur_gratis(localidad, provincia, cp):
         return {"opciones": [{
             "codigo": "zona-sur-gratis",
-            "nombre": "Entrega gratis (Quilmes y alrededores)",
+            "nombre": "Entrega gratis a domicilio",
             "precio": 0,
             "plazo_min": None,
             "plazo_max": None,
