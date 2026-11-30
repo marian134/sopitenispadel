@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, abort, Response
+from flask import Flask, render_template, request, redirect, url_for, session, abort, Response, has_request_context
 import os
 import re
 import csv
@@ -267,6 +267,8 @@ def avisar_cliente(pedido, motivo):
         asunto = f"SOPI Sports: tu pedido #{pedido.id} está en camino"
     elif motivo == "listo":
         asunto = f"SOPI Sports: tu pedido #{pedido.id} está listo para retirar"
+    elif motivo == "recordatorio":
+        asunto = f"Tu pedido #{pedido.id} en SOPI sigue reservado"
     else:
         asunto = f"SOPI Sports: recibimos tu pedido #{pedido.id}"
 
@@ -279,6 +281,8 @@ def avisar_cliente(pedido, motivo):
         transferencia=DATOS_TRANSFERENCIA,
         whatsapp=WHATSAPP_VENDEDOR,
         url_seguimiento=URL_SEGUIMIENTO_CORREO,
+        link_pagar=f"{link_pedido(pedido)}/pagar",
+        vence=(pedido.creado_en + timedelta(hours=HORAS_VENCIMIENTO) - timedelta(hours=3)),  # hora argentina
     )
     try:
         mensaje = Message(
@@ -382,6 +386,7 @@ with app.app_context():
         "token": "VARCHAR(40)",
         "entrega_estado": "VARCHAR(20)",
         "seguimiento": "VARCHAR(60)",
+        "recordatorio_en": "TIMESTAMP",
     }
 
     for nombre_columna, tipo_columna in nuevas_columnas_pedidos.items():
@@ -3222,6 +3227,115 @@ def vencer_pedidos_viejos():
     if viejos:
         db.session.commit()
     return len(viejos)
+
+
+# Recordatorio de pago: a las HORAS_RECORDATORIO del pedido, si sigue sin pagar,
+# le llega UN mail al cliente con el botón para pagar. No se manda si al pedido
+# le quedan menos de 6 horas (ya casi vence) ni si no dejó mail.
+HORAS_RECORDATORIO = 24
+_ultimo_chequeo_recordatorios = {"t": None}
+
+
+def enviar_recordatorios_pago():
+    """Manda los recordatorios pendientes. Devuelve cuántos mandó."""
+    ahora = datetime.utcnow()
+    candidatos = (Pedido.query
+                  .filter(Pedido.estado == ESTADO_PENDIENTE,
+                          Pedido.recordatorio_en == None,                               # noqa: E711
+                          Pedido.email_cliente != None, Pedido.email_cliente != "",      # noqa: E711
+                          Pedido.creado_en <= ahora - timedelta(hours=HORAS_RECORDATORIO),
+                          Pedido.creado_en > ahora - timedelta(hours=HORAS_VENCIMIENTO - 6))
+                  .all())
+    enviados = 0
+    for p in candidatos:
+        # Se "reserva" el pedido con un UPDATE condicional: si dos procesos lo
+        # agarran a la vez, solo uno lo manda.
+        tomado = db.session.execute(
+            db.update(Pedido).where(Pedido.id == p.id, Pedido.recordatorio_en == None)  # noqa: E711
+            .values(recordatorio_en=ahora)
+        ).rowcount
+        db.session.commit()
+        if not tomado:
+            continue
+        pedido = db.session.get(Pedido, p.id)
+        if has_request_context():
+            mandado = avisar_cliente(pedido, "recordatorio")
+        else:
+            # En segundo plano no hay una visita en curso: se arma una "de mentira"
+            # para que las plantillas del mail funcionen igual.
+            with app.test_request_context("/", base_url=URL_PUBLICA):
+                mandado = avisar_cliente(pedido, "recordatorio")
+        if mandado:
+            enviados += 1
+    return enviados
+
+
+def _chequear_recordatorios():
+    try:
+        with app.app_context():
+            vencer_pedidos_viejos()
+            enviar_recordatorios_pago()
+    except Exception:
+        app.logger.exception("Error mandando recordatorios de pago")
+
+
+@app.before_request
+def revisar_pedidos_pendientes():
+    """Como no hay tareas programadas, cada 15 minutos (con la primera visita
+    que llegue) se revisan en segundo plano los pedidos sin pagar."""
+    if request.endpoint in (None, "static") or app.config.get("TESTING"):
+        return
+    ahora = datetime.utcnow()
+    ultimo = _ultimo_chequeo_recordatorios["t"]
+    if ultimo and ahora - ultimo < timedelta(minutes=15):
+        return
+    _ultimo_chequeo_recordatorios["t"] = ahora
+    import threading
+    threading.Thread(target=_chequear_recordatorios, daemon=True).start()
+
+
+@app.route("/pedido/<int:pedido_id>/<token>/pagar")
+def pedido_pagar_de_nuevo(pedido_id, token):
+    """Botón del recordatorio: vuelve a abrir el pago de Mercado Pago de un
+    pedido que quedó sin pagar (mismos productos y precios del pedido)."""
+    pedido = db.session.get(Pedido, pedido_id)
+    if not pedido or not pedido.token or not hmac.compare_digest(pedido.token, token):
+        abort(404)
+    pedidos = session.get("pedidos", [])
+    if pedido_id not in pedidos:
+        session["pedidos"] = pedidos + [pedido_id]
+    if pedido.estado != ESTADO_PENDIENTE or pedido.medio_pago != "mercadopago" or mp is None:
+        return redirect(url_for("pedido_detalle", pedido_id=pedido_id))
+    items = [{"title": nombre_con_talle(l.nombre_producto, l.talle), "quantity": int(l.cantidad),
+              "unit_price": float(l.precio_unitario), "currency_id": "ARS"} for l in pedido.lineas]
+    if pedido.costo_envio:
+        items.append({"title": f"Envío {pedido.servicio_envio or 'Correo Argentino'}", "quantity": 1,
+                      "unit_price": float(pedido.costo_envio), "currency_id": "ARS"})
+    datos = {
+        "items": items,
+        "external_reference": str(pedido.id),
+        "payer": {"name": pedido.nombre_cliente or "", "email": pedido.email_cliente or ""},
+        "statement_descriptor": "SOPI SPORTS",
+        "back_urls": {
+            "success": f"{URL_PUBLICA}/pago/exitoso",
+            "failure": f"{URL_PUBLICA}/pago/fallido",
+            "pending": f"{URL_PUBLICA}/pago/pendiente",
+        },
+    }
+    if URL_PUBLICA.startswith("https://"):
+        datos["auto_return"] = "approved"
+        datos["notification_url"] = f"{URL_PUBLICA}/mp/webhook"
+    try:
+        r = mp.preference().create(datos)
+        destino = r.get("response", {}).get("init_point") if r.get("status") == 201 else None
+    except Exception:
+        app.logger.exception("No se pudo volver a abrir el pago del pedido %s", pedido.id)
+        destino = None
+    if not destino:
+        return redirect(url_for("pedido_detalle", pedido_id=pedido_id))
+    pedido.mp_preference_id = r["response"].get("id")
+    db.session.commit()
+    return redirect(destino)
 
 
 @app.template_filter("vence_en")

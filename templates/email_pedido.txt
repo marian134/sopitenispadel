@@ -2,7 +2,14 @@
 {% if pedido.seguimiento %}Número de seguimiento: {{ pedido.seguimiento }}
 Seguilo en: {{ url_seguimiento }}{% endif %}{% elif motivo == "listo" %}¡Hola {{ pedido.nombre_cliente }}! Tu pedido #{{ pedido.id }} está listo para retirar en Quilmes.
 Escribinos por WhatsApp para coordinar día y horario.{% elif motivo == "pagado" %}¡Hola {{ pedido.nombre_cliente }}! Confirmamos el pago de tu pedido #{{ pedido.id }}.
-Ya lo estamos preparando.{% else %}¡Hola {{ pedido.nombre_cliente }}! Recibimos tu pedido #{{ pedido.id }}.
+Ya lo estamos preparando.{% elif motivo == "recordatorio" %}¡Hola {{ pedido.nombre_cliente }}! Armaste el pedido #{{ pedido.id }} pero todavía no nos llegó el pago.
+Te lo guardamos hasta el {{ vence.strftime('%d/%m a las %H:%M') }} h; después liberamos los productos.
+{% if pedido.medio_pago == "transferencia" %}Para confirmarlo, transferí {{ pedido.total|pesos }} a:
+  Titular: {{ transferencia.titular }}
+  CBU/CVU: {{ transferencia.cbu }}
+  Alias: {{ transferencia.alias }}
+y mandanos el comprobante por WhatsApp{% if whatsapp %} (+{{ whatsapp }}){% endif %} o respondiendo este mail.{% else %}Terminá el pago con Mercado Pago acá: {{ link_pagar }}{% endif %}
+Si tuviste algún problema para pagar, respondé este mail y lo resolvemos.{% else %}¡Hola {{ pedido.nombre_cliente }}! Recibimos tu pedido #{{ pedido.id }}.
 Para confirmarlo, transferí {{ pedido.total|pesos }} a:
   Titular: {{ transferencia.titular }}
   CBU/CVU: {{ transferencia.cbu }}

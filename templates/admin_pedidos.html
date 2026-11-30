@@ -69,7 +69,7 @@
       <h2>#{{ p.id }} <small>{{ p.creado_en|hora_ar }}</small></h2>
       <div class="ap-tags">
         {% if p.estado == "pagado" %}<span class="ap-tag t-ok">Pagado</span>
-        {% elif p.estado == "pendiente" %}<span class="ap-tag t-pend">Esperando pago · vence en {{ p.creado_en|vence_en }} h</span>
+        {% elif p.estado == "pendiente" %}<span class="ap-tag t-pend">Esperando pago · vence en {{ p.creado_en|vence_en }} h{% if p.recordatorio_en %} · 📩 recordatorio enviado{% endif %}</span>
         {% else %}<span class="ap-tag t-mal">Cancelado</span>{% endif %}
         {% if p.estado == "pagado" %}
           {% if p.entrega_estado == "preparando" %}<span class="ap-tag t-azul">En preparación</span>

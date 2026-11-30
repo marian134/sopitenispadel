@@ -2,6 +2,7 @@
 <html lang="es">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
 <body style="margin:0;padding:0;background:#eef1f6;font-family:Arial,Helvetica,sans-serif;color:#0f2a55;">
+{% if motivo == "recordatorio" %}<div style="display:none;max-height:0;overflow:hidden;">Te lo guardamos hasta el {{ vence.strftime('%d/%m a las %H:%M') }} h. Terminá el pago en un minuto.</div>{% endif %}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#eef1f6;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:14px;overflow:hidden;">
@@ -40,6 +41,18 @@
       <p style="margin:0;font-size:15px;line-height:1.5;color:#3a4a66;">
         Confirmamos el pago de tu pedido <strong>#{{ pedido.id }}</strong> y ya lo estamos preparando.
       </p>
+    {% elif motivo == "recordatorio" %}
+      <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E57E3C;letter-spacing:.5px;">TU PEDIDO SIGUE RESERVADO</p>
+      <h1 style="margin:0 0 10px;font-size:22px;">¡Hola, {{ pedido.nombre_cliente }}!</h1>
+      <p style="margin:0 0 10px;font-size:15px;line-height:1.5;color:#3a4a66;">
+        Armaste el pedido <strong>#{{ pedido.id }}</strong> pero todavía no nos llegó el pago.
+        Te lo guardamos hasta el <strong>{{ vence.strftime('%d/%m a las %H:%M') }} h</strong>; después liberamos los productos.
+      </p>
+      <p style="margin:0;font-size:15px;line-height:1.5;color:#3a4a66;">
+        {% if pedido.medio_pago == "transferencia" %}Para confirmarlo, transferí el total y mandanos el comprobante.
+        {% else %}Podés terminar el pago con Mercado Pago desde el botón de abajo.{% endif %}
+        Si tuviste algún problema para pagar, respondé este mail y lo resolvemos.
+      </p>
     {% else %}
       <p style="margin:0 0 6px;font-size:13px;font-weight:700;color:#E57E3C;letter-spacing:.5px;">PEDIDO RECIBIDO</p>
       <h1 style="margin:0 0 10px;font-size:22px;">¡Hola, {{ pedido.nombre_cliente }}!</h1>
@@ -50,7 +63,7 @@
     {% endif %}
   </td></tr>
 
-  {% if motivo == "recibido" and pedido.medio_pago == "transferencia" %}
+  {% if motivo in ("recibido", "recordatorio") and pedido.medio_pago == "transferencia" %}
   <tr><td style="padding:16px 24px 0;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff6ef;border:1px solid #f3cfb4;border-radius:10px;">
       <tr><td style="padding:14px 16px;font-size:14px;line-height:1.7;">
@@ -88,7 +101,12 @@
   </td></tr>
 
   <tr><td align="center" style="padding:24px;">
+    {% if motivo == "recordatorio" and pedido.medio_pago == "mercadopago" %}
+    <a href="{{ link_pagar }}" style="display:inline-block;background:#E57E3C;color:#ffffff;text-decoration:none;font-weight:700;font-size:16px;padding:14px 28px;border-radius:999px;">Pagar mi pedido con Mercado Pago</a>
+    <p style="margin:10px 0 0;font-size:13px;"><a href="{{ link }}" style="color:#144280;">Ver mi pedido</a></p>
+    {% else %}
     <a href="{{ link }}" style="display:inline-block;background:#E57E3C;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:13px 26px;border-radius:999px;">Ver mi pedido</a>
+    {% endif %}
     {% if whatsapp %}
     <p style="margin:14px 0 0;font-size:13px;color:#55657f;">
       ¿Dudas? <a href="https://wa.me/{{ whatsapp }}?text={{ ('Hola! Te escribo por el pedido #' ~ pedido.id)|urlencode }}" style="color:#144280;font-weight:700;">Escribinos por WhatsApp</a> o respondé este mail.
