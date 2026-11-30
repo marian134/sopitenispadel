@@ -105,6 +105,17 @@
         <button class="btn btn-outline" disabled>Sin stock</button>
       {% endif %}
 
+      {% if producto.stock > 0 %}
+      {# Barra fija abajo en el celular: precio + botón siempre a mano (se esconde cuando se ve el botón original) #}
+      <div class="pf-barra" id="pf-barra" hidden>
+        <div class="pf-barra-precio">
+          <strong>{{ producto.precio|pesos }}</strong>
+          {% if precio_transferencia %}<span>Transferencia: {{ precio_transferencia|pesos }}</span>{% endif %}
+        </div>
+        <button type="button" class="btn btn-primary" id="pf-barra-btn">Agregar al carrito</button>
+      </div>
+      {% endif %}
+
       {% if combo %}
       <form method="post" action="{{ url_for('carrito_agregar_combo', combo_id=combo.id) }}" class="pf-combo">
         <span class="pf-combo-chip">PROMO</span>
@@ -243,6 +254,20 @@
   .pf .hb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .pf .hb-grid .shop-product-image { height: auto; aspect-ratio: 1 / 1; }
   .pf .hb-grid .shop-product-image img { width: 100%; height: 100%; object-fit: contain; }
+  .pf-barra { display: none; }
+  @media (max-width: 900px) {
+    .pf-barra:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 990;
+      align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: var(--surface, #0d1830); border-top: 1px solid var(--line, #1c2b4a);
+      box-shadow: 0 -8px 24px rgba(0,0,0,.35); }
+    .pf-barra-precio { flex: 1; min-width: 0; line-height: 1.2; }
+    .pf-barra-precio strong { display: block; font-size: 20px; color: var(--amarillo, #EAE339); }
+    .pf-barra-precio span { display: block; font-size: 12px; color: var(--verde, #8fb487); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pf-barra .btn { flex: 0 0 auto; min-height: 48px; padding: 0 18px; font-size: 15px; width: auto; }
+    body.con-barra .wa-float { bottom: 86px; }
+    body.con-barra .wa-burbuja { bottom: 154px; }
+    body.con-barra { padding-bottom: 76px; }
+  }
   @media (max-width: 900px) {
     .pf-grid { grid-template-columns: 1fr; gap: 20px; }
     .pf-precio { font-size: 34px; }
@@ -302,6 +327,26 @@
       var cant = parseInt((document.getElementById('cantidad') || {}).value, 10) || 1;
       sopiEvento('add_to_cart', {value: {{ producto.precio }} * cant, items: [Object.assign({}, item, {quantity: cant})]});
     });
+
+    /* Barra fija del celular: aparece cuando el botón original no está en pantalla */
+    var barra = document.getElementById('pf-barra');
+    var original = form && form.querySelector('button[type=submit]');
+    if (barra && original && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entradas) {
+        var visible = entradas[0].isIntersecting;
+        barra.hidden = visible;
+        document.body.classList.toggle('con-barra', !visible);
+      }).observe(original);
+      document.getElementById('pf-barra-btn').addEventListener('click', function () {
+        // si hay que elegir talle, lo lleva al selector; si no, agrega directo
+        var talles = form.querySelector('input[name=talle]');
+        if (talles && !form.querySelector('input[name=talle]:checked')) {
+          form.scrollIntoView({behavior: 'smooth', block: 'center'});
+          return;
+        }
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      });
+    }
   })();
 </script>
 {% endblock %}

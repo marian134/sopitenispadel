@@ -11,6 +11,33 @@
 .carrito-cantidad .cantidad-control input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .carrito-eliminar-form { display: block; }
 .carrito-paso-siguiente { margin: 0 0 14px; font-size: 14px; color: #64748b; line-height: 1.4; }
+.carrito-seguir-link { display: inline-block; margin-top: 10px; font-size: 15px; font-weight: 600;
+  color: var(--muted, #9fb0cc); text-decoration: underline; text-underline-offset: 3px; }
+.carrito-seguir-link:hover { color: var(--lime, #E57E3C); }
+.carrito-transf { margin: 10px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; line-height: 1.4;
+  background: rgba(143,180,135,.12); border: 1px solid rgba(143,180,135,.4); }
+.carrito-transf strong { color: var(--verde, #8fb487); }
+.carrito-transf span { display: block; font-size: 12px; color: var(--muted, #9fb0cc); }
+.carrito-envio { margin: 10px 0 0; font-size: 14px; }
+.carrito-envio p { margin: 0 0 6px; }
+.carrito-envio.ok p { color: var(--verde, #8fb487); }
+.carrito-envio-barra { height: 8px; border-radius: 999px; background: rgba(159,176,204,.2); overflow: hidden; }
+.carrito-envio-barra span { display: block; height: 100%; border-radius: 999px; background: var(--lime, #E57E3C); }
+.btn-checkout { text-transform: none !important; letter-spacing: 0 !important; font-size: 17px !important; }
+.carrito-barra { display: none; }
+@media (max-width: 900px) {
+  .carrito-barra:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 990;
+    align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--surface, #0d1830); border-top: 1px solid var(--line, #1c2b4a); box-shadow: 0 -8px 24px rgba(0,0,0,.35); }
+  .carrito-barra > div { flex: 1; min-width: 0; line-height: 1.2; }
+  .carrito-barra strong { display: block; font-size: 20px; color: var(--amarillo, #EAE339); }
+  .carrito-barra span { display: block; font-size: 12px; color: var(--verde, #8fb487); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .carrito-barra a { flex: 0 0 auto; display: flex; align-items: center; min-height: 48px; padding: 0 18px; border-radius: 10px;
+    background: var(--lime, #E57E3C); color: #fff; font-weight: 800; font-size: 15px; text-decoration: none; }
+  body.con-barra .wa-float { bottom: 86px; }
+  body.con-barra .wa-burbuja { bottom: 154px; }
+  body.con-barra { padding-bottom: 76px; }
+}
 .carrito-combo-nota { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--lime, #E57E3C); }
 .carrito-combo-ahorro span:last-child { color: var(--verde, #8fb487); font-weight: 800; }
 .carrito-combo-sugerencia { margin: 10px 0; padding: 12px 14px; border-radius: 12px; gap: 8px;
@@ -29,9 +56,7 @@
     <span class="carrito-eyebrow">SOPI SPORTS</span>
     <h1>Tu carrito</h1>
     <p>Revisá tus productos antes de finalizar tu compra.</p>
-    <a href="{{ url_for('catalogo', deporte_slug='tenis') }}" class="carrito-seguir-comprando">
-    ← SEGUIR COMPRANDO
-</a>
+    <a href="{{ url_for('portada') }}" class="carrito-seguir-link">← Seguir comprando</a>
 </div>
 
 {% if items %}
@@ -219,6 +244,22 @@
             </strong>
         </div>
 
+        {% if total_transferencia and total_transferencia < total %}
+        <div class="carrito-transf">
+            🏦 Pagando por transferencia: <strong>{{ total_transferencia|pesos }}</strong>
+            <span>Ahorrás {{ (total - total_transferencia)|pesos }}. Lo elegís en el próximo paso.</span>
+        </div>
+        {% endif %}
+
+        {% if total < envio_gratis_desde %}
+        <div class="carrito-envio">
+            <p>🚚 Te faltan <strong>{{ (envio_gratis_desde - total)|pesos }}</strong> para el <strong>envío gratis</strong></p>
+            <div class="carrito-envio-barra"><span style="width: {{ (total * 100 / envio_gratis_desde)|round|int }}%"></span></div>
+        </div>
+        {% else %}
+        <div class="carrito-envio ok"><p>🚚 <strong>¡Tenés envío gratis!</strong> a todo el país</p></div>
+        {% endif %}
+
         <div class="resumen-separador"></div>
 
         <p class="carrito-paso-siguiente">
@@ -226,9 +267,18 @@
             Si tenés un código de descuento, lo cargás ahí.
         </p>
 
-        <a href="{{ url_for('carrito_pagar') }}" class="btn-checkout">
-            IR A PAGAR
+        <a href="{{ url_for('carrito_pagar') }}" class="btn-checkout" id="btn-checkout">
+            Finalizar compra · {{ total|pesos }}
         </a>
+
+        {# Barra fija en el celular: el botón de pagar siempre a mano #}
+        <div class="carrito-barra" id="carrito-barra" hidden>
+            <div>
+                <strong>{{ total|pesos }}</strong>
+                {% if total_transferencia and total_transferencia < total %}<span>Transferencia: {{ total_transferencia|pesos }}</span>{% endif %}
+            </div>
+            <a href="{{ url_for('carrito_pagar') }}">Finalizar compra</a>
+        </div>
 
         {% if whatsapp_numero %}
 
@@ -315,6 +365,18 @@ function cambiarCantidad(button, cambio) {
 
     form.submit();
 }
+
+/* Barra fija del celular: aparece cuando el botón "Finalizar compra" no está en pantalla */
+(function () {
+    var barra = document.getElementById('carrito-barra');
+    var boton = document.getElementById('btn-checkout');
+    if (!barra || !boton || !('IntersectionObserver' in window)) return;
+    new IntersectionObserver(function (entradas) {
+        var visible = entradas[0].isIntersecting;
+        barra.hidden = visible;
+        document.body.classList.toggle('con-barra', !visible);
+    }).observe(boton);
+})();
 
 </script>
 

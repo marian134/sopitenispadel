@@ -800,6 +800,15 @@ def url_filtro(clave=None, valor=None, limpiar=()):
 
 
 @app.context_processor
+def aviso_agregado_ctx():
+    """Lo que se acaba de agregar al carrito (se muestra una sola vez)."""
+    if request.endpoint in ("carrito_ver", "carrito_pagar"):
+        session.pop("agregado", None)   # en el carrito ya se ve
+        return {"aviso_agregado": None}
+    return {"aviso_agregado": session.pop("agregado", None)}
+
+
+@app.context_processor
 def whatsapp_ctx():
     """Mensaje del botón flotante de WhatsApp según la página en la que está el
     cliente (así ya sabemos de qué producto habla), y el texto de la burbujita
@@ -1837,6 +1846,10 @@ def carrito_ver():
         "ahorro_combos": ahorro_combos(items),
 
         "combos_sugeridos": combos_casi(items),
+
+        "total_transferencia": total_con_transferencia(items) if items else 0,
+
+        "envio_gratis_desde": ENVIO_GRATIS_DESDE,
     })
 
     return render_template(
@@ -1865,6 +1878,7 @@ def carrito_agregar_combo(combo_id):
         clave = clave_carrito(p.id)
         carrito[clave] = min(p.stock, carrito.get(clave, 0) + faltan)
     session["carrito"] = carrito
+    session["agregado"] = {"nombre": combo["titulo"], "imagen": "", "precio": combo["precio"]}
     session.modified = True
     return redirect(url_for("carrito_ver"))
 
@@ -1918,6 +1932,13 @@ def carrito_agregar(producto_id):
     )
 
     session["carrito"] = carrito
+
+    # Aviso "✓ Agregaste ..." que se muestra una vez en la página siguiente
+    session["agregado"] = {
+        "nombre": nombre_con_talle(producto.nombre, talle),
+        "imagen": (producto.imagen or "").lower(),
+        "precio": producto.precio,
+    }
 
     session.modified = True
 

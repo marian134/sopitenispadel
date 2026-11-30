@@ -140,6 +140,50 @@
 
 <body{% if deporte_slug %} data-deporte="{{ deporte_slug }}"{% endif %}>
 
+{% if aviso_agregado %}
+{# Confirmación al agregar al carrito (aviso_agregado_ctx en app.py) #}
+<div class="ag-aviso" id="ag-aviso" role="status" aria-live="polite">
+  <button type="button" class="ag-x" aria-label="Cerrar" onclick="document.getElementById('ag-aviso').remove()">&times;</button>
+  <div class="ag-fila">
+    {% if aviso_agregado.imagen %}
+    <img src="{{ url_for('static', filename='img/' ~ aviso_agregado.imagen) }}" alt="" width="56" height="56">
+    {% endif %}
+    <div>
+      <strong>✓ Agregaste al carrito</strong>
+      <span>{{ aviso_agregado.nombre }} · {{ aviso_agregado.precio|pesos }}</span>
+    </div>
+  </div>
+  <div class="ag-botones">
+    <a href="{{ url_for('carrito_pagar') }}" class="ag-pagar">Ir a pagar</a>
+    <a href="{{ url_for('carrito_ver') }}" class="ag-ver">Ver carrito</a>
+    <button type="button" class="ag-seguir" onclick="document.getElementById('ag-aviso').remove()">Seguir comprando</button>
+  </div>
+</div>
+<style>
+  .ag-aviso { position: fixed; z-index: 1100; right: 18px; top: 18px; width: min(380px, calc(100% - 24px));
+    background: #fff; color: #0b1530; border-radius: 16px; padding: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45);
+    font-family: "Archivo", Arial, sans-serif; animation: ag-entra .3s ease-out; }
+  .ag-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 24px; line-height: 1;
+    color: #6b7a93; cursor: pointer; padding: 4px; }
+  .ag-fila { display: flex; gap: 12px; align-items: center; padding-right: 22px; }
+  .ag-fila img { width: 56px; height: 56px; object-fit: contain; border-radius: 10px; background: #f2f4f8; flex: 0 0 56px; }
+  .ag-fila strong { display: block; color: #1f7a3a; font-size: 15px; }
+  .ag-fila span { display: block; font-size: 14px; line-height: 1.35; margin-top: 2px; }
+  .ag-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .ag-botones a, .ag-botones button { display: flex; align-items: center; justify-content: center; min-height: 44px;
+    border-radius: 10px; font-weight: 800; font-size: 15px; text-decoration: none; cursor: pointer; font-family: inherit; }
+  .ag-pagar { background: #E57E3C; color: #fff; }
+  .ag-ver { border: 1px solid #cfd6e3; color: #0b1530; }
+  .ag-seguir { grid-column: 1 / -1; border: 0; background: none; color: #4a5875; font-weight: 600 !important; min-height: 36px !important; }
+  @keyframes ag-entra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 640px) {
+    .ag-aviso { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; }
+    @keyframes ag-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .ag-aviso { animation: none; } }
+</style>
+{% endif %}
+
 <a class="wa-float" data-wa-origen="boton flotante"
    href="https://wa.me/5491128321531?text={{ wa_mensaje|urlencode }}"
    target="_blank" rel="noopener" aria-label="Escribinos por WhatsApp">
