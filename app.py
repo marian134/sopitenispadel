@@ -721,22 +721,67 @@ def normalizar_cp(texto):
     return m.group(0) if m else None
 
 
+# Localidades con entrega propia gratuita: corredor de Zona Sur desde Quilmes
+# hasta La Plata. La validación se hace en el servidor usando localidad y provincia.
+def normalizar_localidad(texto):
+    texto = unicodedata.normalize("NFKD", (texto or "").strip().lower())
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    texto = re.sub(r"[^a-z0-9]+", " ", texto)
+    return " ".join(texto.split())
+
+
+LOCALIDADES_ZONA_SUR_GRATIS = {
+    "avellaneda", "wilde", "sarandi", "dominico", "villa dominico",
+    "gerli", "dock sud", "piñeyro",
+    "lanus", "lanus este", "lanus oeste", "remedios de escalada",
+    "valentin alsina", "monte chingolo",
+    "banfield", "lomas de zamora", "temperley", "turdera",
+    "llavallol", "barrio san jose", "villa centenario", "villa fiorito",
+    "quilmes", "quilmes oeste", "quilmes este", "bernal", "bernal oeste",
+    "bernal este", "don bosco", "ezpeleta", "ezpeleta oeste", "ezpeleta este",
+    "san francisco solano", "solano",
+    "berazategui", "berazategui oeste", "berazategui este", "platanos",
+    "hudson", "ranelagh", "sourigues", "juan maria gutierrez", "pereyra",
+    "florencio varela", "varela", "bosques", "ingeniero allan",
+    "santa rosa", "villa vattee", "el pato",
+    "adrogue", "burzaco", "rafael calzada", "longchamps", "glew",
+    "claypole", "malvinas argentinas", "ministro rivadavia", " jose marmol",
+    "ezeiza", "tristan suarez", "canning", "la union", "speggazzini",
+    "monte grande", "el jaguel", "9 de abril",
+    "la plata", "tolosa", "ringuelet", "gonnet", "city bell",
+    "villa elisa", "los hornos", "san carlos", "melchor romero",
+    "abasto", "olmos", "lisandro olmos", "sicap", "arana",
+    "ensenada", "punta lara", "berisso", "villa argüello",
+}
+
+
+def es_zona_sur_gratis(localidad, provincia):
+    prov = normalizar_localidad(provincia)
+    loc = normalizar_localidad(localidad)
+    if prov not in {
+        "buenos aires", "provincia de buenos aires", "pcia buenos aires",
+        "bs as", "gba", "gran buenos aires",
+    }:
+        return False
+    return loc in {normalizar_localidad(x) for x in LOCALIDADES_ZONA_SUR_GRATIS}
+
+
 def tarifas_envio(items, subtotal, cp):
-    """Opciones de envío para el carrito. Lanza MiCorreoError si la API falla."""
-    tarifas = micorreo.cotizar_envio(cp, dimensiones_carrito(items))
-    if subtotal >= ENVIO_GRATIS_DESDE:
-        # envío gratis: solo la opción más barata, a costo 0 para el cliente
-        return [dict(tarifas[0], precio_original=tarifas[0]["precio"], precio=0)]
-    return tarifas
+    """Fuera de Zona Sur, el envío siempre se cobra según Correo Argentino."""
+    return micorreo.cotizar_envio(cp, dimensiones_carrito(items))
 
 
-def resolver_envio(items, subtotal, cp_texto, codigo):
-    """Devuelve (costo, servicio). Se recalcula SIEMPRE acá: nunca viene del navegador."""
+def resolver_envio(items, subtotal, cp_texto, codigo, localidad="", provincia=""):
+    """Recalcula el envío en servidor; nunca confía en el precio enviado por el navegador."""
+    if es_zona_sur_gratis(localidad, provincia):
+        return 0, "Entrega gratis Zona Sur"
     try:
         opciones = tarifas_envio(items, subtotal, normalizar_cp(cp_texto))
     except micorreo.MiCorreoError:
         app.logger.exception("No se pudo cotizar el envío")
-        return 0, "A coordinar"
+        raise
+    if not opciones:
+        raise micorreo.MiCorreoError("Correo Argentino no devolvió tarifas para ese destino.")
     elegida = next((o for o in opciones if o["codigo"] == codigo), opciones[0])
     return elegida["precio"], elegida["nombre"]
 
@@ -2454,9 +2499,20 @@ def envio_cotizar():
     if not items:
         return {"error": "Tu carrito está vacío."}, 400
 
-    cp = normalizar_cp((request.get_json(silent=True) or {}).get("cp"))
+    datos = request.get_json(silent=True) or {}
+    cp = normalizar_cp(datos.get("cp"))
+    localidad = (datos.get("localidad") or "").strip()
+    provincia = (datos.get("provincia") or "").strip()
     if not cp:
         return {"error": "Ingresá un código postal de 4 números."}, 400
+    if es_zona_sur_gratis(localidad, provincia):
+        return {"opciones": [{
+            "codigo": "zona-sur-gratis",
+            "nombre": "Entrega gratis Zona Sur",
+            "precio": 0,
+            "plazo_min": None,
+            "plazo_max": None,
+        }]}
 
     try:
         opciones = tarifas_envio(items, total, cp)
@@ -2647,12 +2703,20 @@ def carrito_pagar():
 
     costo_envio, servicio_envio = 0, None
     if modalidad_entrega == "envio":
-        costo_envio, servicio_envio = resolver_envio(
-            items,
-            total,
-            datos_cliente["codigo_postal"],
-            request.form.get("servicio_envio"),
-        )
+        try:
+            costo_envio, servicio_envio = resolver_envio(
+                items,
+                total,
+                datos_cliente["codigo_postal"],
+                request.form.get("servicio_envio"),
+                datos_cliente["localidad"],
+                datos_cliente["provincia"],
+            )
+        except micorreo.MiCorreoError:
+            return mostrar_pago(
+                "No pudimos calcular el envío con Correo Argentino. "
+                "Revisá el código postal o intentá nuevamente más tarde."
+            )
 
     # -----------------------------------------------------
     # MERCADO PAGO

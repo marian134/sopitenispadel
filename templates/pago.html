@@ -148,7 +148,7 @@
                         <div class="co-opcion-box">
                             <div class="co-opcion-texto">
                                 <strong>📍 Retiro en Quilmes</strong>
-                                <span>Coordinamos día y horario con vos.</span>
+                                <span>Coordinamos día y horario con vos. También entregamos gratis en Zona Sur hasta La Plata.</span>
                             </div>
                             <em class="co-etiqueta" style="font-style:normal">Sin costo</em>
                         </div>
@@ -159,7 +159,7 @@
                         <div class="co-opcion-box">
                             <div class="co-opcion-texto">
                                 <strong>📦 Envío a domicilio</strong>
-                                <span>Por Correo Argentino. Calculamos el costo con tu código postal.</span>
+                                <span>Gratis en Zona Sur hasta La Plata. Fuera de esa zona, calculamos el envío con Correo Argentino.</span>
                             </div>
                         </div>
                     </label>
@@ -209,7 +209,7 @@
                         <div class="co-envio">
                             <h3>🚚 Costo de envío</h3>
                             <div id="opciones-envio">
-                                <p class="co-envio-estado">Ingresá tu código postal para calcular el envío.</p>
+                                <p class="co-envio-estado">Ingresá tu localidad y código postal para calcular el envío.</p>
                             </div>
                             <p class="co-cupon-error" id="msg-envio" hidden></p>
                         </div>
@@ -381,9 +381,11 @@ document.addEventListener("DOMContentLoaded", function () {
     var reqEnvio = 0;
     var timerCP = null;
     var inputCP = document.getElementById("codigo_postal");
+    var inputLocalidad = document.getElementById("localidad");
+    var inputProvincia = document.getElementById("provincia");
     var cajaEnvio = document.getElementById("opciones-envio");
     var msgEnvio = document.getElementById("msg-envio");
-    var TEXTO_ESPERA = "Ingresá tu código postal para calcular el envío.";
+    var TEXTO_ESPERA = "Ingresá tu localidad y código postal para calcular el envío.";
 
     function pesos(n) { return "$" + Math.round(n).toLocaleString("es-AR"); }
 
@@ -513,7 +515,7 @@ document.addEventListener("DOMContentLoaded", function () {
         fetch("{{ url_for('envio_cotizar') }}", {
             method: "POST",
             headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({cp: inputCP.value})
+            body: JSON.stringify({cp: inputCP.value, localidad: inputLocalidad.value, provincia: inputProvincia.value})
         })
         .then(function (r) {
             return r.json().then(function (d) { return {ok: r.ok, d: d}; });
@@ -544,10 +546,14 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     });
 
-    inputCP.addEventListener("input", function () {
+    function programarCotizacion() {
         clearTimeout(timerCP);
         timerCP = setTimeout(cotizarEnvio, 500);
-    });
+    }
+
+    inputCP.addEventListener("input", programarCotizacion);
+    inputLocalidad.addEventListener("input", programarCotizacion);
+    inputProvincia.addEventListener("input", programarCotizacion);
 
     // --- Conservar lo que escribió al aplicar / quitar un cupón (la página se recarga) ---
     var KEY = "sopi_checkout_datos";
