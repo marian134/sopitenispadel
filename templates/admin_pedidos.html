@@ -48,6 +48,27 @@
     </form>
   </div>
 
+  {# Avisos por mail: a quién llegan, botón de prueba y último error #}
+  <div class="ap-mail {{ 'ok' if prueba_mail and prueba_mail.ok else ('mal' if (prueba_mail and not prueba_mail.ok) or error_mail else '') }}">
+    <div>
+      <strong>📩 Avisos de pedidos:</strong>
+      {% if avisos_a %}{{ avisos_a|join(', ') }}{% else %}<b>sin mail configurado</b>{% endif %}
+      {% if prueba_mail %}<p>{{ '✓' if prueba_mail.ok else '⚠️' }} {{ prueba_mail.texto }}</p>
+      {% elif error_mail %}<p>⚠️ Último error al mandar un mail ({{ error_mail.cuando|hora_ar }}): {{ error_mail.error }}</p>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('admin_probar_mail') }}">
+      <button type="submit" class="btn btn-outline">Probar mails</button>
+    </form>
+  </div>
+  <style>
+    .ap-mail { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+      margin: 12px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #1c2b4a); font-size: 14px; }
+    .ap-mail p { margin: 6px 0 0; }
+    .ap-mail.ok { border-color: rgba(127,220,154,.6); background: rgba(127,220,154,.08); }
+    .ap-mail.mal { border-color: rgba(255,120,120,.6); background: rgba(255,120,120,.08); }
+    .ap-mail form { margin: 0; }
+  </style>
+
   <nav class="ap-filtros">
     {% for clave, titulo in filtros.items() %}
       <a href="{{ url_for('admin_pedidos', estado=clave) }}" class="{{ 'on' if estado == clave }}">

@@ -150,7 +150,8 @@ def contacto_enviar():
 
 
 def _mandar_consulta(datos):
-    destino = os.environ.get("VENTAS_EMAIL")
+    # VENTAS_EMAIL puede traer varios mails separados por coma
+    destino = [m.strip() for m in (os.environ.get("VENTAS_EMAIL") or "").split(",") if m.strip()]
     if not destino:
         current_app.logger.warning("Falta configurar VENTAS_EMAIL")
         return False
@@ -170,7 +171,7 @@ def _mandar_consulta(datos):
     try:
         mensaje = Message(
             subject=f"SOPI: consulta de {datos['nombre']}",
-            recipients=[destino],
+            recipients=destino,
             reply_to=datos["email"] or None,
             body=cuerpo,
         )

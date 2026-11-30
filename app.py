@@ -116,12 +116,20 @@ app.config.update(
 mail = Mail(app)
 
 
-VENTAS_EMAIL = os.environ.get("VENTAS_EMAIL")
+# Puede tener varios mails separados por coma: "sopisports@gmail.com, otro@gmail.com"
+VENTAS_EMAILS = [m.strip() for m in (os.environ.get("VENTAS_EMAIL") or "").split(",") if m.strip()]
+VENTAS_EMAIL = VENTAS_EMAILS[0] if VENTAS_EMAILS else None   # el principal (para "responder a")
+ULTIMO_ERROR_MAIL = {"cuando": None, "error": None}
+
+
+def _registrar_error_mail(exc):
+    ULTIMO_ERROR_MAIL["cuando"] = datetime.utcnow()
+    ULTIMO_ERROR_MAIL["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def enviar_aviso_venta(asunto, cuerpo):
     """Envía un aviso por correo sin interrumpir la compra si falla."""
-    if not VENTAS_EMAIL:
+    if not VENTAS_EMAILS:
         app.logger.warning("Falta configurar VENTAS_EMAIL")
         return False
 
@@ -132,12 +140,13 @@ def enviar_aviso_venta(asunto, cuerpo):
     try:
         mensaje = Message(
             subject=asunto,
-            recipients=[VENTAS_EMAIL],
+            recipients=VENTAS_EMAILS,
             body=cuerpo,
         )
         mail.send(mensaje)
         return True
-    except Exception:
+    except Exception as exc:
+        _registrar_error_mail(exc)
         app.logger.exception("Error enviando aviso de venta")
         return False
 
@@ -294,7 +303,8 @@ def avisar_cliente(pedido, motivo):
         )
         mail.send(mensaje)
         return True
-    except Exception:
+    except Exception as exc:
+        _registrar_error_mail(exc)
         app.logger.exception("Error enviando mail al cliente del pedido %s", pedido.id)
         return False
 
@@ -721,8 +731,8 @@ def normalizar_cp(texto):
     return m.group(0) if m else None
 
 
-# Localidades con entrega propia gratuita: corredor de Zona Sur desde Quilmes
-# hasta La Plata. La validación se hace en el servidor usando localidad y provincia.
+# Localidades con entrega propia gratuita (Zona Sur cercana a Quilmes).
+# La validación se hace en el servidor usando localidad y provincia.
 def normalizar_localidad(texto):
     texto = unicodedata.normalize("NFKD", (texto or "").strip().lower())
     texto = "".join(c for c in texto if not unicodedata.combining(c))
@@ -730,29 +740,18 @@ def normalizar_localidad(texto):
     return " ".join(texto.split())
 
 
+# Solo estas localidades (pedido del dueño, 30/11/2026). Para sumar o sacar una,
+# editá esta lista y el texto ZONA_GRATIS_TEXTO.
 LOCALIDADES_ZONA_SUR_GRATIS = {
-    "avellaneda", "wilde", "sarandi", "dominico", "villa dominico",
-    "gerli", "dock sud", "piñeyro",
-    "lanus", "lanus este", "lanus oeste", "remedios de escalada",
-    "valentin alsina", "monte chingolo",
-    "banfield", "lomas de zamora", "temperley", "turdera",
-    "llavallol", "barrio san jose", "villa centenario", "villa fiorito",
-    "quilmes", "quilmes oeste", "quilmes este", "bernal", "bernal oeste",
-    "bernal este", "don bosco", "ezpeleta", "ezpeleta oeste", "ezpeleta este",
-    "san francisco solano", "solano",
-    "berazategui", "berazategui oeste", "berazategui este", "platanos",
-    "hudson", "ranelagh", "sourigues", "juan maria gutierrez", "pereyra",
-    "florencio varela", "varela", "bosques", "ingeniero allan",
-    "santa rosa", "villa vattee", "el pato",
-    "adrogue", "burzaco", "rafael calzada", "longchamps", "glew",
-    "claypole", "malvinas argentinas", "ministro rivadavia", " jose marmol",
-    "ezeiza", "tristan suarez", "canning", "la union", "speggazzini",
-    "monte grande", "el jaguel", "9 de abril",
-    "la plata", "tolosa", "ringuelet", "gonnet", "city bell",
-    "villa elisa", "los hornos", "san carlos", "melchor romero",
-    "abasto", "olmos", "lisandro olmos", "sicap", "arana",
-    "ensenada", "punta lara", "berisso", "villa argüello",
+    "quilmes", "quilmes oeste", "quilmes este", "quilmes centro",
+    "bernal", "bernal oeste", "bernal este",
+    "ezpeleta", "ezpeleta oeste", "ezpeleta este",
+    "hudson",
+    "berazategui", "berazategui oeste", "berazategui este", "berazategui centro",
+    "san francisco solano", "solano", "san fco solano",
+    "florencio varela", "varela", "f varela",
 }
+ZONA_GRATIS_TEXTO = "Quilmes, Bernal, Ezpeleta, Hudson, Berazategui, San Francisco Solano y Florencio Varela"
 
 
 def es_zona_sur_gratis(localidad, provincia):
@@ -774,7 +773,7 @@ def tarifas_envio(items, subtotal, cp):
 def resolver_envio(items, subtotal, cp_texto, codigo, localidad="", provincia=""):
     """Recalcula el envío en servidor; nunca confía en el precio enviado por el navegador."""
     if es_zona_sur_gratis(localidad, provincia):
-        return 0, "Entrega gratis Zona Sur"
+        return 0, "Entrega gratis (Quilmes y alrededores)"
     try:
         opciones = tarifas_envio(items, subtotal, normalizar_cp(cp_texto))
     except micorreo.MiCorreoError:
@@ -847,6 +846,11 @@ def url_filtro(clave=None, valor=None, limpiar=()):
         else:
             args[clave] = valor
     return request.path + (("?" + urlencode(args)) if args else "")
+
+
+@app.context_processor
+def zona_gratis_ctx():
+    return {"zona_gratis": ZONA_GRATIS_TEXTO}
 
 
 @app.context_processor
@@ -2508,7 +2512,7 @@ def envio_cotizar():
     if es_zona_sur_gratis(localidad, provincia):
         return {"opciones": [{
             "codigo": "zona-sur-gratis",
-            "nombre": "Entrega gratis Zona Sur",
+            "nombre": "Entrega gratis (Quilmes y alrededores)",
             "precio": 0,
             "plazo_min": None,
             "plazo_max": None,
@@ -3451,6 +3455,9 @@ def admin_pedidos():
         pedidos=pedidos, estado=filtro, filtros=FILTROS_PEDIDOS,
         cantidades=cantidades, vencidos=vencidos, horas_vencimiento=HORAS_VENCIMIENTO,
         resumen_pedido=resumen_pedido, url_seguimiento=URL_SEGUIMIENTO_CORREO,
+        prueba_mail=session.pop("prueba_mail", None),
+        error_mail=ULTIMO_ERROR_MAIL if ULTIMO_ERROR_MAIL["error"] else None,
+        avisos_a=VENTAS_EMAILS,
     )
 
 
@@ -3654,6 +3661,36 @@ def admin_productos():
     contexto = obtener_contexto_base()
 
     return render_template("admin_productos.html", **contexto, productos=productos)
+
+
+@app.route("/admin/probar-mail", methods=["POST"])
+@admin_requerido
+def admin_probar_mail():
+    """Manda un mail de prueba a los avisos de venta y muestra si salió o el error."""
+    if not VENTAS_EMAILS:
+        resultado = {"ok": False, "texto": "Falta cargar VENTAS_EMAIL en Render."}
+    elif not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
+        resultado = {"ok": False, "texto": "Faltan MAIL_USERNAME o MAIL_PASSWORD en Render."}
+    else:
+        try:
+            mail.send(Message(
+                subject="SOPI: prueba de avisos de venta",
+                recipients=VENTAS_EMAILS,
+                body="Si te llegó este mail, los avisos de pedidos nuevos funcionan bien.",
+            ))
+            resultado = {"ok": True, "texto": "Mail de prueba enviado a " + ", ".join(VENTAS_EMAILS)
+                         + ". Fijate en la bandeja de entrada (y en Spam)."}
+        except Exception as exc:
+            _registrar_error_mail(exc)
+            texto = str(exc)
+            if "535" in texto or "Username and Password" in texto or "BadCredentials" in texto:
+                causa = ("Gmail rechazó el usuario o la contraseña de aplicación. Generá una contraseña "
+                         "de aplicación nueva en la cuenta de Gmail y cargala en MAIL_PASSWORD en Render.")
+            else:
+                causa = "Gmail no aceptó el envío."
+            resultado = {"ok": False, "texto": f"{causa} Detalle: {type(exc).__name__}: {texto[:200]}"}
+    session["prueba_mail"] = resultado
+    return redirect(url_for("admin_pedidos"))
 
 
 @app.route("/admin/lista-precios.xlsx")
