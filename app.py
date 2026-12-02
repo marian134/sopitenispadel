@@ -835,6 +835,11 @@ MEDICION = {
     "ga4": os.environ.get("GA4_ID", "").strip(),
     "pixel": os.environ.get("META_PIXEL_ID", "").strip(),
     "google_verificacion": os.environ.get("GOOGLE_VERIFICACION", "").strip(),
+    # PostHog (grabaciones de visitas, mapas de calor, embudos). La clave es pública;
+    # solo se activa en la tienda publicada para no mezclar las pruebas locales.
+    "posthog": (os.environ.get("POSTHOG_KEY", "").strip()
+                or ("phc_rya7vzNbbm3JRcCusT2JuUTLGqgc9AJV3RrSMjuFraHZ" if ES_PRODUCCION else "")),
+    "posthog_host": os.environ.get("POSTHOG_HOST", "https://us.i.posthog.com").strip(),
 }
 
 

@@ -103,6 +103,16 @@
     gtag('config', '{{ medicion.ga4 }}');
   </script>
   {% endif %}
+  {% if medicion.posthog and not request.path.startswith('/admin') %}
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag onFeatureFlags identify alias people.set people.set_once set_config startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('{{ medicion.posthog }}', {
+      api_host: '{{ medicion.posthog_host }}',
+      person_profiles: 'identified_only',
+      session_recording: { maskAllInputs: true }   // en las grabaciones no se ven los datos que escribe el cliente
+    });
+  </script>
+  {% endif %}
   {% if medicion.pixel %}
   <script>
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -126,6 +136,7 @@
                   purchase: 'Purchase', search: 'Search', generate_lead: 'Contact',
                   contacto_whatsapp: 'Contact'}[nombre];
       try { if (window.gtag) gtag('event', nombre, Object.assign({currency: 'ARS'}, datos)); } catch (e) {}
+      try { if (window.posthog && posthog.capture) posthog.capture(nombre, Object.assign({currency: 'ARS'}, datos)); } catch (e) {}
       try {
         if (window.fbq && meta) fbq('track', meta, {currency: 'ARS', value: datos.value || 0,
           content_ids: (datos.items || []).map(function (i) { return i.item_id; }),
