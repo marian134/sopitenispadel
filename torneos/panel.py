@@ -768,14 +768,17 @@ def _texto_recordados(enviados, total):
 
 
 def deben(comp):
-    """Inscripciones activas sin el pago confirmado (solo si la inscripción tiene precio)."""
-    if not comp.precio:
+    """Inscripciones activas sin el pago confirmado (solo si la inscripción tiene precio).
+    Con la inscripción cerrada ya no se recuerda: las que no pagaron no entraron a jugar."""
+    if not comp.precio or comp.estado not in (EST_BORRADOR, EST_INSCRIPCION):
         return []
     return [i for c in comp.categorias for i in c.inscripciones if not i.baja and i.estado_pago != PAGO_CONFIRMADO]
 
 
 def a_revisar(comp):
-    """Pagos que esperan que el organizador los revise."""
+    """Pagos que esperan que el organizador los revise (un torneo sin costo no tiene)."""
+    if not comp.precio:
+        return []
     return [i for c in comp.categorias for i in c.inscripciones if not i.baja and i.estado_pago == PAGO_PENDIENTE]
 
 

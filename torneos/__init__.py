@@ -155,7 +155,7 @@ def init_app(app, contexto_base):
 
     @app.template_filter("tipo_torneo")
     def _tipo_torneo(tipo):
-        return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas"}.get(tipo, "Torneo con cuadro")
+        return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas"}.get(tipo, "Torneo de pádel")
 
     @app.cli.command("torneos-recordatorios")
     def _recordatorios():
