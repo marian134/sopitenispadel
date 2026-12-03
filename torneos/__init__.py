@@ -108,6 +108,14 @@ def init_app(app, contexto_base):
             if firma_valida(request.args.get(PARAM_ACCESO)):
                 return guardar_cookie(redirect(sin_acceso(ruta, request.args)))
         if not tiene_acceso():
+            if request.method == "GET" and ruta.startswith("/torneos"):
+                # pide la palabra secreta ahí mismo y, al escribirla, queda en la página que pidió
+                ir = request.full_path.rstrip("?")
+                if ruta.rstrip("/") == "/torneos":
+                    ir = ""   # desde la portada de Torneos, a la entrada de organizadores
+                return render_template("torneos/llave.html", **contexto(
+                    error=None, sin_llave=not os.environ.get("TORNEOS_LLAVE", "").strip(),
+                    ir=destino_seguro(ir, ""))), 200
             abort(404)
         return None
 
