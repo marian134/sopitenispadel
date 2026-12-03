@@ -6,6 +6,7 @@ from flask import abort, redirect, render_template, request, url_for
 
 from models import db
 from . import avisos
+from .acceso import con_acceso
 from . import grilla as grl
 from .bp import bp, contexto
 from .models import Partido, TIPO_CUADRO
@@ -101,7 +102,7 @@ def grilla_panel(comp_id):
     for p in Partido.query.filter(Partido.competencia_id == comp.id, Partido.fecha_hora.isnot(None)).all():
         if p.estado != "anulado":
             por_dia[p.fecha_hora.date()] = por_dia.get(p.fecha_hora.date(), 0) + 1
-    url_publica = url_for("torneos.grilla_publica", slug=comp.slug, dia=dia.isoformat(), _external=True)
+    url_publica = con_acceso(url_for("torneos.grilla_publica", slug=comp.slug, dia=dia.isoformat(), _external=True))
     return render_template(
         "torneos/grilla_panel.html",
         **contexto(comp=comp, dia=dia, dias=dias, g=g, pendientes=pendientes, tono=tono, por_dia=por_dia,

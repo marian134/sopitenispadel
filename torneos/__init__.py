@@ -22,7 +22,6 @@ Partes:
     cuentas.py   alta e ingreso de organizadores, perfil
     panel.py     competencias e inscriptos del organizador
 """
-import hashlib
 import hmac
 import os
 
@@ -34,33 +33,9 @@ from werkzeug.exceptions import HTTPException
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
 from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, desafios  # noqa: F401  (registran sus rutas en bp)
-
-
-COOKIE_LLAVE = "torneos_llave"
-
-
-def es_privado():
-    """En el servidor los torneos son privados hasta que se ponga TORNEOS_PUBLICO=1."""
-    if os.environ.get("TORNEOS_PUBLICO") == "1":
-        return False
-    # RENDER la pone Render en todos sus servidores: así queda privado aunque falte otra variable
-    return bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL") or os.environ.get("TORNEOS_LLAVE"))
-
-
-def _firma(llave):
-    return hashlib.sha256(("sopi-torneos:" + llave).encode()).hexdigest()[:40]
-
-
-def tiene_acceso():
-    """True si los torneos son públicos o si este navegador entró con el enlace secreto."""
-    if not es_privado():
-        return True
-    if has_request_context() and session.get("admin"):
-        return True   # el administrador de la tienda (logueado en /admin) entra siempre
-    llave = os.environ.get("TORNEOS_LLAVE", "").strip()
-    if not llave or not has_request_context():
-        return False
-    return hmac.compare_digest(request.cookies.get(COOKIE_LLAVE, ""), _firma(llave))
+from .acceso import (  # noqa: F401  (es_privado y tiene_acceso también se usan desde afuera)
+    PARAM_ACCESO, destino_seguro, es_privado, firma_valida, guardar_cookie, sin_acceso, tiene_acceso,
+)
 
 
 def _normal_llave(texto):
@@ -79,15 +54,14 @@ def _entrar_con_llave(ruta):
     else:
         dada = ruta[len("/torneos/llave"):].strip("/")
     error = None
+    ir = request.values.get("ir") or ""
     if dada and _normal_llave(llave) and hmac.compare_digest(_normal_llave(dada), _normal_llave(llave)):
-        # derecho a la entrada de organizadores (o a su panel si ya ingresó)
-        resp = redirect("/torneos/panel" if session.get("torneo_org_id") else "/torneos/ingresar?habilitado=1")
-        resp.set_cookie(COOKIE_LLAVE, _firma(llave), max_age=365 * 24 * 3600, httponly=True,
-                        secure=request.is_secure or bool(os.environ.get("RENDER")), samesite="Lax")
-        return resp
+        # a donde pedía el enlace (?ir=/torneos/...) o a la entrada de organizadores (o a su panel)
+        inicio = "/torneos/panel" if session.get("torneo_org_id") else "/torneos/ingresar?habilitado=1"
+        return guardar_cookie(redirect(destino_seguro(ir, inicio)))
     if dada and llave:
         error = "Esa palabra no coincide. Revisala y probá de nuevo."
-    return render_template("torneos/llave.html", **contexto(error=error, sin_llave=not llave)), (200 if not dada else 403)
+    return render_template("torneos/llave.html", **contexto(error=error, sin_llave=not llave, ir=ir)), (200 if not dada else 403)
 
 
 def torneos_visible():
@@ -129,6 +103,10 @@ def init_app(app, contexto_base):
             return None
         if ruta.rstrip("/") == "/torneos/llave" or ruta.startswith("/torneos/llave/"):
             return _entrar_con_llave(ruta)
+        if PARAM_ACCESO in request.args and request.method == "GET":
+            # link compartido por un club (?acceso=...): habilita el navegador y lo saca de la dirección
+            if firma_valida(request.args.get(PARAM_ACCESO)):
+                return guardar_cookie(redirect(sin_acceso(ruta, request.args)))
         if not tiene_acceso():
             abort(404)
         return None

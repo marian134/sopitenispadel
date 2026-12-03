@@ -5,6 +5,7 @@ from datetime import datetime
 from flask import abort, redirect, render_template, request, session, url_for
 
 from models import db
+from .acceso import con_acceso
 from . import cuadro as cdr
 from . import zonas as zns
 from . import control
@@ -179,7 +180,7 @@ def _datos_padel(comp, categorias):
         "anotados": sum(len(c["inscriptos"]) for c in categorias),
         "hay_grilla": bool(con_hora),
         "link_compartir": link_whatsapp(None, f"{comp.nombre}: zonas, cuadro y horarios. "
-                                              f"{url_for('torneos.torneo', slug=comp.slug, _external=True)}"),
+                                              f"{con_acceso(url_for('torneos.torneo', slug=comp.slug, _external=True))}"),
     }
 
 
@@ -312,7 +313,7 @@ def inscripcion(slug):
 
 def _avisar_inscripcion(comp, cat, insc):
     for jugador in filter(None, [insc.jugador1, insc.jugador2]):
-        enlace = url_for("torneos.jugador", enlace=jugador.enlace, _external=True)
+        enlace = con_acceso(url_for("torneos.jugador", enlace=jugador.enlace, _external=True))
         enviar_mail(
             jugador.email,
             f"Inscripción recibida: {comp.nombre}",
@@ -348,7 +349,7 @@ def inscripcion_ok(slug):
         **contexto(
             comp=comp, insc=insc, jugador=jugador,
             enlace_jugador=(
-                url_for("torneos.jugador", enlace=jugador.enlace, _external=True)
+                con_acceso(url_for("torneos.jugador", enlace=jugador.enlace, _external=True))
                 if datos.get("mostrar_enlace") else None
             ),
             wa_organizador=link_whatsapp(org.whatsapp, texto) if org.whatsapp else None,
@@ -524,8 +525,8 @@ def _bloque_escalera(insc, j):
         return datos
     grupos = esc.con_semana(esc.ranking(insc.categoria, semana), semana)
     division, grupo, mia = esc.fila_de(grupos, insc)
-    enlace_panel = url_for("torneos.jugador", enlace=j.enlace, _external=True)
-    torneo_url = url_for("torneos.torneo", slug=comp.slug, _external=True)
+    enlace_panel = con_acceso(url_for("torneos.jugador", enlace=j.enlace, _external=True))
+    torneo_url = con_acceso(url_for("torneos.torneo", slug=comp.slug, _external=True))
 
     def rival(p):
         return p.lado_b if p.lado_a_id == insc.id else p.lado_a
@@ -593,7 +594,7 @@ def recuperar_enlace():
             enviar_mail(
                 j.email, "Tu enlace de SOPI Torneos",
                 f"Hola {j.nombre}! Este es tu enlace personal:\n"
-                f"{url_for('torneos.jugador', enlace=j.enlace, _external=True)}\n",
+                f"{con_acceso(url_for('torneos.jugador', enlace=j.enlace, _external=True))}\n",
             )
         enviado = True
     return render_template("torneos/recuperar.html", **contexto(enviado=enviado))

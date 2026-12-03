@@ -6,6 +6,7 @@ from datetime import datetime
 from flask import abort, redirect, render_template, request, send_from_directory, url_for
 
 from models import db
+from .acceso import con_acceso
 from . import avisos, cobros, control
 from . import escalera as esc
 from . import reglas as reglas_mod
@@ -342,13 +343,13 @@ def competencia_panel(comp_id, agregar=None):
     agregar = agregar or {}
     comp = _mi_competencia(comp_id)
     esc.procesar(comp)
-    url_publica = url_for("torneos.torneo", slug=comp.slug, _external=True)
+    url_publica = con_acceso(url_for("torneos.torneo", slug=comp.slug, _external=True))
     categorias = []
     for cat in sorted(comp.categorias, key=lambda c: c.orden):
         inscriptos = sorted(cat.inscripciones, key=lambda i: (i.baja, i.creado_en))
         filas = []
         for i in inscriptos:
-            enlace = url_for("torneos.jugador", enlace=i.jugador1.enlace, _external=True)
+            enlace = con_acceso(url_for("torneos.jugador", enlace=i.jugador1.enlace, _external=True))
             texto = (
                 f"Hola {i.jugador1.nombre}! Confirmamos tu inscripción en {comp.nombre} "
                 f"({cat.nombre}). Desde este enlace seguís todo: {enlace}"
