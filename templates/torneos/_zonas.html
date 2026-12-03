@@ -11,7 +11,7 @@
       </div>
       <div class="tn-scroll">
         <table class="tn-tabla" style="margin-top:8px;">
-          <thead><tr><th>#</th><th>Jugador</th><th>PJ</th><th>PG</th><th>PP</th><th title="Bonus por set ganado">B</th><th>Pts</th></tr></thead>
+          <thead><tr><th>#</th><th>Pareja</th><th>PJ</th><th>PG</th><th>PP</th><th title="Bonus por set ganado">B</th><th>Pts</th></tr></thead>
           <tbody>
             {% for f in z.tabla %}
               {% set clasifica = f.posicion <= clasifican and f.pj > 0 %}
