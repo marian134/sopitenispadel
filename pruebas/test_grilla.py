@@ -75,6 +75,6 @@ r = c.post(f"/torneos/panel/{cid}/grilla/avisar", data={"dia": "2026-12-12"}); p
 pub = a.test_client()
 r = pub.get(f"/torneos/{slug}/horarios?dia=2026-12-12"); h = r.get_data(as_text=True)
 print("publica", r.status_code, "Buscá tu apellido" in h, h.count("data-item"), "Sacar de la grilla" in h)
-r = pub.get(f"/torneos/{slug}"); print("torneo link", "Ver horarios por cancha" in r.get_data(as_text=True))
+r = pub.get(f"/torneos/{slug}"); print("torneo link", "Ver la grilla de canchas" in r.get_data(as_text=True))
 r = c.get(f"/torneos/panel/{cid}"); print("panel link", "Acomodar en la grilla" in r.get_data(as_text=True))
 print("DB", tmp)
