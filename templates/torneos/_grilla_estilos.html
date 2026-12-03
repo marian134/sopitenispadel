@@ -1,0 +1,38 @@
+{# Estilos de la grilla de canchas (panel y página pública). #}
+<style>
+  .gr-cancha-dibujo { display: block; width: 100%; height: auto; }
+  .gr-cabeza { display: flex; flex-direction: column; gap: 8px; padding-bottom: 10px; min-width: 0; }
+  .gr-cabeza-nombre { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+  .gr-cabeza-nombre strong { font-family: var(--f-titulo, inherit); font-size: 13px; font-weight: 400; }
+  .gr-cabeza-nombre span { font-size: 12px; color: var(--muted, #9fb0cc); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-num { font-variant-numeric: tabular-nums; }
+
+  .gr-dias { display: flex; gap: 6px; flex-wrap: wrap; }
+  .gr-dia { display: block; min-height: 44px; box-sizing: border-box; padding: 6px 14px; border-radius: 12px; border: 1px solid var(--line-2, #2a3d63); color: var(--text, #fff); text-decoration: none; }
+  .gr-dia strong { display: block; font-size: 14px; }
+  .gr-dia small { display: block; font-size: 12px; color: var(--muted, #9fb0cc); }
+  .gr-dia[aria-current] { background: var(--amarillo, #EAE339); border-color: var(--amarillo, #EAE339); color: var(--on-amarillo, #0b1530); }
+  .gr-dia[aria-current] small { color: var(--on-amarillo, #0b1530); }
+
+  /* tarjeta de partido; el tono separa categorías (también dice el nombre) */
+  .gr-tarjeta { display: flex; flex-direction: column; gap: 3px; padding: 9px 11px; border-radius: 10px; border: 1px solid #4f8fe0; background: #1d3f73; color: #fff; font-size: 14px; min-width: 0; position: relative; }
+  .gr-tarjeta .gr-meta { font-size: 12px; color: #c9dbf5; display: flex; justify-content: space-between; gap: 6px; }
+  .gr-tarjeta .gr-lado { display: flex; justify-content: space-between; gap: 8px; font-weight: 700; }
+  .gr-tarjeta .gr-lado span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gr-tono-1 { background: #e4ebf6; border-color: #e4ebf6; color: #0b1530; }
+  .gr-tono-1 .gr-meta { color: #3b4a66; }
+  .gr-tono-2 { background: #4a2c16; border-color: #E57E3C; }
+  .gr-tono-2 .gr-meta { color: #f3cfb3; }
+  .gr-tono-3 { background: #20392b; border-color: #8fb487; }
+  .gr-tono-3 .gr-meta { color: #cfe3ca; }
+  .gr-terminado { background: var(--surface-2, #13213d) !important; border-color: var(--line-2, #2a3d63) !important; color: var(--muted, #9fb0cc) !important; }
+  .gr-terminado .gr-meta { color: var(--muted, #9fb0cc) !important; }
+  .gr-terminado .gr-gano { color: #fff; }
+  .gr-en-juego { box-shadow: 0 0 0 2px var(--amarillo, #EAE339); }
+  .gr-pill { font-weight: 800; color: #0b1530; background: var(--amarillo, #EAE339); border-radius: 999px; padding: 0 8px; white-space: nowrap; }
+  .gr-con-aviso { box-shadow: 0 0 0 2px var(--lime, #E57E3C); }
+  .gr-aviso { display: flex; gap: 6px; align-items: flex-start; font-size: 12px; font-weight: 600; color: #ffd9bf; }
+  .gr-tono-1 .gr-aviso { color: #8a3a06; }
+  .gr-nota { font-size: 12px; color: #ffd9bf; }
+  .gr-tono-1 .gr-nota { color: #8a3a06; }
+</style>

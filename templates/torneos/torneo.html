@@ -97,7 +97,10 @@
 
   {% if proximos %}
     <div class="tn-caja">
-      <h2>Próximos partidos</h2>
+      <div style="display:flex; flex-wrap:wrap; gap:8px 16px; align-items:baseline; justify-content:space-between;">
+        <h2 style="margin:0;">Próximos partidos</h2>
+        {% if comp.tipo == "cuadro" %}<a href="{{ url_for('torneos.grilla_publica', slug=comp.slug) }}" style="font-weight:700;">Ver horarios por cancha</a>{% endif %}
+      </div>
       {% set dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] %}
       {% for dia, partidos in proximos %}
         <p style="margin:12px 0 6px; font-weight:700; color:var(--amarillo);">{{ dias[dia.weekday()] }} {{ dia.strftime("%d/%m") }}</p>

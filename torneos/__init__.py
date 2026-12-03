@@ -33,7 +33,7 @@ from werkzeug.exceptions import HTTPException
 
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
-from . import publico, cuentas, panel, panel_cuadro, panel_liga, panel_planillas, desafios  # noqa: F401  (registran sus rutas en bp)
+from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, desafios  # noqa: F401  (registran sus rutas en bp)
 
 
 COOKIE_LLAVE = "torneos_llave"

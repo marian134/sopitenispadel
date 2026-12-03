@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Horarios de {{ comp.nombre }} | SOPI Torneos{% endblock %}
+
+{% block content %}
+{% include "torneos/_estilos.html" %}
+{% include "torneos/_grilla_estilos.html" %}
+<style>
+  .gp-buscar { display: grid; gap: 6px; font-size: 14px; font-weight: 600; max-width: 420px; }
+  .gp-buscar input { min-height: 46px; box-sizing: border-box; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-2, #2a3d63); background: var(--surface, #0d1830); color: var(--text, #fff); font: inherit; font-size: 16px; font-weight: 400; }
+  .gp-turno { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; padding: 14px 0; border-top: 1px solid var(--line, #1c2b4a); }
+  .gp-turno > strong { font-family: var(--f-titulo, inherit); font-size: 15px; font-weight: 400; padding-top: 8px; }
+  .gp-partidos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+  .gp-item { display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+  .gp-cancha { flex: none; width: 46px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 10px; background: #1f5fae; color: #fff; font-family: var(--f-titulo, inherit); font-size: 15px; line-height: 1; }
+  .gp-cancha small { font-family: var(--f-texto, inherit); font-size: 10px; margin-bottom: 3px; }
+  .gp-item .gr-tarjeta { flex: 1; }
+  .gp-marcado .gr-tarjeta { box-shadow: 0 0 0 3px var(--amarillo, #EAE339); }
+  .gp-vacio { padding: 18px 0; }
+</style>
+<section class="tn-wrap tn-seccion">
+  {% with migas = [(comp.nombre, url_for("torneos.torneo", slug=comp.slug)), ("Horarios", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
+
+  <div style="margin:16px 0 18px;">
+    <h1 class="tn-titulo" style="margin-bottom:6px;">Horarios por cancha</h1>
+    <p class="tn-suave" style="margin:0;">{{ comp.nombre }}{% if comp.sede %}, {{ comp.sede }}{% endif %}{% if comp.localidad %}, {{ comp.localidad }}{% endif %}.</p>
+  </div>
+
+  <nav class="gr-dias" aria-label="Día" style="margin-bottom:16px;">
+    {% for d in dias %}
+      <a class="gr-dia" href="{{ url_for('torneos.grilla_publica', slug=comp.slug, dia=d.isoformat()) }}" {% if d == dia %}aria-current="page"{% endif %}>
+        <strong>{{ nombres_dia[d.weekday()] }} {{ d.day }}</strong>
+        <small>{{ d.strftime("%d/%m") }}</small>
+      </a>
+    {% endfor %}
+  </nav>
+
+  {% if turnos %}
+    <label class="gp-buscar">Buscá tu apellido
+      <input type="search" id="gp-buscar" autocomplete="off" placeholder="Ej. Gómez">
+    </label>
+    <p class="tn-suave" id="gp-resultado" role="status" aria-live="polite" style="min-height:1.4em; margin:8px 0 4px;"></p>
+
+    {% if en_juego %}
+      <h2 style="font-size:16px; margin:18px 0 10px; display:flex; gap:8px; align-items:center;"><span aria-hidden="true" style="width:8px; height:8px; border-radius:50%; background:var(--amarillo);"></span>Ahora en el club</h2>
+      <div class="gp-partidos" style="margin-bottom:14px;">
+        {% for t in en_juego %}
+          <div class="gp-item"><span class="gp-cancha"><small>Cancha</small>{{ t.cancha.numero }}</span>{% include "torneos/_grilla_tarjeta.html" %}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
+
+    <div id="gp-turnos">
+      {% for turno in turnos %}
+        <div class="gp-turno" data-turno>
+          <strong class="gr-num">{{ turno.hora.strftime("%H:%M") }}</strong>
+          <div class="gp-partidos">
+            {% for t in turno.partidos %}
+              <div class="gp-item" data-item data-buscar="{{ (t.a ~ ' ' ~ t.b)|lower }}">
+                <span class="gp-cancha" title="{{ t.cancha.nombre }}{% if t.cancha.detalle %} ({{ t.cancha.detalle }}){% endif %}"><small>Cancha</small>{{ t.cancha.numero }}</span>
+                {% include "torneos/_grilla_tarjeta.html" %}
+              </div>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="tn-caja gp-vacio">
+      <p style="margin:0;">Todavía no hay partidos con horario este día.</p>
+      <p class="tn-suave" style="margin:6px 0 0;">Cuando el club los cargue aparecen acá. Mientras, mirá <a href="{{ url_for('torneos.torneo', slug=comp.slug) }}">las zonas y el cuadro</a>.</p>
+    </div>
+  {% endif %}
+</section>
+
+<script>
+(function () {
+  var input = document.getElementById('gp-buscar');
+  if (!input) return;
+  var salida = document.getElementById('gp-resultado');
+  function quitarTildes(s) { return s.normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  input.addEventListener('input', function () {
+    var q = quitarTildes(input.value.trim().toLowerCase());
+    var hallados = 0;
+    document.querySelectorAll('[data-turno]').forEach(function (turno) {
+      var visibles = 0;
+      turno.querySelectorAll('[data-item]').forEach(function (item) {
+        var coincide = !q || quitarTildes(item.dataset.buscar).indexOf(q) !== -1;
+        item.hidden = !coincide;
+        item.classList.toggle('gp-marcado', !!q && coincide);
+        if (coincide) visibles++;
+        if (q && coincide) hallados++;
+      });
+      turno.hidden = visibles === 0;
+    });
+    salida.textContent = !q ? '' : hallados ? (hallados === 1 ? 'Tenés 1 partido este día.' : 'Tenés ' + hallados + ' partidos este día.')
+                                            : 'No encontramos ese apellido este día. Probá con otro día.';
+  });
+})();
+</script>
+{% endblock %}

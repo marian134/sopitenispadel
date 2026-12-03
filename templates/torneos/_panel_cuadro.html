@@ -116,7 +116,10 @@
 
 {% if cuadro.por_jugar %}
 <div class="tn-caja" id="horarios">
-  <h2>Partidos por jugar</h2>
+  <div style="display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between;">
+    <h2 style="margin:0;">Partidos por jugar</h2>
+    <a class="tn-boton tn-boton-chico" href="{{ url_for('torneos.grilla_panel', comp_id=comp.id) }}">Acomodar en la grilla de canchas</a>
+  </div>
   <p class="tn-suave">Cada partido tiene dos pasos: <span class="tn-chip tn-chip-horario">1 · Poner horario</span> y después
     <span class="tn-chip tn-chip-resultado">2 · Cargar resultado</span>. El que sigue está marcado en naranja.
     Te avisamos si una pareja queda con dos partidos pegados o si se superpone una cancha.
