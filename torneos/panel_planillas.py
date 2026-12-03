@@ -8,12 +8,12 @@ from flask import Response, redirect, request, url_for
 
 from models import db
 from . import cuadro as cdr
-from . import planilla
+from . import control, planilla
 from . import zonas as zns
 from .bp import bp
 from .models import Categoria, Inscripcion, Partido, PAGO_CONFIRMADO, PAGO_PENDIENTE, EST_CANCELADA, EST_FINALIZADA
 from .panel import _mi_competencia
-from .util import organizador_requerido, slug_unico  # noqa: F401
+from .util import nombre_propio, organizador_requerido, slug_unico  # noqa: F401
 
 ESTADOS = {"pendiente": "Pago a revisar", "confirmado": "Pago confirmado", "rechazado": "Pago rechazado"}
 TIPO_XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
@@ -159,8 +159,8 @@ def _persona(datos, sufijo):
     if completo_ap and not (nombre and apellido):
         partes = completo_ap.split()
         apellido, nombre = (partes[0], " ".join(partes[1:])) if len(partes) > 1 else (completo_ap, "")
-    return {"dni": re.sub(r"\D", "", datos.get("dni" + sufijo, ""))[:12], "nombre": nombre.strip().title()[:80],
-            "apellido": apellido.strip().title()[:80], "celular": datos.get("celular" + sufijo, "").strip()[:40],
+    return {"dni": re.sub(r"\D", "", datos.get("dni" + sufijo, ""))[:12], "nombre": nombre_propio(nombre)[:80],
+            "apellido": nombre_propio(apellido)[:80], "celular": datos.get("celular" + sufijo, "").strip()[:40],
             "email": datos.get("email" + sufijo, "").strip().lower()[:120]}
 
 
@@ -209,6 +209,8 @@ def inscripcion_importar(comp_id, cat_id):
                     vistos.setdefault(d, numero)
         if not error and lugares_libres(cat) == 0:
             error = f"la categoría llegó al cupo ({cat.cupo})"
+        if not error and not control.entra_en_plan(comp, 2 if p2 else 1):
+            error = f"el plan gratis permite hasta {control.TOPE_GRATIS} jugadores por torneo"
         if not error:
             j1 = _buscar_o_crear_jugador(**p1)
             j2 = _buscar_o_crear_jugador(**p2) if p2 else None

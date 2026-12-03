@@ -15,24 +15,18 @@
   {% include "torneos/_barra_org.html" %}
   {% with migas = [("Mis torneos", url_for("torneos.panel")), ("Nuevo torneo", none)] if comp.id is none else [("Mis torneos", url_for("torneos.panel")), (comp.nombre, url_for("torneos.competencia_panel", comp_id=comp.id)), ("Editar", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
   <div class="tn-angosto">
-    <h1 class="tn-titulo">{{ "Nuevo torneo o escalera" if nuevo else "Editar " ~ comp.nombre }}</h1>
+    <h1 class="tn-titulo">{{ "Nuevo torneo de pádel" if nuevo else "Editar " ~ comp.nombre }}</h1>
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
 
     <form method="post" class="tn-form">
       {% if nuevo %}
+        {# Pádel: arrancamos con el torneo básico (zonas + cuadro). La escalera y la
+           liga siguen en el código y se pueden volver a ofrecer más adelante. #}
         <div class="tn-caja">
-          <h2>¿Qué vas a organizar? <span class="tn-req">*</span></h2>
+          <h2>Formato del torneo</h2>
           <label class="tn-check">
-            <input type="radio" name="tipo" value="cuadro" required {% if form and form.get('tipo') == 'cuadro' %}checked{% endif %}>
-            <span><strong>Torneo con cuadro</strong><br><small>Llave de eliminación, de un fin de semana o de varias semanas.</small></span>
-          </label>
-          <label class="tn-check">
-            <input type="radio" name="tipo" value="escalera" {% if form and form.get('tipo') == 'escalera' %}checked{% endif %}>
-            <span><strong>Escalera de desafíos</strong><br><small>Ranking que dura semanas: los jugadores se desafían y suman puntos. Arranca con reglas ya cargadas (puntos, plazos, divisiones) y después las podés cambiar.</small></span>
-          </label>
-          <label class="tn-check">
-            <input type="radio" name="tipo" value="liga" {% if form and form.get('tipo') == 'liga' %}checked{% endif %}>
-            <span><strong>Liga por fechas</strong><br><small>Una fecha por semana (ej. los domingos) y no hace falta jugarlas todas: cada partido suma puntos por games ganados. Vos armás los partidos de cada fecha o pedís una propuesta.</small></span>
+            <input type="radio" name="tipo" value="cuadro" checked>
+            <span><strong>Torneo de pádel: zonas + cuadro</strong><br><small>Zonas de 3 parejas (todos contra todos) y pasan 1ro y 2do a un cuadro de eliminación hasta la final. Partidos a 2 sets con súper tie-break. Después podés cambiar el tamaño de las zonas, cuántos pasan, o sumar una Copa de Plata para los que no clasifican.</small></span>
           </label>
         </div>
       {% else %}
@@ -43,8 +37,8 @@
         <h2>Datos</h2>
         <label>Nombre <input name="nombre" value="{{ valor('nombre', comp.nombre) }}" required maxlength="150" placeholder="Ej. Abierto de Verano 2026"></label>
         <div class="tn-dos">
-          <label>Sede <input name="sede" value="{{ valor('sede', comp.sede) }}" placeholder="Club, dirección"></label>
-          <label>Localidad <input name="localidad" value="{{ valor('localidad', comp.localidad) }}" placeholder="Quilmes"></label>
+          <label>Sede <input name="sede" maxlength="150" value="{{ valor('sede', comp.sede) }}" placeholder="Club, dirección"></label>
+          <label>Localidad <input name="localidad" maxlength="100" value="{{ valor('localidad', comp.localidad) }}" placeholder="Quilmes"></label>
         </div>
         <div class="tn-dos">
           <label>Empieza <input type="date" name="fecha_inicio" value="{{ valor('fecha_inicio', comp.fecha_inicio.isoformat() if comp.fecha_inicio else '') }}"></label>
@@ -65,7 +59,7 @@
             <input name="precio" inputmode="numeric" value="{{ valor('precio', comp.precio) }}" placeholder="40000">
           </label>
           <label>Incluye <small>(opcional)</small>
-            <input name="incluye" value="{{ valor('incluye', comp.incluye) }}" placeholder="Un tubo de pelotas">
+            <input name="incluye" maxlength="150" value="{{ valor('incluye', comp.incluye) }}" placeholder="Un tubo de pelotas">
           </label>
         </div>
         {% if organizador.plan == "pago" %}
@@ -106,7 +100,7 @@
   </div>
 </section>
 <style>
-  .tn-cat-fila { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line, #1c2b4a); }
+  .tn-cat-fila { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line, #1c2b4a); }
   @media (max-width: 640px) { .tn-cat-fila { grid-template-columns: 1fr 1fr; } .tn-cat-fila > label:first-of-type { grid-column: 1 / -1; } }
 </style>
 <script>

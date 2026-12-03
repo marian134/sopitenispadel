@@ -7,17 +7,18 @@ from flask import abort, redirect, render_template, request, session, url_for
 from models import db
 from . import cuadro as cdr
 from . import zonas as zns
+from . import control
 from . import escalera as esc
 from .bp import bp, contexto, WHATSAPP_SOPI
 from .models import (
     Categoria, Competencia, Inscripcion, Jugador, Partido,
     ESTADOS_PUBLICOS, EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION,
 )
-from .util import enviar_mail, guardar_archivo, link_whatsapp, organizador_actual, pesos, solo_digitos
+from .util import enviar_mail, guardar_archivo, link_whatsapp, nombre_propio, organizador_actual, pesos, solo_digitos
 
 WHATSAPP_ORGANIZAR = (
     f"https://wa.me/{WHATSAPP_SOPI}?text="
-    "Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20tenis"
+    "Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20p%C3%A1del"
 )
 
 
@@ -156,8 +157,8 @@ def _buscar_o_crear_jugador(dni, nombre, apellido, celular, email):
 def _leer_persona(form, sufijo):
     return {
         "dni": solo_digitos(form.get(f"dni{sufijo}"))[:12],
-        "nombre": (form.get(f"nombre{sufijo}") or "").strip().title()[:80],
-        "apellido": (form.get(f"apellido{sufijo}") or "").strip().title()[:80],
+        "nombre": nombre_propio(form.get(f"nombre{sufijo}"))[:80],
+        "apellido": nombre_propio(form.get(f"apellido{sufijo}"))[:80],
         "celular": (form.get(f"celular{sufijo}") or "").strip()[:40],
         "email": (form.get(f"email{sufijo}") or "").strip().lower()[:120],
     }
@@ -190,6 +191,8 @@ def inscripcion(slug):
             error = "Elegí una categoría."
         elif lugares_libres(cat) == 0:
             error = f"La categoría {cat.nombre} ya no tiene lugares."
+        elif not control.entra_en_plan(comp, 2 if cat.modalidad == "dobles" else 1):
+            error = control.mensaje_tope(para_organizador=False)
         else:
             error = _validar_persona(p1, "")
             if not error and not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", p1["email"]):

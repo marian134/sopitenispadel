@@ -1,4 +1,4 @@
-"""Módulo de torneos de tenis (escaleras de desafíos y cuadros).
+"""Módulo de torneos de pádel (escaleras de desafíos y cuadros).
 
 Vive aparte de la tienda: carpeta torneos/, tablas "torneo_*" y plantillas
 en templates/torneos/. Se publica en /torneos.
@@ -9,7 +9,7 @@ Se conecta desde app.py con:
     torneos.init_app(app, obtener_contexto_base)     (después de definir obtener_contexto_base)
 
 ACCESO PRIVADO (para probarlo en la web real antes del lanzamiento):
-en el servidor (cuando hay DATABASE_URL) o si existe TORNEOS_LLAVE, todo
+en el servidor (Render, o cuando hay DATABASE_URL) o si existe TORNEOS_LLAVE, todo
 /torneos y /admin/torneos responde "no encontrado" salvo para quien entró una
 vez por /torneos/llave/<TORNEOS_LLAVE> (queda guardado en ese navegador un
 año). Sin TORNEOS_LLAVE cargada no entra nadie. Para abrirlo a todos:
@@ -26,7 +26,9 @@ import hashlib
 import hmac
 import os
 
-from flask import abort, current_app, has_request_context, redirect, render_template, request
+import unicodedata
+
+from flask import abort, current_app, has_request_context, redirect, render_template, request, session
 from werkzeug.exceptions import HTTPException
 
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
@@ -41,7 +43,8 @@ def es_privado():
     """En el servidor los torneos son privados hasta que se ponga TORNEOS_PUBLICO=1."""
     if os.environ.get("TORNEOS_PUBLICO") == "1":
         return False
-    return bool(os.environ.get("DATABASE_URL") or os.environ.get("TORNEOS_LLAVE"))
+    # RENDER la pone Render en todos sus servidores: así queda privado aunque falte otra variable
+    return bool(os.environ.get("RENDER") or os.environ.get("DATABASE_URL") or os.environ.get("TORNEOS_LLAVE"))
 
 
 def _firma(llave):
@@ -52,10 +55,39 @@ def tiene_acceso():
     """True si los torneos son públicos o si este navegador entró con el enlace secreto."""
     if not es_privado():
         return True
+    if has_request_context() and session.get("admin"):
+        return True   # el administrador de la tienda (logueado en /admin) entra siempre
     llave = os.environ.get("TORNEOS_LLAVE", "").strip()
     if not llave or not has_request_context():
         return False
     return hmac.compare_digest(request.cookies.get(COOKIE_LLAVE, ""), _firma(llave))
+
+
+def _normal_llave(texto):
+    """Solo letras y números, sin tildes ni mayúsculas: el teclado del celular suele
+    agregar espacios, puntos, guiones o mayúsculas."""
+    t = unicodedata.normalize("NFKD", (texto or "").strip().strip(chr(34) + chr(39))).casefold()
+    return "".join(ch for ch in t if ch.isalnum())
+
+
+def _entrar_con_llave(ruta):
+    """/torneos/llave: casillero para la palabra secreta (o /torneos/llave/<palabra>)."""
+    from .bp import contexto
+    llave = os.environ.get("TORNEOS_LLAVE", "").strip()
+    if request.method == "POST":
+        dada = request.form.get("palabra", "")
+    else:
+        dada = ruta[len("/torneos/llave"):].strip("/")
+    error = None
+    if dada and _normal_llave(llave) and hmac.compare_digest(_normal_llave(dada), _normal_llave(llave)):
+        # derecho a la entrada de organizadores (o a su panel si ya ingresó)
+        resp = redirect("/torneos/panel" if session.get("torneo_org_id") else "/torneos/ingresar?habilitado=1")
+        resp.set_cookie(COOKIE_LLAVE, _firma(llave), max_age=365 * 24 * 3600, httponly=True,
+                        secure=request.is_secure or bool(os.environ.get("RENDER")), samesite="Lax")
+        return resp
+    if dada and llave:
+        error = "Esa palabra no coincide. Revisala y probá de nuevo."
+    return render_template("torneos/llave.html", **contexto(error=error, sin_llave=not llave)), (200 if not dada else 403)
 
 
 def torneos_visible():
@@ -95,15 +127,8 @@ def init_app(app, contexto_base):
         ruta = request.path
         if not (ruta.startswith("/torneos") or ruta.startswith("/admin/torneos")):
             return None
-        if ruta.startswith("/torneos/llave/"):
-            llave = os.environ.get("TORNEOS_LLAVE", "").strip()
-            dada = ruta[len("/torneos/llave/"):].strip("/")
-            if not llave or not hmac.compare_digest(dada, llave):
-                abort(404)
-            resp = redirect("/torneos/")
-            resp.set_cookie(COOKIE_LLAVE, _firma(llave), max_age=365 * 24 * 3600, httponly=True,
-                            secure=request.is_secure or bool(os.environ.get("DATABASE_URL")), samesite="Lax")
-            return resp
+        if ruta.rstrip("/") == "/torneos/llave" or ruta.startswith("/torneos/llave/"):
+            return _entrar_con_llave(ruta)
         if not tiene_acceso():
             abort(404)
         return None
@@ -117,6 +142,16 @@ def init_app(app, contexto_base):
     @app.context_processor
     def _torneos():
         return {"torneos_visible": torneos_visible(), "torneos_abiertos": torneos_abiertos}
+
+    @app.template_filter("pts")
+    def _pts(valor, signo=False):
+        """Puntos como se escriben acá: 13, 11,5, +1,5 (coma decimal, sin ",0")."""
+        try:
+            v = round(float(valor), 2)
+        except (TypeError, ValueError):
+            return valor
+        texto = (f"{v:+.2f}" if signo else f"{v:.2f}").rstrip("0").rstrip(".").replace(".", ",")
+        return "0" if texto in ("+0", "-0") else texto
 
     @app.template_filter("tipo_torneo")
     def _tipo_torneo(tipo):
@@ -137,12 +172,12 @@ def init_app(app, contexto_base):
 
     @app.template_filter("nombre_cat")
     def _nombre_cat(cat):
-        """"Caballeros B · singles", sin repetir la modalidad si el nombre ya la dice."""
+        """En pádel todas las categorías son de parejas: el nombre va solo
+        (ej. "Caballeros 6ta"). Sólo se aclara si quedó alguna de singles."""
         nombre = cat.nombre or ""
-        bajo = nombre.lower()
-        if cat.modalidad in bajo or ("single" in bajo and cat.modalidad == "singles") or ("doble" in bajo and cat.modalidad == "dobles"):
-            return nombre
-        return f"{nombre} · {cat.modalidad}"
+        if cat.modalidad == "singles" and "single" not in nombre.lower():
+            return f"{nombre} · singles"
+        return nombre
 
 
 def _agregar_columnas_nuevas():

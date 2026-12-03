@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Términos de SOPI Torneos{% endblock %}
-{% block meta_description %}Condiciones de uso de SOPI Torneos para jugadores y organizadores de torneos de tenis.{% endblock %}
+{% block meta_description %}Condiciones de uso de SOPI Torneos para jugadores y organizadores de torneos de pádel.{% endblock %}
 
 {% block content %}
 {% include "torneos/_estilos.html" %}
@@ -14,7 +14,7 @@
   </div>
   <div class="tn-caja" style="line-height:1.6;">
     <h2>Qué es SOPI Torneos</h2>
-    <p>Es un sistema de SOPI Sports para organizar torneos y escaleras de tenis. SOPI provee el sistema: cada torneo lo organiza y lo dirige su organizador (club, profe o circuito), que es responsable del reglamento, los horarios, las canchas, los premios y las decisiones deportivas.</p>
+    <p>Es un sistema de SOPI Sports para organizar torneos de pádel. SOPI provee el sistema: cada torneo lo organiza y lo dirige su organizador (club, profe o circuito), que es responsable del reglamento, los horarios, las canchas, los premios y las decisiones deportivas.</p>
 
     <h2>Inscripción y pagos</h2>
     <p>La inscripción se paga directamente al organizador, que confirma el pago. Las devoluciones, cambios o cancelaciones de un torneo se arreglan con el organizador. SOPI no recibe el dinero de las inscripciones.</p>
@@ -30,7 +30,8 @@
 
     <h2>Organizadores</h2>
     <ul>
-      <li>El plan gratis permite un torneo o una escalera y muestra la marca SOPI.</li>
+      <li>El plan gratis permite un torneo o una escalera de hasta {{ tope_gratis }} jugadores (una pareja cuenta como dos) y muestra la marca SOPI. Es una sola cuenta por persona o club: cada cuenta lleva un WhatsApp distinto.</li>
+      <li>Las cuentas nuevas las revisa SOPI antes de publicar el primer torneo. SOPI puede desactivar cuentas repetidas o datos falsos.</li>
       <li>El plan pago cuesta un monto por jugador inscripto, que se calcula al cerrar la inscripción (o al terminar la escalera) y se paga a SOPI por transferencia. Con más de un pago pendiente no se pueden crear torneos nuevos.</li>
       <li>El organizador se compromete a usar los datos de los jugadores solo para su torneo.</li>
     </ul>

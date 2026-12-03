@@ -68,6 +68,21 @@
       </div>
     </div>
   {% endif %}
+  {% if comp.estado == "borrador" and comp.pide_publicar and not comp.organizador.aprobado %}
+    <div class="tn-espera" id="espera">
+      <h2 style="margin:0 0 6px;">⏳ Tu torneo está esperando la aprobación de SOPI</h2>
+      <p style="margin:0 0 10px;">Como es tu primera vez, SOPI revisa la cuenta antes de publicar. Cuando la aprueben,
+        el torneo se publica solo y te llega un mail. Mientras tanto podés seguir cargando datos y jugadores.</p>
+      <a class="tn-boton tn-wa tn-boton-chico" href="https://wa.me/{{ whatsapp_sopi_panel }}?text={{ ('Hola SOPI! Pedí publicar el torneo ' ~ comp.nombre ~ ' (' ~ comp.organizador.nombre ~ ').')|urlencode }}"
+         target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Avisarle a SOPI</a>
+    </div>
+  {% endif %}
+  {% if plan_libres is not none and comp.estado not in ("cancelada",) %}
+    <p class="tn-plan-tope{% if plan_libres == 0 %} tn-plan-lleno{% endif %}">
+      Plan gratis: <strong>{{ plan_anotados }} de {{ tope_gratis }}</strong> jugadores.
+      {% if plan_libres == 0 %}Llegaste al máximo: para anotar más, pedile a SOPI el plan pago.{% else %}Te quedan {{ plan_libres }} lugar{{ "es" if plan_libres != 1 }}.{% endif %}
+    </p>
+  {% endif %}
   {% if agregado %}<p class="tn-ok">Agregaste a {{ agregado }}.</p>{% endif %}
   {% if aviso_pago %}<p class="tn-ok">{{ aviso_pago }}</p>{% endif %}
   {% if a_revisar or deben %}
@@ -77,7 +92,7 @@
           <div class="tn-acciones" style="margin-top:6px;">
             {% for i in a_revisar %}<a class="tn-boton tn-boton-sec tn-boton-chico" href="#insc-{{ i.id }}">{{ i.jugador1.nombre_completo }}</a>{% endfor %}
           </div>
-        {% else %}<strong>{{ deben|length }} jugador{{ "es" if deben|length != 1 }} todavía no pag{{ "aron" if deben|length != 1 else "ó" }}</strong>{% endif %}
+        {% else %}<strong>{{ deben|length }} pareja{{ "s" if deben|length != 1 }} todavía no pag{{ "aron" if deben|length != 1 else "ó" }}</strong>{% endif %}
       </div>
       {% if deben %}
         <form method="post" action="{{ url_for('torneos.recordar_pagos', comp_id=comp.id) }}"
@@ -109,8 +124,8 @@
         <details style="margin-top:8px;"><summary class="tn-suave" style="cursor:pointer; font-size:13px;">Ver los pasos</summary>
       {% endif %}
       {% if actual != -1 %}
-        {# en el celular: barra fija abajo con lo que sigue #}
-        <a class="tn-barra-ahora" href="{{ pasos[actual].ir or '#pasos' }}">
+        {# barra fija abajo con lo que sigue (celular y computadora) #}
+        <a class="tn-barra-ahora" href="{{ '#siguiente-paso' if actual in (0, 1) else (pasos[actual].ir or '#pasos') }}">
           <span>👉 <small>Ahora</small><br><strong>{{ pasos[actual].titulo }}</strong></span><span class="tn-barra-ir">Ir ↓</span></a>
       {% endif %}
       {% if actual != -1 and actual >= 3 %}<p class="tn-ahora">👉 Ahora: <strong>{{ pasos[actual].titulo }}</strong></p>{% endif %}
@@ -119,7 +134,9 @@
           <li class="{{ 'tn-paso-hecho' if paso.hecho else ('tn-paso-actual' if loop.index0 == actual else '') }}">
             <span class="tn-paso-num">{{ "✓" if paso.hecho else loop.index }}</span>
             <span><strong>{{ paso.titulo }}</strong><br><small class="tn-suave">{{ paso.texto }}</small>
-              {% if loop.index0 == actual and loop.index == 1 %}
+              {% if loop.index0 == actual and loop.index == 1 and comp.pide_publicar and not comp.organizador.aprobado %}
+                <br><span class="tn-chip-espera">⏳ Esperando la aprobación de SOPI</span>
+              {% elif loop.index0 == actual and loop.index == 1 %}
                 <form method="post" action="{{ url_for('torneos.competencia_estado', comp_id=comp.id) }}" style="margin-top:6px;">
                   <button class="tn-boton tn-boton-chico" name="accion" value="abrir">Publicar y abrir inscripción</button>
                 </form>
@@ -142,10 +159,22 @@
   {% if cuadro %}{% include "torneos/_panel_cuadro.html" %}{% endif %}
   {% if liga %}{% include "torneos/_panel_liga.html" %}{% endif %}
 
+  {% set total_insc = categorias|map(attribute="filas")|map("length")|sum %}
+  {% if total_insc >= 10 %}
+    <div class="tn-caja tn-buscador-insc" id="buscar-inscriptos">
+      <label for="buscar-insc">Buscar inscripto</label>
+      <input type="search" id="buscar-insc" placeholder="Nombre, apellido, DNI o celular" autocomplete="off" enterkeyhint="search">
+      <div class="tn-buscador-pie">
+        <span id="buscar-insc-cuenta" class="tn-suave" aria-live="polite">{{ total_insc }} inscripto{{ "s" if total_insc != 1 }}</span>
+        <label class="tn-compacto-check"><input type="checkbox" id="vista-compacta"> Vista compacta</label>
+      </div>
+    </div>
+  {% endif %}
+
   {% for c in categorias %}
-    <div class="tn-caja" id="cat-{{ c.cat.id }}">
+    <div class="tn-caja tn-cat-insc" id="cat-{{ c.cat.id }}">
       <h2>{{ c.cat.nombre }} <span class="tn-suave" style="font-size:14px; font-family:inherit;">
-        · {{ c.cat.modalidad|capitalize }} · {{ c.activos }}{% if c.cat.cupo %}/{{ c.cat.cupo }}{% endif %} inscriptos · {{ c.confirmados }} con pago confirmado</span></h2>
+        · {{ c.cat.modalidad|capitalize }} · {{ c.activos }}{% if c.cat.cupo %}/{{ c.cat.cupo }}{% endif %} inscripto{{ 's' if c.activos != 1 }} · {{ c.confirmados }} con pago confirmado</span></h2>
       {% if c.filas %}
         <div class="tn-scroll">
           <table class="tn-tabla tn-tabla-tarjetas">
@@ -158,7 +187,7 @@
             <tbody>
             {% for f in c.filas %}
               {% set i = f.i %}
-              <tr id="insc-{{ i.id }}">
+              <tr id="insc-{{ i.id }}" class="tn-fila-insc" data-buscar="{{ i.jugador1.nombre_completo }} {{ i.jugador1.dni }} {{ i.jugador1.celular }}{% if i.jugador2 %} {{ i.jugador2.nombre_completo }} {{ i.jugador2.dni }} {{ i.jugador2.celular }}{% endif %}">
                 <td>
                   <strong>{{ i.jugador1.nombre_completo }}</strong>
                   {% if i.jugador2 %}<br>y {{ i.jugador2.nombre_completo }}{% endif %}
@@ -236,7 +265,7 @@
       {% if comp.estado not in ("finalizada", "cancelada") %}
         {% set abierto = agregar_abierto == c.cat.id|string %}
         <details style="margin-top:12px;" {% if abierto %}open{% endif %} id="agregar-{{ c.cat.id }}">
-          <summary class="tn-boton tn-boton-sec tn-boton-chico" style="list-style:none; display:inline-flex;">+ Agregar jugador</summary>
+          <summary class="tn-boton tn-boton-sec tn-boton-chico" style="list-style:none; display:inline-flex;">+ Agregar pareja</summary>
           <form method="post" action="{{ url_for('torneos.inscripcion_agregar', comp_id=comp.id, cat_id=c.cat.id) }}" class="tn-form" style="margin-top:12px;">
             <p class="tn-suave" style="margin:0;">Para anotar vos a alguien (por ejemplo, si te pagó en mano).</p>
             {% if abierto and agregar_error %}<p class="tn-error" style="margin:0;">{{ agregar_error }}</p>{% endif %}
@@ -277,11 +306,88 @@
               <a href="{{ url_for('torneos.planilla_modelo', dobles='1' if c.cat.modalidad == 'dobles' else none) }}">Bajar la planilla modelo</a>.</p>
             <label>Planilla <small>(.xlsx o .csv)</small> <input type="file" name="planilla" accept=".xlsx,.csv" required></label>
             {% if comp.precio %}<label class="tn-check"><input type="checkbox" name="pagado" value="1"> <span>Marcar a todos como pagados</span></label>{% endif %}
-            <div><button class="tn-boton tn-boton-chico">Cargar jugadores</button></div>
+            <div><button class="tn-boton tn-boton-chico">Cargar parejas</button></div>
           </form>
         </details>
       {% endif %}
     </div>
   {% endfor %}
+
+  {% if comp.estado in ("borrador", "inscripcion") or (cuadro and comp.estado in ("en_curso", "finalizada")) %}
+    {% include "torneos/_siguiente_paso.html" %}
+  {% endif %}
 </section>
+<script>
+(function () {
+  // Buscador y vista compacta de inscriptos (solo en el navegador; no cambia nada guardado)
+  var campo = document.getElementById("buscar-insc");
+  if (!campo) return;
+  var cuenta = document.getElementById("buscar-insc-cuenta");
+  var compacta = document.getElementById("vista-compacta");
+  var filas = Array.prototype.slice.call(document.querySelectorAll(".tn-fila-insc"));
+  var cajas = Array.prototype.slice.call(document.querySelectorAll(".tn-cat-insc"));
+  function normal(t) { return (t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(); }
+  filas.forEach(function (f) { f._texto = normal(f.getAttribute("data-buscar")); });
+  function filtrar() {
+    var q = normal(campo.value).trim();
+    var partes = q.split(/\s+/).filter(Boolean);
+    var digitos = q.replace(/\D/g, "");
+    var visibles = 0;
+    filas.forEach(function (f) {
+      var ok = !partes.length || partes.every(function (p) { return f._texto.indexOf(p) !== -1; })
+        || (digitos.length >= 4 && f._texto.replace(/\D/g, " ").indexOf(digitos) !== -1);
+      f.hidden = !ok;
+      if (ok) visibles++;
+    });
+    cajas.forEach(function (c) {
+      var tiene = c.querySelector(".tn-fila-insc:not([hidden])");
+      var conFilas = c.querySelector(".tn-fila-insc");
+      c.hidden = !!(q && conFilas && !tiene) || !!(q && !conFilas);
+    });
+    cuenta.textContent = q ? (visibles ? "Coinciden " + visibles + " de " + filas.length : "Nadie coincide con “" + campo.value + "”")
+                           : filas.length + (filas.length === 1 ? " inscripto" : " inscriptos");
+  }
+  campo.addEventListener("input", filtrar);
+  try { compacta.checked = localStorage.getItem("tn-vista-compacta") === "1"; } catch (e) {}
+  function aplicarCompacta() {
+    document.body.classList.toggle("tn-compacto", compacta.checked);
+    try { localStorage.setItem("tn-vista-compacta", compacta.checked ? "1" : "0"); } catch (e) {}
+  }
+  compacta.addEventListener("change", aplicarCompacta);
+  aplicarCompacta();
+})();
+</script>
+<script>
+(function () {
+  // Barra "Ahora": lleva al lugar del paso que sigue y desaparece al llegar.
+  // No se muestra mientras ese lugar (o la lista de pasos) ya está a la vista.
+  var barra = document.querySelector(".tn-barra-ahora");
+  if (!barra || !("IntersectionObserver" in window)) return;
+  var destino = null;
+  try { destino = document.querySelector(barra.getAttribute("href")); } catch (e) {}
+  var mirar = [destino, document.getElementById("siguiente-paso"), document.getElementById("pasos")].filter(Boolean);
+  var visibles = new Set();
+  var llego = false;
+  function actualizar() {
+    barra.classList.toggle("tn-barra-oculta", llego || visibles.size > 0);
+  }
+  var obs = new IntersectionObserver(function (entradas) {
+    entradas.forEach(function (e) {
+      if (e.isIntersecting) { visibles.add(e.target); } else { visibles.delete(e.target); }
+      if (e.isIntersecting && e.target === destino) { llego = true; }
+    });
+    actualizar();
+  }, { threshold: 0, rootMargin: "-25% 0px -25% 0px" });
+  mirar.forEach(function (el) { obs.observe(el); });
+  barra.addEventListener("click", function (ev) {
+    if (!destino) return;
+    ev.preventDefault();
+    llego = true;
+    actualizar();
+    destino.scrollIntoView({ behavior: "smooth", block: "center" });
+    try { history.replaceState(null, "", barra.getAttribute("href")); } catch (e) {}
+  });
+  actualizar();
+})();
+</script>
 {% endblock %}

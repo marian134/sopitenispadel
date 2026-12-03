@@ -63,7 +63,7 @@ def repartir(jugadores, tamano, rng=None):
     rng = rng or random.Random()
     n = len(jugadores)
     if n < 2:
-        raise ValueError("Hacen falta al menos 2 jugadores para armar las zonas.")
+        raise ValueError("Hacen falta al menos 2 parejas con el pago confirmado para armar las zonas.")
     cantidad = max(1, math.ceil(n / tamano))
     if n / cantidad < 2:               # que ninguna zona quede de un solo jugador
         cantidad = max(1, n // 2)

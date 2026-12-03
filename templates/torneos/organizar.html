@@ -1,39 +1,128 @@
 {% extends "base.html" %}
 
-{% block title %}Organizá torneos de tenis | SOPI Sports{% endblock %}
-{% block meta_description %}Sistema para organizar torneos y escaleras de tenis: inscripción online, cuadros, desafíos y ranking. Primer torneo gratis.{% endblock %}
+{% block title %}Organizá torneos de pádel | SOPI Sports{% endblock %}
+{% block meta_description %}Sistema para organizar torneos de pádel en tu club: inscripción online de parejas, zonas, cuadro, horarios y resultados. Primer torneo gratis.{% endblock %}
 {% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
 {% block content %}
 {% include "torneos/_estilos.html" %}
+{% set wa_link = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20p%C3%A1del%20en%20mi%20club" %}
 <div class="tn-wrap">{% with migas = [("Organizar torneos", none)] %}{% include "torneos/_migas.html" %}{% endwith %}</div>
-<section class="tn-hero" style="padding-top:16px;">
-  <div class="tn-wrap">
-    <span class="tn-etiqueta">Para clubes y profes</span>
-    <h1>Organizá tus torneos sin planillas ni formularios</h1>
-    <p>Tus jugadores se anotan desde el celular, el sistema arma el cuadro o la escalera y calcula el ranking solo.</p>
+
+{# ---------- Hero: promesa + muestra de cómo se ve una zona ---------- #}
+<section class="tn-wrap pd-hero">
+  <div class="pd-hero-texto">
+    <span class="tn-etiqueta">Para clubes de pádel</span>
+    <h1>Tu torneo de pádel, sin planillas ni grupos de WhatsApp</h1>
+    <p>Las parejas se anotan desde el celular y mandan el comprobante. Vos armás las zonas y el cuadro con un botón, y cada pareja ve su zona, sus horarios y sus resultados.</p>
+    <div class="tn-acciones pd-botones">
+      <a class="tn-boton" href="#cuenta">Crear cuenta gratis</a>
+      <a class="tn-boton tn-boton-sec" href="{{ wa_link }}" target="_blank" rel="noopener">Consultar por WhatsApp</a>
+    </div>
+    <p class="tn-suave pd-chico">El primer torneo es gratis, de hasta {{ tope_gratis // 2 }} parejas.</p>
+  </div>
+
+  <div class="pd-muestra" aria-label="Ejemplo de una zona de un torneo">
+    <div class="pd-muestra-cabeza">
+      <span class="tn-tipo">Caballeros 6ta · Zona 1</span>
+      <span class="tn-suave pd-chico">Pasan 1ro y 2do</span>
+    </div>
+    <table class="pd-tabla">
+      <thead><tr><th>Pareja</th><th>PJ</th><th>PG</th><th>Sets</th><th>Pts</th></tr></thead>
+      <tbody>
+        <tr class="pd-pasa"><td>Ramos / Ledesma</td><td>2</td><td>2</td><td>4-1</td><td>7</td></tr>
+        <tr class="pd-pasa"><td>Sosa / Ibarra</td><td>2</td><td>1</td><td>3-2</td><td>4</td></tr>
+        <tr><td>Paz / Benítez</td><td>2</td><td>0</td><td>0-4</td><td>0</td></tr>
+      </tbody>
+    </table>
+    <div class="pd-partido">
+      <span class="tn-suave pd-chico">Próximo partido · Cuartos de final</span>
+      <strong>Ramos / Ledesma vs. Ferrari / Juárez</strong>
+      <span class="pd-hora">Sábado 18:30 · Cancha 2</span>
+    </div>
   </div>
 </section>
 
+{# ---------- Cómo funciona ---------- #}
 <section class="tn-wrap tn-seccion">
+  <h2 class="pd-h2">Cómo funciona</h2>
+  <ol class="pd-pasos">
+    <li><span class="pd-num">1</span><strong>Creás el torneo</strong><p class="tn-dato">Categorías (de 3ra a 8va, damas, mixto, suma o por edad), cupo de parejas, precio y tus datos para la transferencia.</p></li>
+    <li><span class="pd-num">2</span><strong>Las parejas se anotan</strong><p class="tn-dato">Mandás el link por WhatsApp o Instagram. Se anotan los dos jugadores desde el celular y suben el comprobante.</p></li>
+    <li><span class="pd-num">3</span><strong>Armás las zonas</strong><p class="tn-dato">Con un botón: zonas de 3 parejas, los cabezas de serie repartidos uno por zona y el fixture listo.</p></li>
+    <li><span class="pd-num">4</span><strong>Cuadro y final</strong><p class="tn-dato">Los clasificados pasan solos al cuadro. Cargás horarios y resultados, y todos lo ven al instante.</p></li>
+  </ol>
+</section>
+
+{# ---------- Para el club / para las parejas ---------- #}
+<section class="tn-wrap tn-seccion">
+  <div class="pd-dos">
+    <div class="tn-tarjeta">
+      <span class="tn-tipo">Para el club</span>
+      <h3>Menos tiempo en la compu, más en la cancha</h3>
+      <ul class="pd-lista">
+        <li>Inscripción online con comprobante de transferencia y control de quién pagó.</li>
+        <li>Zonas de 3, 4 o 5 parejas, y pasan 1, 2, 3 o 4 por zona. Vos elegís.</li>
+        <li>Copa de Oro para los que clasifican y Copa de Plata para el resto, si querés.</li>
+        <li>Horarios y canchas con aviso si una pareja queda con dos partidos pegados.</li>
+        <li>Anotás a mano a quien te llama, o cargás las parejas desde una planilla de Excel.</li>
+        <li>Recordatorios de pago y de partidos por mail.</li>
+        <li>Copiás el torneo para la próxima edición en un clic.</li>
+      </ul>
+    </div>
+    <div class="tn-tarjeta">
+      <span class="tn-tipo">Para las parejas</span>
+      <h3>Todo desde el celular, sin bajar nada</h3>
+      <ul class="pd-lista">
+        <li>Se anotan con su compañero/a en un minuto.</li>
+        <li>Ven su zona con la tabla de posiciones, sus horarios y el cuadro hasta la final.</li>
+        <li>Cada jugador recibe su link personal para seguir el torneo.</li>
+        <li>Les llega un mail cuando se confirma el pago y cuando tienen partido.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+{# ---------- Formato ---------- #}
+<section class="tn-wrap tn-seccion">
+  <div class="tn-caja pd-formato">
+    <div>
+      <span class="tn-tipo">Formato listo para usar</span>
+      <h3>El torneo de club de siempre</h3>
+      <p class="tn-dato">Zonas de 3 parejas todos contra todos, pasan 1ro y 2do a un cuadro de eliminación hasta la final. Partidos a 2 sets con tie-break y súper tie-break a 10 si quedan 1-1. Todo se puede cambiar desde las opciones del torneo.</p>
+    </div>
+    <ul class="pd-datos">
+      <li><strong>3</strong><span>parejas por zona</span></li>
+      <li><strong>2</strong><span>clasifican</span></li>
+      <li><strong>STB</strong><span>súper tie-break a 10</span></li>
+    </ul>
+  </div>
+</section>
+
+{# ---------- Planes ---------- #}
+<section class="tn-wrap tn-seccion">
+  <h2 class="pd-h2">Planes</h2>
   <div class="tn-grilla">
     <div class="tn-tarjeta">
       <span class="tn-tipo">Plan gratis</span>
       <h3>$0</h3>
-      <p class="tn-dato">Un torneo o una escalera, con la marca SOPI visible.</p>
+      <p class="tn-dato">Un torneo de hasta {{ tope_gratis // 2 }} parejas ({{ tope_gratis }} jugadores), con la marca SOPI visible. Una cuenta por persona.</p>
     </div>
     <div class="tn-tarjeta">
       <span class="tn-tipo">Plan pago</span>
-      <h3>{{ pesos(precio) }} por inscripto</h3>
-      <p class="tn-dato">Torneos ilimitados, con tu logo y tus colores. Lo pagás vos o lo sumás a la inscripción del jugador.</p>
+      <h3>{{ pesos(precio) }} por jugador inscripto</h3>
+      <p class="tn-dato">Torneos ilimitados, con el logo y los colores de tu club. Lo pagás vos o lo sumás a la inscripción de cada jugador.</p>
     </div>
   </div>
+</section>
 
-  <div class="tn-caja tn-angosto" style="margin-top:28px;">
+{# ---------- Alta ---------- #}
+<section class="tn-wrap tn-seccion" id="cuenta">
+  <div class="tn-caja tn-angosto">
     <h2>Creá tu cuenta</h2>
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
-    <form method="post" class="tn-form">
-      <label>Nombre del club, profe o circuito
+    <form method="post" class="tn-form" action="#cuenta">
+      <label>Nombre del club o circuito
         <input name="nombre" value="{{ datos.nombre or '' }}" required maxlength="120">
       </label>
       <div class="tn-dos">
@@ -54,8 +143,45 @@
       </div>
       <p class="tn-suave" style="margin:0;">Al crear la cuenta aceptás los <a href="{{ url_for('torneos.terminos') }}" target="_blank" rel="noopener">términos de SOPI Torneos</a>.</p>
       <button class="tn-boton" type="submit">Crear cuenta gratis</button>
-      <p class="tn-suave" style="margin:0;">¿Ya tenés cuenta? <a href="{{ url_for('torneos.ingresar') }}">Ingresá</a></p>
+      <p class="tn-suave" style="margin:0;">¿Ya tenés cuenta? <a href="{{ url_for('torneos.ingresar') }}">Ingresá</a> · ¿Dudas? <a href="{{ wa_link }}" target="_blank" rel="noopener">Escribinos por WhatsApp</a></p>
     </form>
   </div>
 </section>
+
+<style>
+  .pd-hero { display: grid; grid-template-columns: 1.15fr .85fr; gap: 32px; align-items: center; padding-top: 16px; padding-bottom: 48px; }
+  @media (max-width: 820px) { .pd-hero { grid-template-columns: 1fr; gap: 24px; } }
+  .pd-hero h1 { font-family: var(--f-titulo, inherit); font-size: clamp(26px, 4.4vw, 42px); line-height: 1.12; margin: 10px 0 14px; }
+  .pd-hero-texto > p { color: var(--muted, #9fb0cc); font-size: 17px; max-width: 54ch; }
+  .pd-botones { margin: 20px 0 10px; flex-wrap: wrap; }
+  .pd-chico { font-size: 13px; }
+  .pd-muestra { background: var(--surface, #0d1830); border: 1px solid var(--line-2, #2a3d63); border-radius: 18px; padding: 18px; box-shadow: 0 18px 40px rgba(0, 0, 0, .35); }
+  .pd-muestra-cabeza { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 10px; }
+  .pd-tabla { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .pd-tabla th { text-align: left; font-weight: 600; font-size: 12px; color: var(--muted, #9fb0cc); padding: 6px 4px; border-bottom: 1px solid var(--line, #1c2b4a); }
+  .pd-tabla td { padding: 9px 4px; border-bottom: 1px solid var(--line, #1c2b4a); }
+  .pd-tabla th:not(:first-child), .pd-tabla td:not(:first-child) { text-align: center; width: 13%; }
+  .pd-pasa td:first-child { box-shadow: inset 3px 0 0 var(--lime, #E57E3C); padding-left: 10px; }
+  .pd-partido { display: grid; gap: 3px; margin-top: 14px; padding: 12px 14px; border-radius: 12px; background: var(--bg, #060d1c); border: 1px solid var(--line, #1c2b4a); }
+  .pd-hora { color: var(--amarillo, #EAE339); font-size: 13px; font-weight: 600; }
+  .pd-h2 { font-family: var(--f-titulo, inherit); font-size: clamp(20px, 3vw, 26px) !important; margin: 0 0 18px !important; }
+  .pd-pasos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; counter-reset: none; }
+  @media (max-width: 900px) { .pd-pasos { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 520px) { .pd-pasos { grid-template-columns: 1fr; } }
+  .pd-pasos li { background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: var(--radio, 14px); padding: 18px; }
+  .pd-pasos p { margin: 6px 0 0; }
+  .pd-num { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--lime, #E57E3C); color: #fff; font-weight: 700; margin-bottom: 10px; }
+  .pd-pasos strong { display: block; font-size: 16px; }
+  .pd-dos { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 760px) { .pd-dos { grid-template-columns: 1fr; } }
+  .pd-lista { margin: 10px 0 0; padding-left: 18px; display: grid; gap: 8px; color: var(--muted, #9fb0cc); }
+  .pd-lista li::marker { color: var(--lime, #E57E3C); }
+  .pd-formato { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px; align-items: center; }
+  @media (max-width: 760px) { .pd-formato { grid-template-columns: 1fr; } }
+  .pd-formato h3 { margin: 8px 0; font-size: 18px; }
+  .pd-datos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .pd-datos li { display: grid; gap: 2px; text-align: center; padding: 14px 6px; border-radius: 12px; background: var(--bg, #060d1c); border: 1px solid var(--line, #1c2b4a); }
+  .pd-datos strong { font-family: var(--f-titulo, inherit); font-size: 26px; color: var(--amarillo, #EAE339); }
+  .pd-datos span { font-size: 12px; color: var(--muted, #9fb0cc); }
+</style>
 {% endblock %}

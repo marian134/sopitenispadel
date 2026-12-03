@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
-{% block title %}Torneos de tenis | SOPI Sports{% endblock %}
-{% block meta_description %}Torneos y escaleras de tenis amateur: inscribite online, seguí el cuadro y el ranking desde el celular.{% endblock %}
+{% block title %}Torneos de pádel | SOPI Sports{% endblock %}
+{% block meta_description %}Torneos de pádel amateur: anotate con tu pareja, seguí las zonas, el cuadro y los horarios desde el celular.{% endblock %}
 {% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
 {% block content %}
@@ -9,7 +9,7 @@
 <section class="tn-hero">
   <div class="tn-wrap">
     <span class="tn-etiqueta">Torneos</span>
-    <h1>Torneos y escaleras de tenis</h1>
+    <h1>Torneos de pádel</h1>
     <p>Inscribite online, seguí el cuadro o el ranking y cargá tus resultados desde el celular.</p>
     {% if organizador %}<a class="tn-boton tn-boton-chico" href="{{ url_for('torneos.panel') }}">Mi panel de organizador</a>{% endif %}
   </div>
@@ -38,7 +38,7 @@
   {% else %}
     <div class="tn-caja tn-vacio">
       <h2>Todavía no hay torneos publicados</h2>
-      <p class="tn-suave">Muy pronto vas a poder anotarte acá a torneos y escaleras de tenis de tu zona.</p>
+      <p class="tn-suave">Muy pronto vas a poder anotarte acá a torneos de pádel de tu zona.</p>
     </div>
   {% endif %}
 

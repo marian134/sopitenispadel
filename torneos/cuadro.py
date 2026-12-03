@@ -129,7 +129,7 @@ def armar(cat, jugadores, cuadro=PRINCIPAL, usar_siembra=True, rng=None, lugares
     rng = rng or random.Random()
     n = len(jugadores)
     if n < 2:
-        raise ValueError("Hacen falta al menos 2 jugadores para armar el cuadro.")
+        raise ValueError("Hacen falta al menos 2 parejas con el pago confirmado para armar el cuadro.")
     _borrar(cat, cuadro)
     t = tamano(n)
     if lugares:
@@ -325,7 +325,7 @@ def entrantes_consuelo(cat):
 def armar_consuelo(cat, rng=None):
     entrantes, pendientes = entrantes_consuelo(cat)
     if pendientes:
-        raise ValueError(f"Faltan {pendientes} jugadores por jugar su primer partido.")
+        raise ValueError(f"Faltan {pendientes} parejas por jugar su primer partido.")
     return armar(cat, entrantes, cuadro=CONSUELO, usar_siembra=False, rng=rng)
 
 
@@ -358,7 +358,7 @@ def avisos_horarios(comp, margen_minutos=90):
             comunes = {p.lado_a_id, p.lado_b_id} & {q.lado_a_id, q.lado_b_id} - {None}
             if comunes and minutos < margen_minutos:
                 for x in (p, q):
-                    avisos.setdefault(x.id, []).append("Un jugador tiene otro partido muy cerca de este horario")
+                    avisos.setdefault(x.id, []).append("Una pareja tiene otro partido muy cerca de este horario")
             if p.cancha and q.cancha and p.cancha.strip().lower() == q.cancha.strip().lower() and minutos < margen_minutos:
                 for x in (p, q):
                     avisos.setdefault(x.id, []).append(f"La cancha {p.cancha} ya tiene otro partido a esa hora")
@@ -372,5 +372,5 @@ def avisos_horarios(comp, margen_minutos=90):
                    and x.fecha_hora]
         if any(x.fecha_hora > p.fecha_hora - timedelta(minutes=margen_minutos) for x in previos):
             avisos.setdefault(p.id, []).append(
-                "Este partido está antes (o muy cerca) del partido de la ronda anterior de donde salen sus jugadores")
+                "Este partido está antes (o muy cerca) del partido de la ronda anterior de donde salen las parejas")
     return avisos

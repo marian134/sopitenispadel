@@ -15,8 +15,9 @@ from flask import Blueprint, Response, abort, redirect, render_template, request
 
 from models import db
 from .bp import contexto
+from . import control
 from .cobros import impagos
-from .models import Categoria, Cobro, Competencia, Inscripcion, Organizador, PLAN_GRATIS, PLAN_PAGO
+from .models import Categoria, Cobro, Competencia, Inscripcion, Organizador, PLAN_GRATIS, PLAN_PAGO, EST_BORRADOR, EST_INSCRIPCION
 from .util import link_whatsapp, pesos
 
 admin_bp = Blueprint("torneos_admin", __name__, url_prefix="/admin/torneos")
@@ -53,7 +54,12 @@ def inicio():
         filas.append({
             "org": org, "competencias": len(org.competencias),
             "deuda": sum(c.monto for c in deuda), "cobros_impagos": len(deuda),
+            "parecidos": control.parecidos(org, organizadores),
+            "pide": [c for c in org.competencias if c.pide_publicar and c.estado == EST_BORRADOR],
+            "wa": link_whatsapp(org.whatsapp, f"Hola {org.nombre}! Te escribo de SOPI Torneos."),
+            "torneos": sorted(org.competencias, key=lambda c: c.creado_en, reverse=True),
         })
+    por_aprobar = [f for f in filas if not f["org"].aprobado and f["org"].activo]
     pendientes = Cobro.query.filter_by(pagado=False).order_by(Cobro.creado_en).all()
     pagados = Cobro.query.filter_by(pagado=True).order_by(Cobro.pagado_en.desc()).limit(30).all()
     nombres = {o.id: o for o in organizadores}
@@ -66,7 +72,10 @@ def inicio():
     return render_template(
         "torneos/admin_torneos.html",
         **contexto(
-            filas=filas, cobros_pend=cobros_pend,
+            filas=filas, cobros_pend=cobros_pend, por_aprobar=por_aprobar,
+            aprobado_ok=request.args.get("aprobado"),
+            hecho=request.args.get("hecho"), hecho_org=request.args.get("org", type=int),
+            hecho_error=request.args.get("error"), hecho_cobro=request.args.get("hecho_cobro"),
             pagados=[{"c": c, "org": nombres.get(c.organizador_id), "comp": comps.get(c.competencia_id)} for c in pagados],
             total_pendiente=sum(c.monto for c in pendientes),
             total_cobrado=sum(c.monto for c in Cobro.query.filter_by(pagado=True).all()),
@@ -81,16 +90,64 @@ def organizador(org_id):
     if not org:
         abort(404)
     accion = request.form.get("accion")
-    if accion == "plan" and request.form.get("plan") in (PLAN_GRATIS, PLAN_PAGO):
+    hecho, error = None, False
+    if accion == "cobro":
+        # plan y precio juntos, desde la ficha del organizador
+        plan = request.form.get("plan")
+        valor = (request.form.get("precio") or "0").replace(".", "").replace("$", "").strip() or "0"
+        if plan not in (PLAN_GRATIS, PLAN_PAGO):
+            hecho, error = "Elegí gratis o pago.", True
+        elif plan == PLAN_PAGO and not valor.isdigit():
+            hecho, error = "El precio tiene que ser un número (por ejemplo 2000), sin letras.", True
+        else:
+            org.plan = plan
+            if plan == PLAN_PAGO:
+                org.precio_por_inscripto = int(valor)
+                hecho = ("Guardado: plan pago, sin tope de jugadores, "
+                         + (f"le cobrás {pesos(org.precio_por_inscripto)} por jugador inscripto."
+                            if org.precio_por_inscripto else "y no le cobrás nada."))
+            else:
+                hecho = f"Guardado: plan gratis (1 torneo de hasta {control.TOPE_GRATIS} jugadores, no le cobrás)."
+    elif accion == "plan" and request.form.get("plan") in (PLAN_GRATIS, PLAN_PAGO):
         org.plan = request.form["plan"]
+        hecho = ("Listo: plan pago, sin tope de jugadores." if org.plan == PLAN_PAGO
+                 else f"Listo: plan gratis (1 torneo de hasta {control.TOPE_GRATIS} jugadores).")
     elif accion == "precio":
         valor = (request.form.get("precio") or "").replace(".", "").replace("$", "").strip()
         if valor.isdigit():
             org.precio_por_inscripto = int(valor)
+            hecho = (f"Listo: precio por inscripto {pesos(org.precio_por_inscripto)}."
+                     if org.precio_por_inscripto else "Listo: precio por inscripto $0 (no se le cobra).")
+        else:
+            hecho, error = "El precio tiene que ser un número, sin letras.", True
     elif accion == "activo":
         org.activo = not org.activo
+        hecho = "Listo: cuenta activa." if org.activo else "Listo: cuenta desactivada (ya no puede ingresar)."
+    elif accion == "aprobar":
+        org.aprobado = True
+        publicados = []
+        for comp in org.competencias:
+            if comp.pide_publicar and comp.estado == EST_BORRADOR and comp.categorias:
+                comp.estado, comp.pide_publicar = EST_INSCRIPCION, False
+                publicados.append(comp)
+        db.session.commit()
+        control.avisar_aprobado(org, publicados)
+        hecho = "Listo: cuenta aprobada" + (f" y publicado {', '.join(c.nombre for c in publicados)}" if publicados else "") + ". Le avisamos por mail."
+        return redirect(url_for("torneos_admin.inicio", aprobado=org.nombre, hecho=hecho, org=org.id) + f"#org-{org.id}")
+    elif accion == "desaprobar":
+        org.aprobado = False
+        hecho = "Listo: le quitaste la aprobación. Sus torneos nuevos van a esperar que los apruebes."
     db.session.commit()
-    return redirect(url_for("torneos_admin.inicio") + f"#org-{org.id}")
+    return redirect(url_for("torneos_admin.inicio", hecho=hecho, org=org.id, error=1 if error else None)
+                    + f"#org-{org.id}")
+
+
+@admin_bp.route("/probar-archivos", methods=["POST"])
+@admin_requerido
+def probar_archivos():
+    """Prueba la conexión con Cloudinary y muestra el resultado en la página."""
+    from .archivos import probar_nube
+    return render_template("torneos/admin_prueba_archivos.html", **contexto(resultado=probar_nube()))
 
 
 @admin_bp.route("/cobro/<int:cobro_id>", methods=["POST"])
@@ -99,12 +156,15 @@ def cobro(cobro_id):
     c = db.session.get(Cobro, cobro_id)
     if not c:
         abort(404)
+    hecho = None
     if request.form.get("accion") == "pagado":
         c.pagado, c.pagado_en = True, datetime.now()
+        hecho = f"Listo: cobro de {pesos(c.monto)} marcado como pagado."
     elif request.form.get("accion") == "impago":
         c.pagado, c.pagado_en = False, None
+        hecho = f"Listo: el cobro de {pesos(c.monto)} volvió a pendientes."
     db.session.commit()
-    return redirect(url_for("torneos_admin.inicio") + "#cobros")
+    return redirect(url_for("torneos_admin.inicio", hecho_cobro=hecho) + "#cobros")
 
 
 ESTADOS_PAGO = {"pendiente": "Pago a revisar", "confirmado": "Pago confirmado", "rechazado": "Pago rechazado"}
