@@ -108,6 +108,8 @@ class Pedido(db.Model):
     # 'listo' (para retirar) o 'entregado'. El pago sigue en `estado`.
     entrega_estado = db.Column(db.String(20), nullable=True)
     seguimiento = db.Column(db.String(60), nullable=True)  # código de Correo Argentino
+    # Cuándo se le mandó al cliente el recordatorio de pago pendiente (una sola vez)
+    recordatorio_en = db.Column(db.DateTime, nullable=True)
     creado_en = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     actualizado_en = db.Column(
         db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow

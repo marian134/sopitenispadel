@@ -24,6 +24,10 @@
         <p>Para confirmarlo, transferí el total y mandanos el comprobante.</p>
       {% else %}
         <p>Estamos esperando la confirmación del pago de Mercado Pago.</p>
+        {% if pedido.token %}
+        <p><a class="btn btn-primary" href="{{ url_for('pedido_pagar_de_nuevo', pedido_id=pedido.id, token=pedido.token) }}">Pagar ahora con Mercado Pago</a></p>
+        <p class="pr-aviso-mail">¿Ya pagaste? No hace falta hacer nada: cuando Mercado Pago lo confirme te avisamos por mail.</p>
+        {% endif %}
       {% endif %}
     {% endif %}
 

@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 
   <title>{% block title %}Paletas de Pádel y Tenis online | SOPI Sports{% endblock %}</title>
   <meta name="description" content="{% block meta_description %}Paletas, pelotas y accesorios de pádel y tenis con envíos a todo el país. Pagá con Mercado Pago o transferencia con 5% de descuento.{% endblock %}">
@@ -26,7 +26,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Krona+One&family=Archivo:wght@400;500;600;700;800&display=swap">
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261023">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}?v=20261127">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/orden.css') }}?v=20261117">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
@@ -49,7 +49,9 @@
       z-index: 1000;
       transition: transform .2s;
     }
-    .wa-float:hover { transform: scale(1.08); }
+    @media (hover: hover) and (pointer: fine) {
+  .wa-float:hover { transform: scale(1.08); }
+}
     .wa-burbuja {
       position: fixed; right: 18px; bottom: 88px; z-index: 1000; max-width: 250px;
       background: #fff; color: #0b1530; border-radius: 14px 14px 4px 14px; padding: 13px 34px 13px 15px;
@@ -101,6 +103,16 @@
     gtag('config', '{{ medicion.ga4 }}');
   </script>
   {% endif %}
+  {% if medicion.posthog and not request.path.startswith('/admin') %}
+  <script>
+    !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host.replace(".i.posthog.com","-assets.i.posthog.com")+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_out_capturing has_opted_out_capturing opt_in_capturing reset isFeatureEnabled getFeatureFlag onFeatureFlags identify alias people.set people.set_once set_config startSessionRecording stopSessionRecording".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+    posthog.init('{{ medicion.posthog }}', {
+      api_host: '{{ medicion.posthog_host }}',
+      person_profiles: 'identified_only',
+      session_recording: { maskAllInputs: true }   // en las grabaciones no se ven los datos que escribe el cliente
+    });
+  </script>
+  {% endif %}
   {% if medicion.pixel %}
   <script>
     !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -116,10 +128,15 @@
     /* Un solo lugar para mandar eventos a Google Analytics y a Meta */
     window.sopiEvento = function (nombre, datos) {
       datos = datos || {};
+      try {  /* medición propia de la tienda (dashboard del admin) */
+        navigator.sendBeacon('/evento', new Blob([JSON.stringify({nombre: nombre, datos: datos})],
+                                                 {type: 'application/json'}));
+      } catch (e) {}
       var meta = {view_item: 'ViewContent', add_to_cart: 'AddToCart', begin_checkout: 'InitiateCheckout',
                   purchase: 'Purchase', search: 'Search', generate_lead: 'Contact',
                   contacto_whatsapp: 'Contact'}[nombre];
       try { if (window.gtag) gtag('event', nombre, Object.assign({currency: 'ARS'}, datos)); } catch (e) {}
+      try { if (window.posthog && posthog.capture) posthog.capture(nombre, Object.assign({currency: 'ARS'}, datos)); } catch (e) {}
       try {
         if (window.fbq && meta) fbq('track', meta, {currency: 'ARS', value: datos.value || 0,
           content_ids: (datos.items || []).map(function (i) { return i.item_id; }),
@@ -129,10 +146,54 @@
   </script>
 
   {# Tema oscuro: va último para pisar al resto #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}?v=20261119c">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}?v=20261127">
 </head>
 
 <body{% if deporte_slug %} data-deporte="{{ deporte_slug }}"{% endif %}>
+
+{% if aviso_agregado %}
+{# Confirmación al agregar al carrito (aviso_agregado_ctx en app.py) #}
+<div class="ag-aviso" id="ag-aviso" role="status" aria-live="polite">
+  <button type="button" class="ag-x" aria-label="Cerrar" onclick="document.getElementById('ag-aviso').remove()">&times;</button>
+  <div class="ag-fila">
+    {% if aviso_agregado.imagen %}
+    <img src="{{ url_for('static', filename='img/' ~ aviso_agregado.imagen) }}" alt="" width="56" height="56">
+    {% endif %}
+    <div>
+      <strong>✓ Agregaste al carrito</strong>
+      <span>{{ aviso_agregado.nombre }} · {{ aviso_agregado.precio|pesos }}</span>
+    </div>
+  </div>
+  <div class="ag-botones">
+    <a href="{{ url_for('carrito_pagar') }}" class="ag-pagar">Ir a pagar</a>
+    <a href="{{ url_for('carrito_ver') }}" class="ag-ver">Ver carrito</a>
+    <button type="button" class="ag-seguir" onclick="document.getElementById('ag-aviso').remove()">Seguir comprando</button>
+  </div>
+</div>
+<style>
+  .ag-aviso { position: fixed; z-index: 1100; right: 18px; top: 18px; width: min(380px, calc(100% - 24px));
+    background: #fff; color: #0b1530; border-radius: 16px; padding: 16px; box-shadow: 0 14px 40px rgba(0,0,0,.45);
+    font-family: "Archivo", Arial, sans-serif; animation: ag-entra .3s ease-out; }
+  .ag-x { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 24px; line-height: 1;
+    color: #6b7a93; cursor: pointer; padding: 4px; }
+  .ag-fila { display: flex; gap: 12px; align-items: center; padding-right: 22px; }
+  .ag-fila img { width: 56px; height: 56px; object-fit: contain; border-radius: 10px; background: #f2f4f8; flex: 0 0 56px; }
+  .ag-fila strong { display: block; color: #1f7a3a; font-size: 15px; }
+  .ag-fila span { display: block; font-size: 14px; line-height: 1.35; margin-top: 2px; }
+  .ag-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .ag-botones a, .ag-botones button { display: flex; align-items: center; justify-content: center; min-height: 44px;
+    border-radius: 10px; font-weight: 800; font-size: 15px; text-decoration: none; cursor: pointer; font-family: inherit; }
+  .ag-pagar { background: #E57E3C; color: #fff; }
+  .ag-ver { border: 1px solid #cfd6e3; color: #0b1530; }
+  .ag-seguir { grid-column: 1 / -1; border: 0; background: none; color: #4a5875; font-weight: 600 !important; min-height: 36px !important; }
+  @keyframes ag-entra { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+  @media (max-width: 640px) {
+    .ag-aviso { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; }
+    @keyframes ag-entra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  }
+  @media (prefers-reduced-motion: reduce) { .ag-aviso { animation: none; } }
+</style>
+{% endif %}
 
 <a class="wa-float" data-wa-origen="boton flotante"
    href="https://wa.me/5491128321531?text={{ wa_mensaje|urlencode }}"

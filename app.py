@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, session, abort, Response
+from flask import Flask, render_template, request, redirect, url_for, session, abort, Response, has_request_context
 import os
 import re
 import csv
@@ -116,12 +116,20 @@ app.config.update(
 mail = Mail(app)
 
 
-VENTAS_EMAIL = os.environ.get("VENTAS_EMAIL")
+# Puede tener varios mails separados por coma: "sopisports@gmail.com, otro@gmail.com"
+VENTAS_EMAILS = [m.strip() for m in (os.environ.get("VENTAS_EMAIL") or "").split(",") if m.strip()]
+VENTAS_EMAIL = VENTAS_EMAILS[0] if VENTAS_EMAILS else None   # el principal (para "responder a")
+ULTIMO_ERROR_MAIL = {"cuando": None, "error": None}
+
+
+def _registrar_error_mail(exc):
+    ULTIMO_ERROR_MAIL["cuando"] = datetime.utcnow()
+    ULTIMO_ERROR_MAIL["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
 def enviar_aviso_venta(asunto, cuerpo):
     """Envía un aviso por correo sin interrumpir la compra si falla."""
-    if not VENTAS_EMAIL:
+    if not VENTAS_EMAILS:
         app.logger.warning("Falta configurar VENTAS_EMAIL")
         return False
 
@@ -132,12 +140,13 @@ def enviar_aviso_venta(asunto, cuerpo):
     try:
         mensaje = Message(
             subject=asunto,
-            recipients=[VENTAS_EMAIL],
+            recipients=VENTAS_EMAILS,
             body=cuerpo,
         )
         mail.send(mensaje)
         return True
-    except Exception:
+    except Exception as exc:
+        _registrar_error_mail(exc)
         app.logger.exception("Error enviando aviso de venta")
         return False
 
@@ -267,6 +276,8 @@ def avisar_cliente(pedido, motivo):
         asunto = f"SOPI Sports: tu pedido #{pedido.id} está en camino"
     elif motivo == "listo":
         asunto = f"SOPI Sports: tu pedido #{pedido.id} está listo para retirar"
+    elif motivo == "recordatorio":
+        asunto = f"Tu pedido #{pedido.id} en SOPI sigue reservado"
     else:
         asunto = f"SOPI Sports: recibimos tu pedido #{pedido.id}"
 
@@ -279,6 +290,8 @@ def avisar_cliente(pedido, motivo):
         transferencia=DATOS_TRANSFERENCIA,
         whatsapp=WHATSAPP_VENDEDOR,
         url_seguimiento=URL_SEGUIMIENTO_CORREO,
+        link_pagar=f"{link_pedido(pedido)}/pagar",
+        vence=(pedido.creado_en + timedelta(hours=HORAS_VENCIMIENTO) - timedelta(hours=3)),  # hora argentina
     )
     try:
         mensaje = Message(
@@ -290,7 +303,8 @@ def avisar_cliente(pedido, motivo):
         )
         mail.send(mensaje)
         return True
-    except Exception:
+    except Exception as exc:
+        _registrar_error_mail(exc)
         app.logger.exception("Error enviando mail al cliente del pedido %s", pedido.id)
         return False
 
@@ -382,6 +396,7 @@ with app.app_context():
         "token": "VARCHAR(40)",
         "entrega_estado": "VARCHAR(20)",
         "seguimiento": "VARCHAR(60)",
+        "recordatorio_en": "TIMESTAMP",
     }
 
     for nombre_columna, tipo_columna in nuevas_columnas_pedidos.items():
@@ -716,22 +731,66 @@ def normalizar_cp(texto):
     return m.group(0) if m else None
 
 
+# Localidades con entrega propia gratuita (Zona Sur cercana a Quilmes).
+# La validación se hace en el servidor usando localidad y provincia.
+def normalizar_localidad(texto):
+    texto = unicodedata.normalize("NFKD", (texto or "").strip().lower())
+    texto = "".join(c for c in texto if not unicodedata.combining(c))
+    texto = re.sub(r"[^a-z0-9]+", " ", texto)
+    return " ".join(texto.split())
+
+
+# Solo estas localidades (pedido del dueño, 30/11/2026). Para sumar o sacar una,
+# editá esta lista y el texto ZONA_GRATIS_TEXTO.
+LOCALIDADES_ZONA_SUR_GRATIS = {
+    "quilmes", "quilmes oeste", "quilmes este", "quilmes centro",
+    "bernal", "bernal oeste", "bernal este",
+    "ezpeleta", "ezpeleta oeste", "ezpeleta este",
+    "hudson",
+    "berazategui", "berazategui oeste", "berazategui este", "berazategui centro",
+    "san francisco solano", "solano", "san fco solano",
+    "florencio varela", "varela", "f varela",
+}
+ZONA_GRATIS_TEXTO = "Quilmes, Bernal, Ezpeleta, Hudson, Berazategui, San Francisco Solano y Florencio Varela"
+
+
+# Códigos postales de la zona gratis: 1876 a 1888 (Bernal, Quilmes, Solano,
+# Ezpeleta, Berazategui, Hudson y Florencio Varela).
+CP_ZONA_GRATIS = {str(n) for n in range(1876, 1889)}
+
+
+def es_zona_sur_gratis(localidad, provincia, cp=""):
+    """Entrega gratis si el código postal está en la zona o, si no hay código
+    postal válido, si la localidad de Buenos Aires está en la lista."""
+    cp4 = normalizar_cp(cp)
+    if cp4:
+        return cp4 in CP_ZONA_GRATIS
+    prov = normalizar_localidad(provincia)
+    loc = normalizar_localidad(localidad)
+    if prov not in {
+        "buenos aires", "provincia de buenos aires", "pcia buenos aires",
+        "bs as", "gba", "gran buenos aires",
+    }:
+        return False
+    return loc in {normalizar_localidad(x) for x in LOCALIDADES_ZONA_SUR_GRATIS}
+
+
 def tarifas_envio(items, subtotal, cp):
-    """Opciones de envío para el carrito. Lanza MiCorreoError si la API falla."""
-    tarifas = micorreo.cotizar_envio(cp, dimensiones_carrito(items))
-    if subtotal >= ENVIO_GRATIS_DESDE:
-        # envío gratis: solo la opción más barata, a costo 0 para el cliente
-        return [dict(tarifas[0], precio_original=tarifas[0]["precio"], precio=0)]
-    return tarifas
+    """Fuera de Zona Sur, el envío siempre se cobra según Correo Argentino."""
+    return micorreo.cotizar_envio(cp, dimensiones_carrito(items))
 
 
-def resolver_envio(items, subtotal, cp_texto, codigo):
-    """Devuelve (costo, servicio). Se recalcula SIEMPRE acá: nunca viene del navegador."""
+def resolver_envio(items, subtotal, cp_texto, codigo, localidad="", provincia=""):
+    """Recalcula el envío en servidor; nunca confía en el precio enviado por el navegador."""
+    if es_zona_sur_gratis(localidad, provincia, cp_texto):
+        return 0, "Entrega gratis a domicilio"
     try:
         opciones = tarifas_envio(items, subtotal, normalizar_cp(cp_texto))
     except micorreo.MiCorreoError:
         app.logger.exception("No se pudo cotizar el envío")
-        return 0, "A coordinar"
+        raise
+    if not opciones:
+        raise micorreo.MiCorreoError("Correo Argentino no devolvió tarifas para ese destino.")
     elegida = next((o for o in opciones if o["codigo"] == codigo), opciones[0])
     return elegida["precio"], elegida["nombre"]
 
@@ -776,6 +835,11 @@ MEDICION = {
     "ga4": os.environ.get("GA4_ID", "").strip(),
     "pixel": os.environ.get("META_PIXEL_ID", "").strip(),
     "google_verificacion": os.environ.get("GOOGLE_VERIFICACION", "").strip(),
+    # PostHog (grabaciones de visitas, mapas de calor, embudos). La clave es pública;
+    # solo se activa en la tienda publicada para no mezclar las pruebas locales.
+    "posthog": (os.environ.get("POSTHOG_KEY", "").strip()
+                or ("phc_rya7vzNbbm3JRcCusT2JuUTLGqgc9AJV3RrSMjuFraHZ" if ES_PRODUCCION else "")),
+    "posthog_host": os.environ.get("POSTHOG_HOST", "https://us.i.posthog.com").strip(),
 }
 
 
@@ -797,6 +861,20 @@ def url_filtro(clave=None, valor=None, limpiar=()):
         else:
             args[clave] = valor
     return request.path + (("?" + urlencode(args)) if args else "")
+
+
+@app.context_processor
+def zona_gratis_ctx():
+    return {"zona_gratis": ZONA_GRATIS_TEXTO}
+
+
+@app.context_processor
+def aviso_agregado_ctx():
+    """Lo que se acaba de agregar al carrito (se muestra una sola vez)."""
+    if request.endpoint in ("carrito_ver", "carrito_pagar"):
+        session.pop("agregado", None)   # en el carrito ya se ve
+        return {"aviso_agregado": None}
+    return {"aviso_agregado": session.pop("agregado", None)}
 
 
 @app.context_processor
@@ -1837,6 +1915,10 @@ def carrito_ver():
         "ahorro_combos": ahorro_combos(items),
 
         "combos_sugeridos": combos_casi(items),
+
+        "total_transferencia": total_con_transferencia(items) if items else 0,
+
+        "envio_gratis_desde": ENVIO_GRATIS_DESDE,
     })
 
     return render_template(
@@ -1865,6 +1947,7 @@ def carrito_agregar_combo(combo_id):
         clave = clave_carrito(p.id)
         carrito[clave] = min(p.stock, carrito.get(clave, 0) + faltan)
     session["carrito"] = carrito
+    session["agregado"] = {"nombre": combo["titulo"], "imagen": "", "precio": combo["precio"]}
     session.modified = True
     return redirect(url_for("carrito_ver"))
 
@@ -1918,6 +2001,13 @@ def carrito_agregar(producto_id):
     )
 
     session["carrito"] = carrito
+
+    # Aviso "✓ Agregaste ..." que se muestra una vez en la página siguiente
+    session["agregado"] = {
+        "nombre": nombre_con_talle(producto.nombre, talle),
+        "imagen": (producto.imagen or "").lower(),
+        "precio": producto.precio,
+    }
 
     session.modified = True
 
@@ -2428,9 +2518,20 @@ def envio_cotizar():
     if not items:
         return {"error": "Tu carrito está vacío."}, 400
 
-    cp = normalizar_cp((request.get_json(silent=True) or {}).get("cp"))
+    datos = request.get_json(silent=True) or {}
+    cp = normalizar_cp(datos.get("cp"))
+    localidad = (datos.get("localidad") or "").strip()
+    provincia = (datos.get("provincia") or "").strip()
     if not cp:
         return {"error": "Ingresá un código postal de 4 números."}, 400
+    if es_zona_sur_gratis(localidad, provincia, cp):
+        return {"opciones": [{
+            "codigo": "zona-sur-gratis",
+            "nombre": "Entrega gratis a domicilio",
+            "precio": 0,
+            "plazo_min": None,
+            "plazo_max": None,
+        }]}
 
     try:
         opciones = tarifas_envio(items, total, cp)
@@ -2621,12 +2722,20 @@ def carrito_pagar():
 
     costo_envio, servicio_envio = 0, None
     if modalidad_entrega == "envio":
-        costo_envio, servicio_envio = resolver_envio(
-            items,
-            total,
-            datos_cliente["codigo_postal"],
-            request.form.get("servicio_envio"),
-        )
+        try:
+            costo_envio, servicio_envio = resolver_envio(
+                items,
+                total,
+                datos_cliente["codigo_postal"],
+                request.form.get("servicio_envio"),
+                datos_cliente["localidad"],
+                datos_cliente["provincia"],
+            )
+        except micorreo.MiCorreoError:
+            return mostrar_pago(
+                "No pudimos calcular el envío con Correo Argentino. "
+                "Revisá el código postal o intentá nuevamente más tarde."
+            )
 
     # -----------------------------------------------------
     # MERCADO PAGO
@@ -3203,6 +3312,115 @@ def vencer_pedidos_viejos():
     return len(viejos)
 
 
+# Recordatorio de pago: a las HORAS_RECORDATORIO del pedido, si sigue sin pagar,
+# le llega UN mail al cliente con el botón para pagar. No se manda si al pedido
+# le quedan menos de 6 horas (ya casi vence) ni si no dejó mail.
+HORAS_RECORDATORIO = 24
+_ultimo_chequeo_recordatorios = {"t": None}
+
+
+def enviar_recordatorios_pago():
+    """Manda los recordatorios pendientes. Devuelve cuántos mandó."""
+    ahora = datetime.utcnow()
+    candidatos = (Pedido.query
+                  .filter(Pedido.estado == ESTADO_PENDIENTE,
+                          Pedido.recordatorio_en == None,                               # noqa: E711
+                          Pedido.email_cliente != None, Pedido.email_cliente != "",      # noqa: E711
+                          Pedido.creado_en <= ahora - timedelta(hours=HORAS_RECORDATORIO),
+                          Pedido.creado_en > ahora - timedelta(hours=HORAS_VENCIMIENTO - 6))
+                  .all())
+    enviados = 0
+    for p in candidatos:
+        # Se "reserva" el pedido con un UPDATE condicional: si dos procesos lo
+        # agarran a la vez, solo uno lo manda.
+        tomado = db.session.execute(
+            db.update(Pedido).where(Pedido.id == p.id, Pedido.recordatorio_en == None)  # noqa: E711
+            .values(recordatorio_en=ahora)
+        ).rowcount
+        db.session.commit()
+        if not tomado:
+            continue
+        pedido = db.session.get(Pedido, p.id)
+        if has_request_context():
+            mandado = avisar_cliente(pedido, "recordatorio")
+        else:
+            # En segundo plano no hay una visita en curso: se arma una "de mentira"
+            # para que las plantillas del mail funcionen igual.
+            with app.test_request_context("/", base_url=URL_PUBLICA):
+                mandado = avisar_cliente(pedido, "recordatorio")
+        if mandado:
+            enviados += 1
+    return enviados
+
+
+def _chequear_recordatorios():
+    try:
+        with app.app_context():
+            vencer_pedidos_viejos()
+            enviar_recordatorios_pago()
+    except Exception:
+        app.logger.exception("Error mandando recordatorios de pago")
+
+
+@app.before_request
+def revisar_pedidos_pendientes():
+    """Como no hay tareas programadas, cada 15 minutos (con la primera visita
+    que llegue) se revisan en segundo plano los pedidos sin pagar."""
+    if request.endpoint in (None, "static") or app.config.get("TESTING"):
+        return
+    ahora = datetime.utcnow()
+    ultimo = _ultimo_chequeo_recordatorios["t"]
+    if ultimo and ahora - ultimo < timedelta(minutes=15):
+        return
+    _ultimo_chequeo_recordatorios["t"] = ahora
+    import threading
+    threading.Thread(target=_chequear_recordatorios, daemon=True).start()
+
+
+@app.route("/pedido/<int:pedido_id>/<token>/pagar")
+def pedido_pagar_de_nuevo(pedido_id, token):
+    """Botón del recordatorio: vuelve a abrir el pago de Mercado Pago de un
+    pedido que quedó sin pagar (mismos productos y precios del pedido)."""
+    pedido = db.session.get(Pedido, pedido_id)
+    if not pedido or not pedido.token or not hmac.compare_digest(pedido.token, token):
+        abort(404)
+    pedidos = session.get("pedidos", [])
+    if pedido_id not in pedidos:
+        session["pedidos"] = pedidos + [pedido_id]
+    if pedido.estado != ESTADO_PENDIENTE or pedido.medio_pago != "mercadopago" or mp is None:
+        return redirect(url_for("pedido_detalle", pedido_id=pedido_id))
+    items = [{"title": nombre_con_talle(l.nombre_producto, l.talle), "quantity": int(l.cantidad),
+              "unit_price": float(l.precio_unitario), "currency_id": "ARS"} for l in pedido.lineas]
+    if pedido.costo_envio:
+        items.append({"title": f"Envío {pedido.servicio_envio or 'Correo Argentino'}", "quantity": 1,
+                      "unit_price": float(pedido.costo_envio), "currency_id": "ARS"})
+    datos = {
+        "items": items,
+        "external_reference": str(pedido.id),
+        "payer": {"name": pedido.nombre_cliente or "", "email": pedido.email_cliente or ""},
+        "statement_descriptor": "SOPI SPORTS",
+        "back_urls": {
+            "success": f"{URL_PUBLICA}/pago/exitoso",
+            "failure": f"{URL_PUBLICA}/pago/fallido",
+            "pending": f"{URL_PUBLICA}/pago/pendiente",
+        },
+    }
+    if URL_PUBLICA.startswith("https://"):
+        datos["auto_return"] = "approved"
+        datos["notification_url"] = f"{URL_PUBLICA}/mp/webhook"
+    try:
+        r = mp.preference().create(datos)
+        destino = r.get("response", {}).get("init_point") if r.get("status") == 201 else None
+    except Exception:
+        app.logger.exception("No se pudo volver a abrir el pago del pedido %s", pedido.id)
+        destino = None
+    if not destino:
+        return redirect(url_for("pedido_detalle", pedido_id=pedido_id))
+    pedido.mp_preference_id = r["response"].get("id")
+    db.session.commit()
+    return redirect(destino)
+
+
 @app.template_filter("vence_en")
 def filtro_vence_en(creado_en):
     """Horas que le quedan a un pedido pendiente antes de cancelarse solo."""
@@ -3252,6 +3470,9 @@ def admin_pedidos():
         pedidos=pedidos, estado=filtro, filtros=FILTROS_PEDIDOS,
         cantidades=cantidades, vencidos=vencidos, horas_vencimiento=HORAS_VENCIMIENTO,
         resumen_pedido=resumen_pedido, url_seguimiento=URL_SEGUIMIENTO_CORREO,
+        prueba_mail=session.pop("prueba_mail", None),
+        error_mail=ULTIMO_ERROR_MAIL if ULTIMO_ERROR_MAIL["error"] else None,
+        avisos_a=VENTAS_EMAILS,
     )
 
 
@@ -3457,6 +3678,68 @@ def admin_productos():
     return render_template("admin_productos.html", **contexto, productos=productos)
 
 
+@app.route("/admin/probar-mail", methods=["POST"])
+@admin_requerido
+def admin_probar_mail():
+    """Manda un mail de prueba a los avisos de venta y muestra si salió o el error."""
+    if not VENTAS_EMAILS:
+        resultado = {"ok": False, "texto": "Falta cargar VENTAS_EMAIL en Render."}
+    elif not app.config.get("MAIL_USERNAME") or not app.config.get("MAIL_PASSWORD"):
+        resultado = {"ok": False, "texto": "Faltan MAIL_USERNAME o MAIL_PASSWORD en Render."}
+    else:
+        try:
+            mail.send(Message(
+                subject="SOPI: prueba de avisos de venta",
+                recipients=VENTAS_EMAILS,
+                body="Si te llegó este mail, los avisos de pedidos nuevos funcionan bien.",
+            ))
+            resultado = {"ok": True, "texto": "Mail de prueba enviado a " + ", ".join(VENTAS_EMAILS)
+                         + ". Fijate en la bandeja de entrada (y en Spam)."}
+        except Exception as exc:
+            _registrar_error_mail(exc)
+            texto = str(exc)
+            if "535" in texto or "Username and Password" in texto or "BadCredentials" in texto:
+                causa = ("Gmail rechazó el usuario o la contraseña de aplicación. Generá una contraseña "
+                         "de aplicación nueva en la cuenta de Gmail y cargala en MAIL_PASSWORD en Render.")
+            else:
+                causa = "Gmail no aceptó el envío."
+            resultado = {"ok": False, "texto": f"{causa} Detalle: {type(exc).__name__}: {texto[:200]}"}
+    session["prueba_mail"] = resultado
+    return redirect(url_for("admin_pedidos"))
+
+
+@app.route("/admin/lista-precios.xlsx")
+@admin_requerido
+def admin_lista_precios():
+    """Excel con todos los productos publicados con stock, para mandar a clientes.
+    Solo precios públicos (nunca costos)."""
+    from lista_precios import armar_excel
+    productos = (Producto.query
+                 .filter(Producto.stock > 0, Producto.precio > 0, Producto.slug != None, con_foto())  # noqa: E711
+                 .all())
+    aviso = None
+    if estado_black_friday() == "activo":
+        fin = BLACK_FRIDAY["fin"] - timedelta(minutes=1)
+        aviso = (f"Black Friday hasta el {fin:%d/%m/%Y}: {round(BLACK_FRIDAY['descuento_paletas'] * 100)}% "
+                 "en paletas por transferencia. La columna \"Precio por transferencia\" ya lo incluye.")
+    hoy = ahora_argentina().date()
+    excel = armar_excel(
+        productos,
+        precio_transferencia=precio_transferencia_de,
+        url_producto=lambda p: url_abs(url_for("producto_detalle", slug=p.slug)),
+        hoy=hoy,
+        negocio=legales.NEGOCIO,
+        envio_gratis_desde=ENVIO_GRATIS_DESDE,
+        aviso_promo=aviso,
+    )
+    nombre = f"Lista de precios SOPI Sports {hoy:%d-%m-%Y}.xlsx"
+    return Response(
+        excel.getvalue(),
+        mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{nombre}"'},
+    )
+
+
 @app.route("/admin/productos/<int:producto_id>/talles", methods=["POST"])
 @admin_requerido
 def admin_producto_talles(producto_id):
@@ -3505,6 +3788,8 @@ def productos():
 # PÁGINAS LEGALES
 # =========================================================
 legales.init_app(app, obtener_contexto_base)
+import dashboard_admin
+dashboard_admin.init_app(app, admin_requerido, obtener_contexto_base, vencer_pedidos_viejos)
 
 # =========================================================
 # TORNEOS (módulo aparte en torneos/, se ve en /torneos)

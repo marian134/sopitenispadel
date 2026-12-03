@@ -5,337 +5,331 @@
 {% block head_extra %}
 <style>
 /* =========================================================
-   CHECKOUT — todo con prefijo co- para no chocar con style.css
+   PAGO EN 3 PASOS (Entrega → Tus datos → Pago). Prefijo co2-.
+   El formulario es uno solo y se manda igual que antes: los
+   pasos solo muestran una parte por vez.
    ========================================================= */
-.co-page { max-width: 1080px; margin: 0 auto; padding: 32px 20px 60px; color: #102a43; }
-.co-head { margin-bottom: 24px; }
-.co-head h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.15; }
-.co-head p { margin: 0; color: #64748b; font-size: 16px; }
+.co2 { max-width: 1040px; margin: 0 auto; padding: 24px 16px 64px; }
+.co2 h1 { margin: 0 0 18px; font-size: clamp(24px, 3.2vw, 32px); }
 
-.co-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 28px; align-items: start; }
-.co-main { display: flex; flex-direction: column; gap: 18px; }
-.co-main form { display: block; }               /* pisa el "form {display:flex}" global */
-.co-main form > .co-card + .co-card { margin-top: 18px; }
+/* barra de avance */
+.co2-pasos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin: 0 0 22px; padding: 0; list-style: none; position: relative; }
+.co2-pasos li { position: relative; text-align: center; }
+.co2-pasos li::before { content: ""; position: absolute; top: 17px; left: -50%; width: 100%; height: 2px; background: var(--line, #1c2b4a); z-index: 0; }
+.co2-pasos li:first-child::before { display: none; }
+.co2-pasos li.hecho::before, .co2-pasos li.actual::before { background: var(--lime, #E57E3C); }
+.co2-pasos button { position: relative; z-index: 1; background: none; border: 0; padding: 0; color: var(--muted, #9fb0cc); font: inherit; font-size: 13px; font-weight: 700; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; cursor: default; }
+.co2-pasos .bola { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800;
+  background: var(--bg, #060d1c); border: 2px solid var(--line, #1c2b4a); color: var(--muted, #9fb0cc); }
+.co2-pasos li.actual .bola { border-color: var(--lime, #E57E3C); color: #fff; background: var(--lime, #E57E3C); }
+.co2-pasos li.actual button { color: #fff; }
+.co2-pasos li.hecho .bola { border-color: var(--lime, #E57E3C); color: var(--lime, #E57E3C); }
+.co2-pasos li.hecho button { cursor: pointer; color: var(--text, #fff); }
 
-.co-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(16,42,67,.05); }
-.co-card h2 { display: flex; align-items: center; gap: 12px; margin: 0 0 16px; font-size: 18px; line-height: 1.25; }
-.co-num { flex: none; width: 30px; height: 30px; border-radius: 50%; background: #102a43; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 800; }
+.co2-grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.co2-main form { display: block; }
+.co2-card { background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: 16px; padding: 22px; }
+.co2-card + .co2-card { margin-top: 14px; }
+.co2-card h2 { margin: 0 0 16px; font-size: 20px; }
+.co2-paso[hidden], .co2-solo3[hidden] { display: none !important; }
 
-/* opciones (radio como tarjetas) */
-.co-opcion { position: relative; display: block; margin: 0 0 10px; cursor: pointer; }
-.co-opcion:last-child { margin-bottom: 0; }
-.co-opcion input { position: absolute; opacity: 0; pointer-events: none; }
-.co-opcion-box { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border: 2px solid #e2e8f0; border-radius: 12px; background: #fff; transition: border-color .15s, background .15s; }
-.co-opcion:hover .co-opcion-box { border-color: #94a3b8; }
-.co-opcion-box::before { content: ""; flex: none; width: 20px; height: 20px; margin-top: 2px; border: 2px solid #94a3b8; border-radius: 50%; background: #fff; box-sizing: border-box; }
-.co-opcion input:checked + .co-opcion-box { border-color: #102a43; background: #f1f5f9; }
-.co-opcion input:checked + .co-opcion-box::before { border-color: #102a43; background: radial-gradient(circle, #102a43 0 45%, #fff 50%); }
-.co-opcion input:focus-visible + .co-opcion-box { outline: 3px solid #93c5fd; outline-offset: 2px; }
-.co-opcion input:disabled + .co-opcion-box { opacity: .5; cursor: not-allowed; background: #f8fafc; }
-.co-opcion-texto { flex: 1; min-width: 0; }
-.co-opcion-texto strong { display: block; font-size: 16px; color: #102a43; }
-.co-opcion-texto span { display: block; margin-top: 2px; font-size: 14px; color: #64748b; line-height: 1.4; }
-.co-etiqueta { flex: none; align-self: center; padding: 4px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: 800; white-space: nowrap; }
-.co-opcion input:disabled + .co-opcion-box .co-etiqueta { background: #e2e8f0; color: #64748b; }
+/* recordatorio de lo elegido en pasos anteriores */
+.co2-elegido { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 0 0 14px; padding: 10px 14px;
+  border-radius: 12px; border: 1px solid var(--line, #1c2b4a); font-size: 14px; color: var(--muted, #9fb0cc); }
+.co2-elegido strong { color: var(--text, #fff); }
+.co2-elegido button { background: none; border: 0; color: var(--lime, #E57E3C); font-weight: 700; cursor: pointer; font: inherit; font-size: 14px; }
 
 /* campos */
-.co-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
-.co-campo { display: flex; flex-direction: column; gap: 6px; }
-.co-campo.co-full { grid-column: 1 / -1; }
-.co-campo label { font-size: 14px; font-weight: 700; color: #334155; }
-.co-campo input { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; font-size: 16px; color: #102a43; }
-.co-campo input:focus { outline: none; border-color: #102a43; box-shadow: 0 0 0 3px rgba(16,42,67,.12); }
-.co-domicilio { margin-top: 18px; padding-top: 18px; border-top: 1px dashed #cbd5e1; }
-.co-domicilio[hidden] { display: none; }
-.co-domicilio h3 { margin: 0 0 12px; font-size: 15px; }
+.co2-campos { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.co2-campo { display: flex; flex-direction: column; gap: 6px; }
+.co2-campo.full { grid-column: 1 / -1; }
+.co2-campo label { font-size: 14px; font-weight: 700; }
+.co2-campo input { width: 100%; box-sizing: border-box; min-height: 48px; padding: 12px 14px; border-radius: 10px; font-size: 16px;
+  border: 1px solid var(--line-2, rgba(159,176,204,.35)); background: var(--bg, #060d1c); color: var(--text, #fff); }
+.co2-campo input:focus { outline: none; border-color: var(--lime, #E57E3C); box-shadow: 0 0 0 3px rgba(229,126,60,.2); }
+.co2-ayuda { margin: 6px 0 0; font-size: 13px; color: var(--muted, #9fb0cc); }
+.co2-cp { display: flex; flex-direction: row; gap: 10px; align-items: flex-end; }
+.co2-cp .co2-campo { flex: 1; }
 
-/* costo de envío (opciones que devuelve Correo Argentino) */
-.co-envio { margin-top: 18px; }
-.co-envio-estado { margin: 0; font-size: 14px; color: #64748b; }
+/* opciones como tarjetas */
+.co2-opciones { display: grid; gap: 10px; margin-top: 16px; }
+.co2-op { position: relative; display: block; cursor: pointer; }
+.co2-op input { position: absolute; opacity: 0; pointer-events: none; }
+.co2-op-box { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 12px; border: 2px solid var(--line, #1c2b4a); background: var(--bg, #060d1c); }
+.co2-op-box::before { content: ""; flex: none; width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--muted, #9fb0cc); box-sizing: border-box; }
+.co2-op input:checked + .co2-op-box { border-color: var(--lime, #E57E3C); background: rgba(229,126,60,.08); }
+.co2-op input:checked + .co2-op-box::before { border-color: var(--lime, #E57E3C); background: radial-gradient(circle, var(--lime, #E57E3C) 0 45%, transparent 50%); }
+.co2-op input:focus-visible + .co2-op-box { outline: 3px solid rgba(229,126,60,.5); outline-offset: 2px; }
+.co2-op-txt { flex: 1; min-width: 0; }
+.co2-op-txt strong { display: block; font-size: 16px; }
+.co2-op-txt span { display: block; margin-top: 2px; font-size: 13px; color: var(--muted, #9fb0cc); line-height: 1.4; }
+.co2-op-precio { flex: none; font-weight: 800; font-size: 16px; }
+.co2-op-precio.gratis { color: var(--verde, #8fb487); }
+.co2-etiqueta { display: inline-block; margin-left: 6px; padding: 2px 8px; border-radius: 999px; background: rgba(143,180,135,.18); color: var(--verde, #8fb487); font-size: 11px; font-weight: 800; letter-spacing: .04em; vertical-align: middle; }
+.co2-estado { margin: 12px 0 0; font-size: 14px; color: var(--muted, #9fb0cc); }
+.co2-error { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #ffb4b4; background: rgba(255,90,90,.1); border: 1px solid rgba(255,90,90,.4); }
+.co2-error[hidden], .co2-domicilio[hidden] { display: none; }
+.co2-domicilio { margin-top: 18px; padding-top: 18px; border-top: 1px dashed var(--line, #1c2b4a); }
+.co2-domicilio h3 { margin: 0 0 12px; font-size: 16px; }
+
+/* botones */
+.co2-acciones { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+.co2-btn { width: 100%; min-height: 54px; border: 0; border-radius: 12px; background: var(--lime, #E57E3C); color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; font-family: inherit; }
+.co2-btn:disabled { opacity: .6; cursor: progress; }
+.co2-volver { align-self: center; background: none; border: 0; color: var(--muted, #9fb0cc); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.co2-seguro { margin: 0; text-align: center; font-size: 13px; color: var(--muted, #9fb0cc); }
 
 /* cupón */
-.co-cupon summary { cursor: pointer; font-weight: 800; font-size: 15px; list-style: none; display: flex; align-items: center; gap: 8px; }
-.co-cupon summary::-webkit-details-marker { display: none; }
-.co-cupon summary::before { content: "＋"; font-weight: 800; }
-.co-cupon[open] summary::before { content: "−"; }
-.co-cupon-form { display: flex; flex-direction: row; gap: 10px; margin-top: 14px; }
-.co-cupon-form input { flex: 1; min-width: 0; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 10px; font-size: 16px; text-transform: uppercase; }
-.co-cupon-form input::placeholder { text-transform: none; }
-.co-cupon-form button { flex: none; padding: 12px 22px; border: 0; border-radius: 10px; background: #102a43; color: #fff; font-weight: 800; cursor: pointer; }
-.co-cupon-form button:hover { background: #163d66; }
-.co-cupon-error { margin: 10px 0 0; color: #b3261e; font-size: 14px; line-height: 1.4; }
-.co-cupon-ok { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
-.co-cupon-ok strong { display: block; color: #166534; }
-.co-cupon-ok span { font-size: 14px; color: #475569; }
-.co-cupon-ok form { margin: 0; display: block; }
-.co-cupon-quitar { border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; padding: 8px 14px; font-weight: 700; cursor: pointer; color: #475569; }
-.co-cupon-detalle { list-style: none; margin: 14px 0 0; padding: 12px 0 0; border-top: 1px solid #e2e8f0; font-size: 14px; color: #475569; }
-.co-cupon-detalle li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
-.co-cupon-nota { display: block; margin-top: 10px; font-size: 13px; color: #64748b; }
-.co-card.co-cupon--ok { border-color: #bbf7d0; background: #f7fdf9; }
-
-/* botón final */
-.co-confirmar-wrap { display: flex; flex-direction: column; gap: 8px; }
-.co-confirmar { width: 100%; min-height: 56px; border: 0; border-radius: 12px; background: #102a43; color: #fff; font-size: 17px; font-weight: 800; cursor: pointer; }
-.co-confirmar:hover { background: #163d66; }
-.co-confirmar-ayuda { margin: 0; text-align: center; font-size: 14px; color: #64748b; }
+.co2-cupon summary { cursor: pointer; font-weight: 700; list-style: none; color: var(--muted, #9fb0cc); }
+.co2-cupon summary::-webkit-details-marker { display: none; }
+.co2-cupon summary::before { content: "＋ "; }
+.co2-cupon[open] summary::before { content: "− "; }
+.co2-cupon-form { display: flex; flex-direction: row; gap: 10px; margin-top: 12px; }
+.co2-cupon-form input { flex: 1; min-width: 0; min-height: 46px; padding: 10px 14px; border-radius: 10px; font-size: 16px; text-transform: uppercase;
+  border: 1px solid var(--line-2, rgba(159,176,204,.35)); background: var(--bg, #060d1c); color: var(--text, #fff); }
+.co2-cupon-form input::placeholder { text-transform: none; }
+.co2-cupon-form button, .co2-cupon-quitar { flex: none; padding: 10px 18px; border-radius: 10px; border: 1px solid var(--line-2, rgba(159,176,204,.35)); background: none; color: var(--text, #fff); font-weight: 700; cursor: pointer; font-family: inherit; }
+.co2-cupon-ok { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.co2-cupon-ok strong { color: var(--verde, #8fb487); }
+.co2-cupon-ok form { margin: 0; }
+.co2-cupon-detalle { list-style: none; margin: 12px 0 0; padding: 10px 0 0; border-top: 1px solid var(--line, #1c2b4a); font-size: 13px; color: var(--muted, #9fb0cc); }
+.co2-cupon-detalle li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+.co2-cupon-error { margin: 10px 0 0; color: #ffb4b4; font-size: 14px; }
 
 /* resumen */
-.co-resumen { position: sticky; top: 20px; background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 22px; box-shadow: 0 6px 24px rgba(16,42,67,.05); }
-.co-resumen h2 { margin: 0 0 14px; font-size: 20px; }
-.co-items { list-style: none; margin: 0 0 14px; padding: 0 0 14px; border-bottom: 1px solid #e2e8f0; }
-.co-items li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
-.co-items li span:first-child { color: #334155; }
-.co-linea { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; font-size: 15px; color: #475569; }
-.co-linea strong { color: #102a43; }
-.co-linea[hidden] { display: none; }
-.co-linea.co-ahorro, .co-linea.co-ahorro strong { color: #166534; }
-.co-total { margin-top: 8px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 18px; font-weight: 800; color: #102a43; align-items: baseline; }
-.co-total strong { font-size: 28px; }
-.co-nota { margin: 12px 0 0; padding: 10px 12px; border-radius: 10px; background: #f1f5f9; font-size: 13px; line-height: 1.45; color: #475569; }
-.co-nota[hidden] { display: none; }
-.co-volver { display: inline-block; margin-top: 16px; font-size: 14px; font-weight: 700; color: #475569; text-decoration: none; }
-.co-volver:hover { color: #102a43; text-decoration: underline; }
+.co2-resumen { position: sticky; top: 16px; background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: 16px; }
+.co2-resumen > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; gap: 12px; align-items: center; padding: 16px 18px; font-weight: 700; }
+.co2-resumen > summary::-webkit-details-marker { display: none; }
+.co2-resumen > summary .flecha { color: var(--muted, #9fb0cc); font-size: 14px; font-weight: 600; }
+.co2-resumen > summary .flecha::after { content: " ⌄"; }
+.co2-resumen[open] > summary .flecha::after { content: " ⌃"; }
+.co2-resumen > summary strong { font-size: 18px; color: var(--amarillo, #EAE339); }
+.co2-res-cuerpo { padding: 0 18px 18px; }
+.co2-items { list-style: none; margin: 0 0 12px; padding: 0 0 12px; border-bottom: 1px solid var(--line, #1c2b4a); }
+.co2-items li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 14px; }
+.co2-items li span:first-child { color: var(--muted, #9fb0cc); }
+.co2-linea { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 15px; color: var(--muted, #9fb0cc); }
+.co2-linea strong { color: var(--text, #fff); }
+.co2-linea[hidden] { display: none; }
+.co2-linea.ahorro, .co2-linea.ahorro strong { color: var(--verde, #8fb487); }
+.co2-total { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line, #1c2b4a); font-size: 17px; font-weight: 800; color: var(--text, #fff); align-items: baseline; }
+.co2-total strong { font-size: 26px; color: var(--amarillo, #EAE339); }
+.co2-nota { margin: 10px 0 0; font-size: 13px; color: var(--muted, #9fb0cc); line-height: 1.45; }
+.co2-nota[hidden] { display: none; }
+.co2-combo { font-style: normal; color: var(--lime, #E57E3C); }
+.co2-volver-carrito { display: inline-block; margin-top: 12px; font-size: 14px; color: var(--muted, #9fb0cc); }
 
 @media (max-width: 860px) {
-    .co-layout { grid-template-columns: 1fr; }
-    .co-resumen { position: static; order: -1; }   /* en celular el resumen va arriba */
-    .co-head h1 { font-size: 26px; }
+  .co2-grid { grid-template-columns: 1fr; gap: 14px; }
+  .co2-resumen { position: static; order: -1; }
 }
 @media (max-width: 560px) {
-    .co-campos { grid-template-columns: 1fr; }
-    .co-card, .co-resumen { padding: 18px; }
-    .co-etiqueta { display: none; }
+  .co2 { padding-top: 16px; }
+  .co2-campos { grid-template-columns: 1fr; }
+  .co2-card { padding: 18px 16px; }
+  .co2-pasos button { font-size: 12px; }
 }
-    .co-error-form { margin: 0 0 16px; padding: 14px 16px; border-radius: 12px; font-weight: 700;
-                     border: 1px solid rgba(255, 90, 90, .5); background: rgba(255, 90, 90, .1); color: #ff8080; }
 </style>
 {% endblock %}
 
 {% block content %}
 
-<div class="co-page">
+<div class="co2">
 
-    <div class="co-head">
-        <h1>Finalizá tu compra</h1>
-        <p>Son 3 pasos: cómo recibirlo, tus datos y cómo pagar.</p>
-    </div>
+    <h1>Finalizar compra</h1>
 
-    <div class="co-layout">
+    <ol class="co2-pasos" id="co2-pasos" aria-label="Pasos de la compra">
+        <li class="actual" data-paso="1"><button type="button" data-ir="1"><span class="bola">1</span>Entrega</button></li>
+        <li data-paso="2"><button type="button" data-ir="2"><span class="bola">2</span>Tus datos</button></li>
+        <li data-paso="3"><button type="button" data-ir="3"><span class="bola">3</span>Pago</button></li>
+    </ol>
 
-        <div class="co-main">
+    <div class="co2-grid">
+
+        <div class="co2-main">
 
             {% if error_form %}
-            <div class="co-error-form" role="alert">⚠️ {{ error_form }}</div>
+            <div class="co2-error" role="alert" style="margin:0 0 14px">⚠️ {{ error_form }}</div>
             {% endif %}
 
-            <form method="post" action="{{ url_for('carrito_pagar') }}" id="form-pago">
+            <form method="post" action="{{ url_for('carrito_pagar') }}" id="form-pago" novalidate>
+                <input type="hidden" name="modalidad_entrega" id="modalidad_entrega" value="">
+                <input type="hidden" name="servicio_envio" id="servicio_envio" value="">
 
                 <!-- PASO 1: ENTREGA -->
-                <section class="co-card">
-                    <h2><span class="co-num">1</span> ¿Cómo querés recibir tu pedido?</h2>
+                <section class="co2-card co2-paso" data-paso="1">
+                    <h2>¿Cómo lo recibís?</h2>
 
-                    <label class="co-opcion">
-                        <input type="radio" name="modalidad_entrega" value="retiro" checked required>
-                        <div class="co-opcion-box">
-                            <div class="co-opcion-texto">
-                                <strong>📍 Retiro en Quilmes</strong>
-                                <span>Coordinamos día y horario con vos.</span>
+                    <div class="co2-campo">
+                        <label for="codigo_postal">Tu código postal</label>
+                        <input type="text" id="codigo_postal" name="codigo_postal" maxlength="20" autocomplete="postal-code"
+                               inputmode="numeric" placeholder="Ej: 1878">
+                        <p class="co2-ayuda">Con tu código postal te mostramos las opciones de envío y su costo.
+                           Entrega gratis en {{ zona_gratis }}.</p>
+                    </div>
+
+                    <div class="co2-opciones" id="opciones-entrega" role="radiogroup" aria-label="Opciones de entrega">
+                        <label class="co2-op">
+                            <input type="radio" name="opcion_entrega" value="retiro" data-precio="0" data-nombre="Retiro en Quilmes">
+                            <div class="co2-op-box">
+                                <div class="co2-op-txt">
+                                    <strong>📍 Retiro en Quilmes</strong>
+                                    <span>Coordinamos día y horario por WhatsApp.</span>
+                                </div>
+                                <span class="co2-op-precio gratis">Gratis</span>
                             </div>
-                            <em class="co-etiqueta" style="font-style:normal">Sin costo</em>
-                        </div>
-                    </label>
+                        </label>
+                        <div id="opciones-envio"></div>
+                    </div>
+                    <p class="co2-estado" id="estado-envio">Escribí tu código postal para ver las opciones de envío.</p>
+                    <p class="co2-error" id="msg-envio" hidden></p>
 
-                    <label class="co-opcion">
-                        <input type="radio" name="modalidad_entrega" value="envio">
-                        <div class="co-opcion-box">
-                            <div class="co-opcion-texto">
-                                <strong>📦 Envío a domicilio</strong>
-                                <span>Por Correo Argentino. Calculamos el costo con tu código postal.</span>
+                    <div class="co2-domicilio" id="datos-domicilio" hidden>
+                        <h3>📦 ¿A dónde te lo llevamos?</h3>
+                        <div class="co2-campos">
+                            <div class="co2-campo full">
+                                <label for="direccion">Calle, número y depto</label>
+                                <input type="text" id="direccion" name="direccion" maxlength="200" autocomplete="street-address">
                             </div>
-                        </div>
-                    </label>
-                </section>
-
-                <!-- PASO 2: DATOS -->
-                <section class="co-card">
-                    <h2><span class="co-num">2</span> Tus datos</h2>
-
-                    <div class="co-campos">
-                        <div class="co-campo co-full">
-                            <label for="nombre_cliente">Nombre y apellido *</label>
-                            <input type="text" id="nombre_cliente" name="nombre_cliente" maxlength="120" autocomplete="name" required>
-                        </div>
-                        <div class="co-campo">
-                            <label for="email_cliente">Email *</label>
-                            <input type="email" id="email_cliente" name="email_cliente" maxlength="120" autocomplete="email" required>
-                        </div>
-                        <div class="co-campo">
-                            <label for="telefono_cliente">Teléfono / WhatsApp *</label>
-                            <input type="tel" id="telefono_cliente" name="telefono_cliente" maxlength="40" autocomplete="tel" required>
+                            <div class="co2-campo">
+                                <label for="localidad">Localidad</label>
+                                <input type="text" id="localidad" name="localidad" maxlength="100" autocomplete="address-level2">
+                            </div>
+                            <div class="co2-campo">
+                                <label for="provincia">Provincia</label>
+                                <input type="text" id="provincia" name="provincia" maxlength="100" autocomplete="address-level1">
+                            </div>
                         </div>
                     </div>
 
-                    <div id="datos-domicilio" class="co-domicilio" hidden>
-                        <h3>📦 ¿A dónde te lo enviamos?</h3>
-                        <div class="co-campos">
-                            <div class="co-campo co-full">
-                                <label for="direccion">Calle y número *</label>
-                                <input type="text" id="direccion" name="direccion" maxlength="200" autocomplete="street-address">
-                            </div>
-                            <div class="co-campo">
-                                <label for="localidad">Localidad *</label>
-                                <input type="text" id="localidad" name="localidad" maxlength="100" autocomplete="address-level2">
-                            </div>
-                            <div class="co-campo">
-                                <label for="provincia">Provincia *</label>
-                                <input type="text" id="provincia" name="provincia" maxlength="100" autocomplete="address-level1">
-                            </div>
-                            <div class="co-campo">
-                                <label for="codigo_postal">Código postal *</label>
-                                <input type="text" id="codigo_postal" name="codigo_postal" maxlength="20" autocomplete="postal-code" inputmode="numeric">
-                            </div>
-                        </div>
+                    <div class="co2-acciones">
+                        <button type="button" class="co2-btn" data-siguiente="2">Continuar</button>
+                    </div>
+                </section>
 
-                        <!-- Opciones de envío que devuelve Correo Argentino según el CP -->
-                        <div class="co-envio">
-                            <h3>🚚 Costo de envío</h3>
-                            <div id="opciones-envio">
-                                <p class="co-envio-estado">Ingresá tu código postal para calcular el envío.</p>
-                            </div>
-                            <p class="co-cupon-error" id="msg-envio" hidden></p>
+                <!-- PASO 2: DATOS -->
+                <section class="co2-card co2-paso" data-paso="2" hidden>
+                    <div class="co2-elegido"><span>Entrega: <strong class="js-elegido-entrega">—</strong></span><button type="button" data-ir="1">Cambiar</button></div>
+                    <h2>Tus datos</h2>
+                    <div class="co2-campos">
+                        <div class="co2-campo full">
+                            <label for="nombre_cliente">Nombre y apellido</label>
+                            <input type="text" id="nombre_cliente" name="nombre_cliente" maxlength="120" autocomplete="name" required>
                         </div>
+                        <div class="co2-campo">
+                            <label for="email_cliente">Mail</label>
+                            <input type="email" id="email_cliente" name="email_cliente" maxlength="120" autocomplete="email" required>
+                        </div>
+                        <div class="co2-campo">
+                            <label for="telefono_cliente">WhatsApp</label>
+                            <input type="tel" id="telefono_cliente" name="telefono_cliente" maxlength="40" autocomplete="tel" required>
+                        </div>
+                    </div>
+                    <p class="co2-ayuda">Te mandamos el detalle por mail y te escribimos por WhatsApp para coordinar.</p>
+                    <div class="co2-acciones">
+                        <button type="button" class="co2-btn" data-siguiente="3">Continuar al pago</button>
+                        <button type="button" class="co2-volver" data-ir="1">← Volver</button>
                     </div>
                 </section>
 
                 <!-- PASO 3: PAGO -->
-                <section class="co-card">
-                    <h2><span class="co-num">3</span> ¿Cómo querés pagar?</h2>
-
-                    <label class="co-opcion">
-                        <input type="radio" name="medio_pago" value="mercadopago" checked required>
-                        <div class="co-opcion-box">
-                            <div class="co-opcion-texto">
-                                <strong>💳 Mercado Pago</strong>
-                                <span>Tarjeta, dinero en cuenta u otros medios. Pagás de forma segura.</span>
+                <section class="co2-card co2-paso" data-paso="3" hidden>
+                    <div class="co2-elegido"><span>Entrega: <strong class="js-elegido-entrega">—</strong></span><button type="button" data-ir="1">Cambiar</button></div>
+                    <h2>¿Cómo querés pagar?</h2>
+                    <div class="co2-opciones" style="margin-top:0">
+                        <label class="co2-op">
+                            <input type="radio" name="medio_pago" value="mercadopago" checked>
+                            <div class="co2-op-box">
+                                <div class="co2-op-txt">
+                                    <strong>💳 Mercado Pago</strong>
+                                    <span>Tarjeta de crédito o débito, dinero en cuenta y más.</span>
+                                </div>
+                                <span class="co2-op-precio" id="precio-mp"></span>
                             </div>
-                        </div>
-                    </label>
-
-                    <label class="co-opcion">
-                        <input type="radio" name="medio_pago" value="transferencia">
-                        <div class="co-opcion-box">
-                            <div class="co-opcion-texto">
-                                <strong>🏦 Transferencia bancaria</strong>
-                                <span>Al confirmar te mostramos los datos para transferir.</span>
-                                {% if bf_en_carrito %}<span>Black Friday: 10% en paletas y 5% en el resto.</span>{% endif %}
-                                {% if hay_pack %}<span>El descuento no incluye los packs, que ya tienen el suyo.</span>{% endif %}
+                        </label>
+                        <label class="co2-op">
+                            <input type="radio" name="medio_pago" value="transferencia">
+                            <div class="co2-op-box">
+                                <div class="co2-op-txt">
+                                    <strong>🏦 Transferencia <span class="co2-etiqueta">{{ '10% OFF PALETAS' if bf_en_carrito else '5% OFF' }}</span></strong>
+                                    <span id="ahorro-transf">Al confirmar te mostramos los datos para transferir.</span>
+                                    {% if bf_en_carrito %}<span>Black Friday: 10% en paletas y 5% en el resto.</span>{% endif %}
+                                    {% if hay_pack %}<span>El descuento no incluye los packs, que ya tienen el suyo.</span>{% endif %}
+                                </div>
+                                <span class="co2-op-precio" id="precio-transf"></span>
                             </div>
-                            <em class="co-etiqueta" style="font-style:normal">{{ '10% OFF PALETAS' if bf_en_carrito else '5% OFF' }}</em>
-                        </div>
-                    </label>
+                        </label>
+                    </div>
+                    <div class="co2-acciones">
+                        <button type="submit" class="co2-btn" id="btn-confirmar">Confirmar compra</button>
+                        <p class="co2-seguro" id="ayuda-confirmar">Te llevamos a Mercado Pago para pagar de forma segura.</p>
+                        <button type="button" class="co2-volver" data-ir="2">← Volver</button>
+                    </div>
                 </section>
 
             </form>
 
-            <!-- CUPÓN (fuera del form de pago: tiene sus propios formularios) -->
-            <section class="co-card co-cupon{% if cupon %} co-cupon--ok{% endif %}">
+            <!-- CUPÓN (formulario aparte; solo en el paso 3) -->
+            <section class="co2-card co2-solo3" id="caja-cupon" hidden>
                 {% if cupon %}
-                    <div class="co-cupon-ok">
+                    <div class="co2-cupon-ok">
                         <div>
                             <strong>✔ Cupón {{ cupon.codigo }} aplicado</strong>
-                            <span>Ahorrás {{ descuento_cupon|pesos }}</span>
+                            <div class="co2-ayuda" style="margin:2px 0 0">Ahorrás {{ descuento_cupon|pesos }}</div>
                         </div>
                         <form method="post" action="{{ url_for('cupon_quitar') }}" data-guardar-datos>
-                            <button type="submit" class="co-cupon-quitar">Quitar</button>
+                            <button type="submit" class="co2-cupon-quitar">Quitar</button>
                         </form>
                     </div>
-
-                    <ul class="co-cupon-detalle">
+                    <ul class="co2-cupon-detalle">
                         {% for d in detalle_cupon %}
-                        <li>
-                            <span>{{ d.nombre }} × {{ d.cantidad }}</span>
-                            <span>{% if d.ahorro %}-{{ d.ahorro|pesos }}{% else %}{{ d.motivo }}{% endif %}</span>
-                        </li>
+                        <li><span>{{ d.nombre }} × {{ d.cantidad }}</span><span>{% if d.ahorro %}-{{ d.ahorro|pesos }}{% else %}{{ d.motivo }}{% endif %}</span></li>
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <details {% if error_cupon %}open{% endif %}>
+                    <details class="co2-cupon" {% if error_cupon %}open{% endif %}>
                         <summary>¿Tenés un código de descuento?</summary>
-                        <form method="post" action="{{ url_for('cupon_aplicar') }}" class="co-cupon-form" data-guardar-datos>
+                        <form method="post" action="{{ url_for('cupon_aplicar') }}" class="co2-cupon-form" data-guardar-datos>
                             <input type="text" name="codigo" placeholder="Ingresá tu código" maxlength="30" autocomplete="off">
                             <button type="submit">Aplicar</button>
                         </form>
-                        {% if error_cupon %}<p class="co-cupon-error">{{ error_cupon }}</p>{% endif %}
+                        {% if error_cupon %}<p class="co2-cupon-error">{{ error_cupon }}</p>{% endif %}
                     </details>
                 {% endif %}
             </section>
 
-            <!-- BOTÓN FINAL (está fuera del form pero lo envía) -->
-            <div class="co-confirmar-wrap">
-                <button type="submit" form="form-pago" class="co-confirmar" id="btn-confirmar">
-                    Ir a pagar con Mercado Pago
-                </button>
-                <p class="co-confirmar-ayuda" id="ayuda-confirmar">
-                    Te llevamos a Mercado Pago para completar el pago.
-                </p>
-            </div>
-
         </div>
 
-        <!-- RESUMEN -->
-        <aside class="co-resumen">
-            <h2>Tu pedido</h2>
-
-            <ul class="co-items">
-                {% for item in items %}
-                <li>
-                    <span>{{ nombre_con_talle(item.producto.nombre, item.talle) }} × {{ item.cantidad }}{% if item.combo_cant and not cupon %} <em class="co-combo">({{ item.combo_cant }} en combo)</em>{% endif %}</span>
-                    <span>{{ item.subtotal|pesos }}</span>
-                </li>
-                {% endfor %}
-            </ul>
-            {% if ahorro_combos %}
-            <p class="co-nota co-combo-ahorro">🎾 Ahorrás {{ ahorro_combos|pesos }} con el combo. El combo no suma el descuento por transferencia.</p>
-            {% endif %}
-
-            {% if cupon %}
-            <div class="co-linea" id="linea-subtotal">
-                <span>Subtotal</span>
-                <strong>{{ total|pesos }}</strong>
+        <!-- RESUMEN (plegable en el celular) -->
+        <details class="co2-resumen" id="co2-resumen">
+            <summary><span>Tu pedido <span class="flecha">ver detalle</span></span><strong class="js-total">{{ total_final|pesos }}</strong></summary>
+            <div class="co2-res-cuerpo">
+                <ul class="co2-items">
+                    {% for item in items %}
+                    <li>
+                        <span>{{ nombre_con_talle(item.producto.nombre, item.talle) }} × {{ item.cantidad }}{% if item.combo_cant and not cupon %} <em class="co2-combo">({{ item.combo_cant }} en combo)</em>{% endif %}</span>
+                        <span>{{ item.subtotal|pesos }}</span>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% if ahorro_combos %}
+                <p class="co2-nota">🎾 Ahorrás {{ ahorro_combos|pesos }} con el combo. El combo no suma el descuento por transferencia.</p>
+                {% endif %}
+                <div class="co2-linea"><span>Subtotal</span><strong>{{ total|pesos }}</strong></div>
+                {% if cupon %}
+                <div class="co2-linea ahorro" id="linea-cupon"><span>Cupón {{ cupon.codigo }}</span><strong>-{{ descuento_cupon|pesos }}</strong></div>
+                {% endif %}
+                <div class="co2-linea ahorro" id="linea-transferencia" hidden>
+                    <span>Descuento transferencia{% if not bf_en_carrito %} (5%){% endif %}</span><strong id="monto-transferencia"></strong>
+                </div>
+                <div class="co2-linea"><span>Entrega</span><strong id="resumen-entrega">A elegir</strong></div>
+                <div class="co2-linea co2-total"><span>Total</span><strong class="js-total" id="total-pagar">{{ total_final|pesos }}</strong></div>
+                {% if cupon %}
+                <p class="co2-nota" id="nota-cupon-transferencia" hidden>El cupón {{ cupon.codigo }} y el descuento por transferencia no se suman: aplicamos el que te deja el mejor precio.</p>
+                {% endif %}
+                <a href="{{ url_for('carrito_ver') }}" class="co2-volver-carrito">← Volver al carrito</a>
             </div>
-            <div class="co-linea co-ahorro" id="linea-cupon">
-                <span>Cupón {{ cupon.codigo }}</span>
-                <strong>-{{ descuento_cupon|pesos }}</strong>
-            </div>
-            {% endif %}
-
-            <div class="co-linea co-ahorro" id="linea-transferencia" hidden>
-                <span>Descuento transferencia{% if not bf_en_carrito %} (5%){% endif %}</span>
-                <strong id="monto-transferencia"></strong>
-            </div>
-
-            <div class="co-linea">
-                <span>Entrega</span>
-                <strong id="resumen-entrega">Retiro en Quilmes · Gratis</strong>
-            </div>
-
-            <div class="co-linea co-total">
-                <span>Total</span>
-                <strong id="total-pagar">{{ total_final|pesos }}</strong>
-            </div>
-
-            <p class="co-nota" id="nota-envio" hidden>
-                📦 Ingresá tu código postal para calcular el costo del envío.
-            </p>
-            {% if cupon %}
-            <p class="co-nota" id="nota-cupon-transferencia" hidden>
-                El cupón {{ cupon.codigo }} y el descuento por transferencia no se suman: aplicamos el que te deja el mejor precio.
-            </p>
-            {% endif %}
-
-            <a href="{{ url_for('carrito_ver') }}" class="co-volver">← Volver al carrito</a>
-        </aside>
+        </details>
 
     </div>
 </div>
@@ -347,244 +341,238 @@ document.addEventListener("DOMContentLoaded", function () {
     var TOTAL_TRANSFERENCIA = {{ total_transferencia_final|int }};
     var HAY_CUPON = {{ 'true' if cupon else 'false' }};
     var TRANSFERENCIA_CON_CUPON = {{ 'true' if transferencia_con_cupon else 'false' }};
+    var URL_COTIZAR = "{{ url_for('envio_cotizar') }}";
+    var KEY = "sopi_checkout_v2";
 
     var form = document.getElementById("form-pago");
-    var radiosPago = form.querySelectorAll('input[name="medio_pago"]');
-    var radiosEntrega = form.querySelectorAll('input[name="modalidad_entrega"]');
-    var radioMP = form.querySelector('input[name="medio_pago"][value="mercadopago"]');
-    var datosDomicilio = document.getElementById("datos-domicilio");
-    var camposDomicilio = datosDomicilio.querySelectorAll("input");
-
-    var elTotal = document.getElementById("total-pagar");
-    var elEntrega = document.getElementById("resumen-entrega");
-    var lineaTransf = document.getElementById("linea-transferencia");
-    var montoTransf = document.getElementById("monto-transferencia");
-    var lineaCupon = document.getElementById("linea-cupon");
-    var lineaSubtotal = document.getElementById("linea-subtotal");
-    var notaEnvio = document.getElementById("nota-envio");
-    var notaCuponTransf = document.getElementById("nota-cupon-transferencia");
-    var btn = document.getElementById("btn-confirmar");
-    var ayuda = document.getElementById("ayuda-confirmar");
-
-    // --- Cotización de envío (Correo Argentino) ---
-    // costoEnvio: null = todavía sin calcular; 0 = gratis; >0 = monto en pesos.
-    // Es solo informativo: el servidor lo recalcula al confirmar el pedido.
-    var costoEnvio = null;
-    var reqEnvio = 0;
-    var timerCP = null;
-    var inputCP = document.getElementById("codigo_postal");
-    var cajaEnvio = document.getElementById("opciones-envio");
-    var msgEnvio = document.getElementById("msg-envio");
-    var TEXTO_ESPERA = "Ingresá tu código postal para calcular el envío.";
+    var $ = function (id) { return document.getElementById(id); };
+    var pasoActual = 1, maxPaso = 1;
+    var costoEnvio = null;          // null = no elegido / sin calcular
+    var reqEnvio = 0, timerCP = null, opcionGuardada = null;
 
     function pesos(n) { return "$" + Math.round(n).toLocaleString("es-AR"); }
 
-    var TEXTOS = {
-        mercadopago:   ["Ir a pagar con Mercado Pago", "Te llevamos a Mercado Pago para completar el pago."],
-        transferencia: ["Confirmar pedido", "Al confirmar te mostramos los datos bancarios para transferir."],
-    };
-
-    function actualizar() {
-        var entrega = form.querySelector('input[name="modalidad_entrega"]:checked');
-        var pago = form.querySelector('input[name="medio_pago"]:checked');
-        var esEnvio = !!entrega && entrega.value === "envio";
-
-        // Campos de domicilio solo si es envío
-        datosDomicilio.hidden = !esEnvio;
-        camposDomicilio.forEach(function (c) { c.required = esEnvio; });
-
-        var medio = pago ? pago.value : "mercadopago";
-        var esTransf = medio === "transferencia";
-
-        // Entrega
-        var envioMonto = (esEnvio && costoEnvio !== null) ? costoEnvio : 0;
-
-        if (!esEnvio) {
-            elEntrega.textContent = "Retiro en Quilmes · Gratis";
-        } else if (costoEnvio === null) {
-            elEntrega.textContent = "Envío a domicilio · a calcular";
-        } else {
-            elEntrega.textContent = "Envío · " + (costoEnvio === 0 ? "Gratis" : pesos(costoEnvio));
+    // ---------- pasos ----------
+    function irA(n, enfocar) {
+        n = Math.max(1, Math.min(n, maxPaso));
+        pasoActual = n;
+        document.querySelectorAll(".co2-paso").forEach(function (s) { s.hidden = Number(s.dataset.paso) !== n; });
+        $("caja-cupon").hidden = n !== 3;
+        document.querySelectorAll("#co2-pasos li").forEach(function (li) {
+            var p = Number(li.dataset.paso);
+            li.classList.toggle("actual", p === n);
+            li.classList.toggle("hecho", p < n || (p <= maxPaso && p !== n));
+        });
+        if (enfocar !== false) {
+            // lleva arriba de la compra (debajo del menú fijo) para que se vea el paso nuevo
+            var y = document.querySelector(".co2").getBoundingClientRect().top + window.pageYOffset - 70;
+            window.scrollTo(0, Math.max(0, y));
         }
-        notaEnvio.hidden = !(esEnvio && costoEnvio === null);
-
-        // Totales y descuentos: el único descuento propio es 5% por transferencia
-        if (esTransf) {
-            elTotal.textContent = pesos(TOTAL_TRANSFERENCIA + envioMonto);
-            if (HAY_CUPON && TRANSFERENCIA_CON_CUPON) {
-                // gana el cupón: se mantiene su línea
-                lineaTransf.hidden = true;
-                if (lineaCupon) lineaCupon.hidden = false;
-                if (notaCuponTransf) notaCuponTransf.hidden = false;
-            } else {
-                // gana el 5% de transferencia: el cupón (si hay) no se suma
-                montoTransf.textContent = "-" + pesos(SUBTOTAL - TOTAL_TRANSFERENCIA);
-                lineaTransf.hidden = (SUBTOTAL - TOTAL_TRANSFERENCIA) <= 0;
-                if (lineaCupon) lineaCupon.hidden = true;
-                if (notaCuponTransf) notaCuponTransf.hidden = !HAY_CUPON;
-            }
-        } else {
-            elTotal.textContent = pesos(TOTAL_NORMAL + envioMonto);
-            lineaTransf.hidden = true;
-            if (lineaCupon) lineaCupon.hidden = false;
-            if (notaCuponTransf) notaCuponTransf.hidden = true;
-        }
-
-        // Texto del botón según lo elegido
-        var t = TEXTOS[medio] || TEXTOS.mercadopago;
-        btn.textContent = t[0];
-        ayuda.textContent = t[1];
+        guardar();
     }
 
-    function seleccionarEnvio() {
-        var r = form.querySelector('input[name="servicio_envio"]:checked');
-        costoEnvio = r ? Number(r.dataset.precio) : null;
-        actualizar();
+    function validarPaso(n) {
+        var seccion = document.querySelector('.co2-paso[data-paso="' + n + '"]');
+        if (n === 1) {
+            var op = form.querySelector('input[name="opcion_entrega"]:checked');
+            if (!op) { mostrarError("Elegí cómo querés recibirlo."); return false; }
+            if (op.value !== "retiro") {
+                if (costoEnvio === null) { mostrarError("Esperá a que calculemos el envío."); return false; }
+                var faltan = ["direccion", "localidad", "provincia"].filter(function (id) { return !$(id).value.trim(); });
+                if (faltan.length) { $(faltan[0]).focus(); mostrarError("Completá la dirección de entrega."); return false; }
+            }
+            $("msg-envio").hidden = true;
+            return true;
+        }
+        var campos = seccion.querySelectorAll("input[required]");
+        for (var i = 0; i < campos.length; i++) {
+            if (!campos[i].checkValidity()) { campos[i].reportValidity(); return false; }
+        }
+        return true;
+    }
+
+    function mostrarError(texto) { var m = $("msg-envio"); m.textContent = texto; m.hidden = false; }
+
+    document.querySelectorAll("[data-siguiente]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            if (!validarPaso(pasoActual)) return;
+            maxPaso = Math.max(maxPaso, Number(b.dataset.siguiente));
+            irA(Number(b.dataset.siguiente));
+        });
+    });
+    document.querySelectorAll("[data-ir]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var n = Number(b.dataset.ir);
+            if (n <= maxPaso) irA(n);
+        });
+    });
+
+    // ---------- entrega ----------
+    function opcionHTML(o) {
+        var gratis = Number(o.precio) === 0;
+        var plazo = (o.plazo_min && o.plazo_max) ? "Llega en " + o.plazo_min + " a " + o.plazo_max + " días hábiles" :
+                    (gratis ? "Te lo llevamos nosotros. Coordinamos por WhatsApp." : "");
+        var label = document.createElement("label");
+        label.className = "co2-op";
+        label.innerHTML = '<input type="radio" name="opcion_entrega"><div class="co2-op-box"><div class="co2-op-txt"><strong></strong><span></span></div><span class="co2-op-precio"></span></div>';
+        var input = label.querySelector("input");
+        input.value = "envio:" + o.codigo;
+        input.dataset.precio = o.precio;
+        input.dataset.nombre = o.nombre;
+        label.querySelector("strong").textContent = (gratis ? "🚚 " : "📦 ") + o.nombre;
+        label.querySelector(".co2-op-txt span").textContent = plazo;
+        var precio = label.querySelector(".co2-op-precio");
+        precio.textContent = gratis ? "Gratis" : pesos(o.precio);
+        if (gratis) precio.classList.add("gratis");
+        return label;
     }
 
     function pintarOpciones(opciones) {
-        cajaEnvio.innerHTML = "";
-        opciones.forEach(function (o, i) {
-            var label = document.createElement("label");
-            label.className = "co-opcion";
-
-            var input = document.createElement("input");
-            input.type = "radio";
-            input.name = "servicio_envio";
-            input.value = o.codigo;
-            input.dataset.precio = o.precio;
-            input.checked = (i === 0);
-            input.addEventListener("change", seleccionarEnvio);
-
-            var box = document.createElement("div");
-            box.className = "co-opcion-box";
-
-            var txt = document.createElement("div");
-            txt.className = "co-opcion-texto";
-
-            var strong = document.createElement("strong");
-            strong.textContent = o.nombre + " · " + (o.precio === 0 ? "Gratis" : pesos(o.precio));
-
-            var span = document.createElement("span");
-            span.textContent = (o.plazo_min && o.plazo_max)
-                ? "Llega en " + o.plazo_min + " a " + o.plazo_max + " días hábiles"
-                : "";
-
-            txt.appendChild(strong);
-            txt.appendChild(span);
-            box.appendChild(txt);
-            label.appendChild(input);
-            label.appendChild(box);
-            cajaEnvio.appendChild(label);
-        });
-        seleccionarEnvio();
+        var caja = $("opciones-envio");
+        caja.innerHTML = "";
+        opciones.forEach(function (o) { caja.appendChild(opcionHTML(o)); });
+        var gratis = opciones.length && Number(opciones[0].precio) === 0;
+        $("estado-envio").textContent = gratis
+            ? "¡Estás en la zona de entrega gratis!"
+            : "Envío por Correo Argentino a tu código postal.";
+        if (gratis && !$("provincia").value) $("provincia").value = "Buenos Aires";
+        // vuelve a marcar lo que había elegido, o la primera opción de envío
+        var marcada = opcionGuardada && form.querySelector('input[name="opcion_entrega"][value="' + opcionGuardada + '"]');
+        var actual = form.querySelector('input[name="opcion_entrega"]:checked');
+        if (marcada) marcada.checked = true;
+        else if (!actual || actual.value !== "retiro") { var primera = caja.querySelector("input"); if (primera) primera.checked = true; }
+        opcionGuardada = null;
+        alElegirEntrega();
     }
 
-    function mostrarEspera(texto) {
-        cajaEnvio.innerHTML = "";
-        var p = document.createElement("p");
-        p.className = "co-envio-estado";
-        p.textContent = texto;
-        cajaEnvio.appendChild(p);
-    }
-
-    function cotizarEnvio() {
-        var mi = ++reqEnvio;            // descarta respuestas viejas si siguió escribiendo
-        msgEnvio.hidden = true;
-        costoEnvio = null;
-
-        if (!/\d{4}/.test(inputCP.value)) {
-            mostrarEspera(TEXTO_ESPERA);
-            actualizar();
+    function cotizar() {
+        var cp = $("codigo_postal").value;
+        var mi = ++reqEnvio;
+        $("msg-envio").hidden = true;
+        if (!/\d{4}/.test(cp)) {
+            $("opciones-envio").innerHTML = "";
+            $("estado-envio").textContent = "Escribí tu código postal para ver las opciones de envío.";
+            alElegirEntrega();
             return;
         }
-
-        mostrarEspera("Calculando envío…");
-        actualizar();
-
-        fetch("{{ url_for('envio_cotizar') }}", {
-            method: "POST",
-            headers: {"Content-Type": "application/json"},
-            body: JSON.stringify({cp: inputCP.value})
-        })
-        .then(function (r) {
-            return r.json().then(function (d) { return {ok: r.ok, d: d}; });
-        })
-        .then(function (res) {
-            if (mi !== reqEnvio) return;
-            if (!res.ok) throw new Error(res.d.error);
-            pintarOpciones(res.d.opciones);
-        })
-        .catch(function (e) {
-            if (mi !== reqEnvio) return;
-            mostrarEspera(TEXTO_ESPERA);
-            msgEnvio.textContent = (e && e.message)
-                ? e.message
-                : "No pudimos cotizar el envío. Podés continuar y te lo informamos.";
-            msgEnvio.hidden = false;
-            costoEnvio = null;
-            actualizar();
-        });
+        $("estado-envio").textContent = "Buscando opciones para tu código postal…";
+        fetch(URL_COTIZAR, {method: "POST", headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({cp: cp, localidad: $("localidad").value, provincia: $("provincia").value})})
+            .then(function (r) { return r.json().then(function (d) { return {ok: r.ok, d: d}; }); })
+            .then(function (res) {
+                if (mi !== reqEnvio) return;
+                if (!res.ok) throw new Error(res.d.error);
+                pintarOpciones(res.d.opciones || []);
+            })
+            .catch(function (e) {
+                if (mi !== reqEnvio) return;
+                $("opciones-envio").innerHTML = "";
+                $("estado-envio").textContent = "";
+                mostrarError((e && e.message) || "No pudimos calcular el envío. Probá de nuevo o elegí retiro en Quilmes.");
+                alElegirEntrega();
+            });
     }
 
-    radiosPago.forEach(function (r) { r.addEventListener("change", actualizar); });
-    radiosEntrega.forEach(function (r) {
-        r.addEventListener("change", actualizar);
-        r.addEventListener("change", function () {
-            // al pasar a "envío" con el CP ya escrito, cotiza si todavía no hay precio
-            if (r.checked && r.value === "envio" && costoEnvio === null && inputCP.value) cotizarEnvio();
+    function alElegirEntrega() {
+        var op = form.querySelector('input[name="opcion_entrega"]:checked');
+        var esEnvio = !!op && op.value !== "retiro";
+        $("modalidad_entrega").value = op ? (esEnvio ? "envio" : "retiro") : "";
+        $("servicio_envio").value = esEnvio ? op.value.slice(6) : "";
+        costoEnvio = op ? Number(op.dataset.precio) : null;
+        $("datos-domicilio").hidden = !esEnvio;
+        var texto = !op ? "A elegir" : (op.dataset.nombre + " · " + (costoEnvio === 0 ? "Gratis" : pesos(costoEnvio)));
+        $("resumen-entrega").textContent = texto;
+        document.querySelectorAll(".js-elegido-entrega").forEach(function (el) {
+            var loc = esEnvio && $("localidad").value ? " a " + $("localidad").value : "";
+            el.textContent = op ? op.dataset.nombre + loc + (costoEnvio === 0 ? " · Gratis" : " · " + pesos(costoEnvio)) : "—";
         });
+        actualizarTotales();
+    }
+
+    form.addEventListener("change", function (e) {
+        if (e.target.name === "opcion_entrega") { $("msg-envio").hidden = true; alElegirEntrega(); }
+        if (e.target.name === "medio_pago") actualizarTotales();
+        guardar();
     });
+    $("codigo_postal").addEventListener("input", function () { clearTimeout(timerCP); timerCP = setTimeout(cotizar, 450); });
+    $("localidad").addEventListener("input", function () { alElegirEntrega(); });
 
-    inputCP.addEventListener("input", function () {
-        clearTimeout(timerCP);
-        timerCP = setTimeout(cotizarEnvio, 500);
-    });
-
-    // --- Conservar lo que escribió al aplicar / quitar un cupón (la página se recarga) ---
-    var KEY = "sopi_checkout_datos";
-    var campos = form.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]');
-
-    try {
-        var guardado = JSON.parse(sessionStorage.getItem(KEY) || "null");
-        if (guardado) {
-            campos.forEach(function (c) { if (guardado.campos[c.name]) c.value = guardado.campos[c.name]; });
-            ["modalidad_entrega", "medio_pago"].forEach(function (nombre) {
-                var r = form.querySelector('input[name="' + nombre + '"][value="' + guardado[nombre] + '"]');
-                if (r && !r.disabled) r.checked = true;
-            });
-            sessionStorage.removeItem(KEY);
+    // ---------- totales ----------
+    function actualizarTotales() {
+        var envio = costoEnvio || 0;
+        var pago = form.querySelector('input[name="medio_pago"]:checked');
+        var esTransf = pago && pago.value === "transferencia";
+        var totalMP = TOTAL_NORMAL + envio, totalTr = TOTAL_TRANSFERENCIA + envio;
+        $("precio-mp").textContent = pesos(totalMP);
+        $("precio-transf").textContent = pesos(totalTr);
+        var ahorro = totalMP - totalTr;
+        $("ahorro-transf").textContent = ahorro > 0 ? "Ahorrás " + pesos(ahorro) + ". Al confirmar te mostramos los datos para transferir."
+                                                   : "Al confirmar te mostramos los datos para transferir.";
+        var total = esTransf ? totalTr : totalMP;
+        document.querySelectorAll(".js-total").forEach(function (el) { el.textContent = pesos(total); });
+        var lineaT = $("linea-transferencia"), lineaC = $("linea-cupon"), notaC = $("nota-cupon-transferencia");
+        if (esTransf && !(HAY_CUPON && TRANSFERENCIA_CON_CUPON)) {
+            $("monto-transferencia").textContent = "-" + pesos(SUBTOTAL - TOTAL_TRANSFERENCIA);
+            lineaT.hidden = (SUBTOTAL - TOTAL_TRANSFERENCIA) <= 0;
+            if (lineaC) lineaC.hidden = true;
+            if (notaC) notaC.hidden = !HAY_CUPON;
+        } else {
+            lineaT.hidden = true;
+            if (lineaC) lineaC.hidden = false;
+            if (notaC) notaC.hidden = !(esTransf && HAY_CUPON);
         }
-    } catch (e) {}
+        var btn = $("btn-confirmar");
+        if (!btn.disabled) btn.textContent = (esTransf ? "Confirmar pedido · " : "Ir a pagar · ") + pesos(total);
+        $("ayuda-confirmar").textContent = esTransf ? "Al confirmar te mostramos los datos bancarios para transferir."
+                                                   : "Te llevamos a Mercado Pago para pagar de forma segura.";
+    }
 
-    // también el formulario principal: si el servidor marca un error, no se pierde lo escrito
-    document.querySelectorAll("form[data-guardar-datos], #form-pago").forEach(function (f) {
-        f.addEventListener("submit", function () {
-            try {
-                var datos = { campos: {} };
-                campos.forEach(function (c) { datos.campos[c.name] = c.value; });
-                var e = form.querySelector('input[name="modalidad_entrega"]:checked');
-                var p = form.querySelector('input[name="medio_pago"]:checked');
-                datos.modalidad_entrega = e ? e.value : "retiro";
-                datos.medio_pago = p ? p.value : "mercadopago";
-                sessionStorage.setItem(KEY, JSON.stringify(datos));
-            } catch (err) {}
-        });
-    });
+    // ---------- guardar lo cargado (recargas, cupón, errores) ----------
+    function guardar() {
+        try {
+            var datos = {t: Date.now(), paso: pasoActual, max: maxPaso, campos: {}};
+            form.querySelectorAll('input[type="text"], input[type="email"], input[type="tel"]').forEach(function (c) { datos.campos[c.name] = c.value; });
+            var op = form.querySelector('input[name="opcion_entrega"]:checked');
+            var mp = form.querySelector('input[name="medio_pago"]:checked');
+            datos.opcion = op ? op.value : null;
+            datos.medio = mp ? mp.value : "mercadopago";
+            sessionStorage.setItem(KEY, JSON.stringify(datos));
+        } catch (e) {}
+    }
+    form.addEventListener("input", guardar);
+    document.querySelectorAll("form[data-guardar-datos]").forEach(function (f) { f.addEventListener("submit", guardar); });
 
-    // Si volvió de aplicar un cupón con envío y CP ya cargados, se vuelve a cotizar
-    var entregaInicial = form.querySelector('input[name="modalidad_entrega"]:checked');
-    if (inputCP.value && entregaInicial && entregaInicial.value === "envio") cotizarEnvio();
+    var g = null;
+    try { g = JSON.parse(sessionStorage.getItem(KEY) || "null"); } catch (e) {}
+    if (g && (!g.t || Date.now() - g.t > 2 * 3600 * 1000)) g = null;   // datos de más de 2 horas: arranca de cero
+    if (g) {
+        Object.keys(g.campos || {}).forEach(function (k) { var c = form.querySelector('[name="' + k + '"]'); if (c) c.value = g.campos[k]; });
+        var m = g.medio && form.querySelector('input[name="medio_pago"][value="' + g.medio + '"]');
+        if (m) m.checked = true;
+        if (g.opcion === "retiro") form.querySelector('input[name="opcion_entrega"][value="retiro"]').checked = true;
+        else if (g.opcion) opcionGuardada = g.opcion;
+        maxPaso = Math.min(3, g.max || 1);
+    }
+    if ($("codigo_postal").value) cotizar();
+    alElegirEntrega();
+    // si no hay datos para un paso, vuelve al primero que falte
+    var arranque = g ? Math.min(g.paso || 1, maxPaso) : 1;
+    if (arranque > 1 && !form.querySelector('input[name="opcion_entrega"]:checked') && !opcionGuardada) arranque = 1;
+    irA(arranque, false);
 
-    // Evita doble clic en el botón final
-    form.addEventListener("submit", function () {
+    // resumen abierto en compu, plegado en el celular
+    if (window.matchMedia("(min-width: 861px)").matches) $("co2-resumen").open = true;
+
+    // ---------- confirmar ----------
+    form.addEventListener("submit", function (e) {
+        if (!validarPaso(1)) { e.preventDefault(); irA(1); return; }
+        if (!validarPaso(2)) { e.preventDefault(); irA(2); return; }
+        guardar();
+        var btn = $("btn-confirmar");
         btn.disabled = true;
         btn.textContent = "Procesando…";
     });
-
-    window.addEventListener("pageshow", function () { btn.disabled = false; actualizar(); });
-
-    actualizar();
+    window.addEventListener("pageshow", function () { var b = $("btn-confirmar"); b.disabled = false; actualizarTotales(); });
 });
 </script>
 

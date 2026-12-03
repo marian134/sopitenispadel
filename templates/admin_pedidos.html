@@ -40,12 +40,34 @@
 <div class="ap">
 
   <div class="ap-top">
-    <h1>Pedidos</h1>
+    <h1>Pedidos <small style="font-size:15px"><a href="{{ url_for('admin_dashboard') }}">Ver dashboard</a></small></h1>
+    <a href="{{ url_for('admin_lista_precios') }}" class="btn btn-outline" title="Excel con todos los productos y precios para mandar a clientes">📥 Lista de precios</a>
     <a href="{{ url_for('torneos_admin.inicio') }}" class="btn btn-outline">Torneos</a>
     <form method="post" action="{{ url_for('admin_logout') }}">
       <button type="submit" class="btn btn-outline">Cerrar sesión</button>
     </form>
   </div>
+
+  {# Avisos por mail: a quién llegan, botón de prueba y último error #}
+  <div class="ap-mail {{ 'ok' if prueba_mail and prueba_mail.ok else ('mal' if (prueba_mail and not prueba_mail.ok) or error_mail else '') }}">
+    <div>
+      <strong>📩 Avisos de pedidos:</strong>
+      {% if avisos_a %}{{ avisos_a|join(', ') }}{% else %}<b>sin mail configurado</b>{% endif %}
+      {% if prueba_mail %}<p>{{ '✓' if prueba_mail.ok else '⚠️' }} {{ prueba_mail.texto }}</p>
+      {% elif error_mail %}<p>⚠️ Último error al mandar un mail ({{ error_mail.cuando|hora_ar }}): {{ error_mail.error }}</p>{% endif %}
+    </div>
+    <form method="post" action="{{ url_for('admin_probar_mail') }}">
+      <button type="submit" class="btn btn-outline">Probar mails</button>
+    </form>
+  </div>
+  <style>
+    .ap-mail { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between;
+      margin: 12px 0; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line, #1c2b4a); font-size: 14px; }
+    .ap-mail p { margin: 6px 0 0; }
+    .ap-mail.ok { border-color: rgba(127,220,154,.6); background: rgba(127,220,154,.08); }
+    .ap-mail.mal { border-color: rgba(255,120,120,.6); background: rgba(255,120,120,.08); }
+    .ap-mail form { margin: 0; }
+  </style>
 
   <nav class="ap-filtros">
     {% for clave, titulo in filtros.items() %}
@@ -68,7 +90,7 @@
       <h2>#{{ p.id }} <small>{{ p.creado_en|hora_ar }}</small></h2>
       <div class="ap-tags">
         {% if p.estado == "pagado" %}<span class="ap-tag t-ok">Pagado</span>
-        {% elif p.estado == "pendiente" %}<span class="ap-tag t-pend">Esperando pago · vence en {{ p.creado_en|vence_en }} h</span>
+        {% elif p.estado == "pendiente" %}<span class="ap-tag t-pend">Esperando pago · vence en {{ p.creado_en|vence_en }} h{% if p.recordatorio_en %} · 📩 recordatorio enviado{% endif %}</span>
         {% else %}<span class="ap-tag t-mal">Cancelado</span>{% endif %}
         {% if p.estado == "pagado" %}
           {% if p.entrega_estado == "preparando" %}<span class="ap-tag t-azul">En preparación</span>

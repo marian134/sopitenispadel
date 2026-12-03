@@ -105,6 +105,17 @@
         <button class="btn btn-outline" disabled>Sin stock</button>
       {% endif %}
 
+      {% if producto.stock > 0 %}
+      {# Barra fija abajo en el celular: precio + botón siempre a mano (se esconde cuando se ve el botón original) #}
+      <div class="pf-barra" id="pf-barra" hidden>
+        <div class="pf-barra-precio">
+          <strong>{{ producto.precio|pesos }}</strong>
+          {% if precio_transferencia %}<span>Transferencia: {{ precio_transferencia|pesos }}</span>{% endif %}
+        </div>
+        <button type="button" class="btn btn-primary" id="pf-barra-btn">Agregar al carrito</button>
+      </div>
+      {% endif %}
+
       {% if combo %}
       <form method="post" action="{{ url_for('carrito_agregar_combo', combo_id=combo.id) }}" class="pf-combo">
         <span class="pf-combo-chip">PROMO</span>
@@ -125,7 +136,7 @@
         {% else %}
           <li><i class="fas fa-truck"></i> Envío a todo el país · <strong>gratis desde {{ envio_gratis_desde|pesos }}</strong></li>
         {% endif %}
-        <li><i class="fas fa-store"></i> Retiro sin cargo en Quilmes</li>
+        <li><i class="fas fa-map-marker-alt"></i> <strong>Entrega gratis</strong> en {{ zona_gratis }} · o retiro sin cargo en Quilmes</li>
         <li><i class="fas fa-credit-card"></i> Pagá con Mercado Pago o transferencia</li>
         <li><i class="fas fa-undo"></i> <a href="{{ url_for('legales.devoluciones') }}">Cambios y devoluciones</a> · {{ negocio.dias_arrepentimiento }} días para arrepentirte</li>
       </ul>
@@ -182,11 +193,15 @@
   .pf { width: min(1180px, 92%); margin: 22px auto 64px; }
   .pf-migas { font-size: 14px; color: var(--muted, #777); margin-bottom: 18px; }
   .pf-migas a { color: inherit; text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) {
   .pf-migas a:hover { color: var(--lime, #E57E3C); }
+}
   .pf-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 40px; align-items: start; }
   .pf-foto { background: #fff; border-radius: 16px; overflow: hidden; aspect-ratio: 1 / 1; display: flex; align-items: center; justify-content: center; }
   .pf-foto img { width: 100%; height: 100%; object-fit: contain; transition: transform .3s ease; }
+  @media (hover: hover) and (pointer: fine) {
   .pf-foto:hover img { transform: scale(1.06); }
+}
   .pf-marca { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #777); margin-bottom: 6px; }
   .pf-info h1 { margin: 0 0 14px; }
   .pf-precio { font-family: var(--f-texto, inherit); font-size: 40px; font-weight: 800; color: var(--amarillo, #111); line-height: 1; }
@@ -199,7 +214,9 @@
   .pf-comprar .btn { flex: 1; min-width: 200px; padding: 15px 20px; font-size: 16px; }
   .pf-wa { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; padding: 13px; border-radius: 10px;
            border: 1px solid #25d366; color: #25d366; font-weight: 700; text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) {
   .pf-wa:hover { background: rgba(37, 211, 102, .1); }
+}
   .pf-combo { margin-top: 14px; padding: 14px 16px; border-radius: 12px; gap: 6px;
               border: 1px solid var(--lime, #E57E3C); background: rgba(229,126,60,.1); }
   .pf-combo-chip { align-self: flex-start; font-size: 11px; font-weight: 800; letter-spacing: .1em; padding: 3px 9px;
@@ -237,6 +254,20 @@
   .pf .hb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
   .pf .hb-grid .shop-product-image { height: auto; aspect-ratio: 1 / 1; }
   .pf .hb-grid .shop-product-image img { width: 100%; height: 100%; object-fit: contain; }
+  .pf-barra { display: none; }
+  @media (max-width: 900px) {
+    .pf-barra:not([hidden]) { display: flex; position: fixed; left: 0; right: 0; bottom: 0; z-index: 990;
+      align-items: center; gap: 12px; padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+      background: var(--surface, #0d1830); border-top: 1px solid var(--line, #1c2b4a);
+      box-shadow: 0 -8px 24px rgba(0,0,0,.35); }
+    .pf-barra-precio { flex: 1; min-width: 0; line-height: 1.2; }
+    .pf-barra-precio strong { display: block; font-size: 20px; color: var(--amarillo, #EAE339); }
+    .pf-barra-precio span { display: block; font-size: 12px; color: var(--verde, #8fb487); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pf-barra .btn { flex: 0 0 auto; min-height: 48px; padding: 0 18px; font-size: 15px; width: auto; }
+    body.con-barra .wa-float { bottom: 86px; }
+    body.con-barra .wa-burbuja { bottom: 154px; }
+    body.con-barra { padding-bottom: 76px; }
+  }
   @media (max-width: 900px) {
     .pf-grid { grid-template-columns: 1fr; gap: 20px; }
     .pf-precio { font-size: 34px; }
@@ -256,7 +287,9 @@
     border: 1.5px solid #cfd4dc; border-radius: 8px; background: #fff;
     font-weight: 700; cursor: pointer; transition: border-color .15s, background .15s, color .15s;
   }
+  @media (hover: hover) and (pointer: fine) {
   .talle-opcion span:hover { border-color: var(--sopi-red, #e63946); }
+}
   .talle-opcion input:checked + span { border-color: var(--sopi-red, #e63946); background: var(--sopi-red, #e63946); color: #fff; }
   .talle-opcion input:focus-visible + span { outline: 2px solid var(--sopi-red, #e63946); outline-offset: 2px; }
   .talle-aviso { margin: 8px 0 0; font-size: 13px; color: #6b7280; }
@@ -294,6 +327,26 @@
       var cant = parseInt((document.getElementById('cantidad') || {}).value, 10) || 1;
       sopiEvento('add_to_cart', {value: {{ producto.precio }} * cant, items: [Object.assign({}, item, {quantity: cant})]});
     });
+
+    /* Barra fija del celular: aparece cuando el botón original no está en pantalla */
+    var barra = document.getElementById('pf-barra');
+    var original = form && form.querySelector('button[type=submit]');
+    if (barra && original && 'IntersectionObserver' in window) {
+      new IntersectionObserver(function (entradas) {
+        var visible = entradas[0].isIntersecting;
+        barra.hidden = visible;
+        document.body.classList.toggle('con-barra', !visible);
+      }).observe(original);
+      document.getElementById('pf-barra-btn').addEventListener('click', function () {
+        // si hay que elegir talle, lo lleva al selector; si no, agrega directo
+        var talles = form.querySelector('input[name=talle]');
+        if (talles && !form.querySelector('input[name=talle]:checked')) {
+          form.scrollIntoView({behavior: 'smooth', block: 'center'});
+          return;
+        }
+        if (form.requestSubmit) form.requestSubmit(); else form.submit();
+      });
+    }
   })();
 </script>
 {% endblock %}

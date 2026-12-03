@@ -28,14 +28,18 @@ URL_PUBLICA = os.environ.get("URL_BASE", "http://127.0.0.1:5000").rstrip("/")
 NEGOCIO = {
     "nombre": "SOPI Sports",
     "localidad": "Quilmes, Provincia de Buenos Aires",
-    "email": "sopisports@gmail.com",
+    # Mail que ven los clientes (Contacto, legales, lista de precios). Por ahora el
+    # personal, porque a sopisports@gmail.com no están llegando los mails (30/11/2026).
+    "email": "mariano.d.vallejos@gmail.com",
     "whatsapp_texto": "+54 9 11 2832-1531",
     "whatsapp_url": "https://wa.me/5491128321531",
     "instagram_url": "https://www.instagram.com/sopi.tenispadel/",
     # Datos legales del vendedor (Ley 24.240): se muestran en el pie y en Contacto.
-    "razon_social": "Mariano Vallejos",  # nombre del titular o razón social
-    "cuit": "20-28046135-1",          # ej: 20-12345678-9
-    "domicilio": "Urquiza 2939, Quilmes, Buenos Aires",  # domicilio comercial completo
+    # Vacíos a pedido del dueño (27/11/2026): no se muestran en ninguna página.
+    # Si algún día se quieren mostrar, completar acá y aparecen solos.
+    "razon_social": "",  # nombre del titular o razón social
+    "cuit": "",          # ej: 20-12345678-9
+    "domicilio": "",     # domicilio comercial completo
     # Data Fiscal de AFIP (formulario 960/D): pegá el link que te da AFIP y la
     # imagen del QR (archivo en static/img). Si están vacíos no se muestran.
     "data_fiscal_url": "",
@@ -148,7 +152,8 @@ def contacto_enviar():
 
 
 def _mandar_consulta(datos):
-    destino = os.environ.get("VENTAS_EMAIL")
+    # VENTAS_EMAIL puede traer varios mails separados por coma
+    destino = [m.strip() for m in (os.environ.get("VENTAS_EMAIL") or "").split(",") if m.strip()]
     if not destino:
         current_app.logger.warning("Falta configurar VENTAS_EMAIL")
         return False
@@ -168,7 +173,7 @@ def _mandar_consulta(datos):
     try:
         mensaje = Message(
             subject=f"SOPI: consulta de {datos['nombre']}",
-            recipients=[destino],
+            recipients=destino,
             reply_to=datos["email"] or None,
             body=cuerpo,
         )
