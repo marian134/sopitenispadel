@@ -509,6 +509,20 @@ BLACK_FRIDAY = {
 }
 
 
+# Navidad: la sección de regalos se muestra sola entre estas fechas.
+# Las fechas límite son las sugeridas en el calendario: confirmarlas con el Correo y el reparto.
+NAVIDAD = {
+    "desde": datetime(2026, 12, 1, 0, 0, tzinfo=HORA_ARGENTINA),
+    "hasta": datetime(2026, 12, 25, 0, 0, tzinfo=HORA_ARGENTINA),
+    "limite_zona": "lunes 22 de diciembre",
+    "limite_correo": "viernes 18 de diciembre",
+}
+
+
+def navidad_activa():
+    return NAVIDAD["desde"] <= ahora_argentina() < NAVIDAD["hasta"]
+
+
 def ahora_argentina():
     simulada = os.environ.get("BLACK_FRIDAY_FECHA", "").strip()
     if simulada and not ES_PRODUCCION:
@@ -1661,6 +1675,7 @@ def portada():
         bloques=bloques_portada(),
         paletas_bf=paletas_black_friday(8) if estado_black_friday() else [],
         combos=combos_para_mostrar(),
+        navidad=NAVIDAD if navidad_activa() else None,
         **contexto
     )
 
