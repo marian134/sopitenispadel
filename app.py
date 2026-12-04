@@ -3258,9 +3258,19 @@ def admin_requerido(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
         if not session.get("admin"):
+            if request.method == "GET":
+                return redirect(url_for("admin_login", volver=request.full_path.rstrip("?")))
             return redirect(url_for("admin_login"))
         return vista(*args, **kwargs)
     return envoltura
+
+
+def destino_admin(valor):
+    """Solo deja volver a páginas del admin de este sitio (nada de //otro-sitio)."""
+    valor = (valor or "").strip()
+    if valor.startswith("/admin/") and "//" not in valor and "\\" not in valor:
+        return valor
+    return None
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -3279,7 +3289,7 @@ def admin_login():
             clave = next(iter(request.form.values()), "")
         if ADMIN_PASSWORD and hmac.compare_digest(clave.encode(), ADMIN_PASSWORD.encode()):
             session["admin"] = True
-            return redirect(url_for("admin_pedidos"))
+            return redirect(destino_admin(request.args.get("volver")) or url_for("admin_pedidos"))
         error = "Contraseña incorrecta."
 
     contexto = obtener_contexto_base()

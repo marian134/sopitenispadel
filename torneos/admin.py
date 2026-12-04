@@ -27,6 +27,8 @@ def admin_requerido(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
         if not session.get("admin"):
+            if request.method == "GET":
+                return redirect(url_for("admin_login", volver=request.full_path.rstrip("?")))
             return redirect(url_for("admin_login"))
         return vista(*args, **kwargs)
     return envoltura

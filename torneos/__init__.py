@@ -27,7 +27,7 @@ import os
 
 import unicodedata
 
-from flask import abort, current_app, has_request_context, redirect, render_template, request, session
+from flask import abort, current_app, has_request_context, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
@@ -116,6 +116,9 @@ def init_app(app, contexto_base):
                 return render_template("torneos/llave.html", **contexto(
                     error=None, sin_llave=not os.environ.get("TORNEOS_LLAVE", "").strip(),
                     ir=destino_seguro(ir, ""))), 200
+            if request.method == "GET" and ruta.startswith("/admin/torneos"):
+                # el link de los avisos: al login de la tienda y, con la clave, de vuelta acá
+                return redirect(url_for("admin_login", volver=request.full_path.rstrip("?")))
             abort(404)
         return None
 
