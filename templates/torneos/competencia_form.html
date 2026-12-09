@@ -20,7 +20,7 @@
 
     <form method="post" class="tn-form">
       {% if nuevo %}
-        {% set dep_elegido = form.get('deporte') if form else '' %}
+        {% set dep_elegido = form.get('deporte') if form else (deporte_sugerido or '') %}
         {% set tipo_elegido = form.get('tipo') if form else '' %}
         <div class="tn-caja">
           <h2>¿De qué deporte? <span class="tn-req">*</span></h2>

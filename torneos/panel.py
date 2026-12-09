@@ -3,7 +3,7 @@ import os
 import re
 from datetime import datetime
 
-from flask import abort, redirect, render_template, request, send_from_directory, url_for
+from flask import abort, redirect, render_template, request, send_from_directory, session, url_for
 
 from models import db
 from .acceso import con_acceso
@@ -257,9 +257,11 @@ def competencia_nueva():
         db.session.rollback()
         comp = Competencia(organizador_id=org.id, estado=EST_BORRADOR)
     form = request.form if request.method == "POST" else None
+    sugerido = None if form else dep.normal(request.args.get("deporte") or session.get("torneo_deporte"))
     return render_template(
         "torneos/competencia_form.html",
-        **contexto(comp=comp, error=error, form=form, deporte=deporte_del_form(form, comp), sugeridas=dep.SUGERIDAS,
+        **contexto(comp=comp, error=error, form=form, deporte=sugerido or deporte_del_form(form, comp),
+                   deporte_sugerido=sugerido, sugeridas=dep.SUGERIDAS,
                    filas_form=filas_para_form(form, comp) if form else None),
     )
 
