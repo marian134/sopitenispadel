@@ -1,4 +1,4 @@
-"""Módulo de torneos de pádel (escaleras de desafíos y cuadros).
+"""Módulo de torneos de tenis y pádel (escaleras de desafíos y cuadros).
 
 Vive aparte de la tienda: carpeta torneos/, tablas "torneo_*" y plantillas
 en templates/torneos/. Se publica en /torneos.
@@ -30,6 +30,7 @@ import unicodedata
 from flask import abort, current_app, has_request_context, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
+from .deporte import es_padel, quien  # noqa: E402
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
 from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, desafios  # noqa: F401  (registran sus rutas en bp)
@@ -143,8 +144,18 @@ def init_app(app, contexto_base):
         return "0" if texto in ("+0", "-0") else texto
 
     @app.template_filter("tipo_torneo")
-    def _tipo_torneo(tipo):
-        return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas"}.get(tipo, "Torneo de pádel")
+    def _tipo_torneo(tipo_o_comp):
+        """"Torneo de pádel" / "Torneo de tenis" (con la competencia) o el formato."""
+        comp = None if isinstance(tipo_o_comp, str) else tipo_o_comp
+        tipo = comp.tipo if comp is not None else tipo_o_comp
+        if tipo in ("escalera", "liga"):
+            return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas"}[tipo]
+        if comp is not None and not es_padel(comp):
+            return "Torneo de tenis"
+        return "Torneo de pádel"
+
+    app.add_template_global(quien, "quien")
+    app.add_template_global(es_padel, "es_padel")
 
     @app.cli.command("torneos-recordatorios")
     def _recordatorios():
@@ -161,12 +172,17 @@ def init_app(app, contexto_base):
 
     @app.template_filter("nombre_cat")
     def _nombre_cat(cat):
-        """En pádel todas las categorías son de parejas: el nombre va solo
-        (ej. "Caballeros 6ta"). Sólo se aclara si quedó alguna de singles."""
+        """Pádel: el nombre va solo (siempre parejas). Tenis: "Caballeros B · singles",
+        sin repetir la modalidad si el nombre ya la dice."""
         nombre = cat.nombre or ""
-        if cat.modalidad == "singles" and "single" not in nombre.lower():
-            return f"{nombre} · singles"
-        return nombre
+        bajo = nombre.lower()
+        if es_padel(cat.competencia):
+            if cat.modalidad == "singles" and "single" not in bajo:
+                return f"{nombre} · singles"
+            return nombre
+        if cat.modalidad in bajo or ("single" in bajo and cat.modalidad == "singles") or ("doble" in bajo and cat.modalidad == "dobles"):
+            return nombre
+        return f"{nombre} · {cat.modalidad}"
 
 
 def _agregar_columnas_nuevas():

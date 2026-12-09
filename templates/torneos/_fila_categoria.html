@@ -1,8 +1,8 @@
-{# Una fila de categoría del formulario del torneo. Recibe n (índice) y f (id, nombre, modalidad, cupo). #}
-{# Categorías de pádel: por nivel (1ra es la más alta), suma de categorías y por edad #}
-{% set sugeridas = ["Caballeros 3ra", "Caballeros 4ta", "Caballeros 5ta", "Caballeros 6ta", "Caballeros 7ma", "Caballeros 8va",
-                    "Damas 4ta", "Damas 5ta", "Damas 6ta", "Damas 7ma", "Damas 8va",
-                    "Mixto A", "Mixto B", "Suma 9", "Suma 11", "Suma 13", "+35", "+45", "+55", "Principiantes", "Libre"] %}
+{# Una fila de categoría del formulario del torneo. Recibe n (índice), f (id, nombre, modalidad, cupo),
+   deporte ("Tenis" o "Pádel") y sugeridas (las listas de cada deporte).
+   Pádel: siempre parejas (dobles). Tenis: se elige singles o dobles. #}
+{% set padel = es_padel(deporte) %}
+{% set sugeridas = sugeridas[deporte] %}
 {% set cupos = [4, 8, 12, 16, 24, 32, 48, 64] %}
 {% set es_otra = f.nombre and f.nombre not in sugeridas %}
 {% set cupo_txt = "sin" if f.cupo in (none, 0) and f.id else (f.cupo|string if f.cupo not in (none, "") else "") %}
@@ -16,10 +16,17 @@
       {% for s in sugeridas %}<option value="{{ s }}" {% if f.nombre == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
       <option value="otra" {% if es_otra %}selected{% endif %}>Otra (escribila)</option>
     </select>
-    <input name="cat_nombre_{{ n }}" value="{{ f.nombre if es_otra else '' }}" maxlength="80" placeholder="Ej. Caballeros 6ta +40" data-otra {% if not es_otra %}hidden{% else %}required{% endif %}>
+    <input name="cat_nombre_{{ n }}" value="{{ f.nombre if es_otra else '' }}" maxlength="80" placeholder="{{ 'Ej. Caballeros 6ta +40' if padel else 'Ej. Caballeros +40 B' }}" data-otra {% if not es_otra %}hidden{% else %}required{% endif %}>
   </label>
-  <input type="hidden" name="cat_modalidad_{{ n }}" value="dobles" data-modalidad>
-  <label>Cupo máximo <small data-parejas>(parejas)</small>
+  {% set modalidad = "dobles" if padel else f.modalidad %}
+  <label data-solo-tenis {% if padel %}hidden{% endif %}>Modalidad
+    <select name="cat_modalidad_{{ n }}" required data-modalidad>
+      <option value="">Elegí…</option>
+      <option value="singles" {% if modalidad == 'singles' %}selected{% endif %}>Singles</option>
+      <option value="dobles" {% if modalidad == 'dobles' %}selected{% endif %}>Dobles</option>
+    </select>
+  </label>
+  <label>Cupo máximo <small data-parejas {% if modalidad != 'dobles' %}hidden{% endif %}>(parejas)</small>
     <select name="cat_cupo_{{ n }}" required data-cupo>
       <option value="">Elegí…</option>
       <option value="sin" {% if cupo_txt == 'sin' %}selected{% endif %}>Sin límite</option>

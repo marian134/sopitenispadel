@@ -28,7 +28,7 @@
       {% set comp = i.categoria.competencia %}
       {% set b = bloques.get(i.id) %}
       <div class="tn-caja" id="insc-{{ i.id }}">
-        <span class="tn-tipo">{{ comp.tipo|tipo_torneo }}</span>
+        <span class="tn-tipo">{{ comp|tipo_torneo }}</span>
         <h2 style="margin:6px 0;"><a href="{{ url_for('torneos.torneo', slug=comp.slug) }}" style="color:inherit;">{{ comp.nombre }}</a></h2>
         <p class="tn-dato">{{ i.categoria.nombre }}{% if i.jugador2 %} · con {{ (i.jugador2 if i.jugador1_id == j.id else i.jugador1).nombre_completo }}{% endif %}</p>
         {% if i.baja %}

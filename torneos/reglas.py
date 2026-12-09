@@ -59,6 +59,16 @@ CUADRO = {
 }
 
 
+# Torneo de tenis con cuadro: eliminación directa (las zonas se activan en
+# "Opciones del cuadro", o con el formato Open de un clic).
+CUADRO_TENIS = {
+    "formato_partido": "mejor de 3 sets con tie-break",
+    "consuelo": False,
+    "tercer_puesto": False,
+    "cabezas_de_serie": "ranking",
+}
+
+
 # Liga por fechas: se juega una fecha por semana (no hace falta jugarlas
 # todas) y cada partido suma por games, como en un formato habitual de
 # liga de club.
@@ -78,5 +88,7 @@ LIGA = {
 }
 
 
-def por_defecto(tipo):
+def por_defecto(tipo, deporte="Pádel"):
+    if tipo not in ("escalera", "liga") and (deporte or "").lower().replace("á", "a") == "tenis":
+        return copy.deepcopy(CUADRO_TENIS)
     return copy.deepcopy({"escalera": ESCALERA, "liga": LIGA}.get(tipo, CUADRO))

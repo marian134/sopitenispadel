@@ -19,7 +19,7 @@
 <section class="tn-hero" style="padding-top:16px;">
   <div class="tn-wrap">
     {% include "torneos/_marca.html" %}
-    <span class="tn-etiqueta">{{ comp.tipo|tipo_torneo }} · {{ comp.organizador.nombre }}</span>
+    <span class="tn-etiqueta">{{ comp|tipo_torneo }} · {{ comp.organizador.nombre }}</span>
     <h1>{{ comp.nombre }}</h1>
     <p>
       {% if comp.sede %}{{ comp.sede }}{% endif %}{% if comp.localidad %}{% if comp.sede %} · {% endif %}{{ comp.localidad }}{% endif %}
@@ -198,7 +198,7 @@
     {% for c in categorias %}
       <div class="tn-tarjeta">
         <h3>{{ c.cat.nombre }}</h3>
-        <p class="tn-dato">{{ c.inscriptos|length }} pareja{{ "s" if c.inscriptos|length != 1 }}{% if c.libres is not none and abierta %} · {{ c.libres }} lugar{{ "es" if c.libres != 1 }} libre{{ "s" if c.libres != 1 }}{% endif %}</p>
+        <p class="tn-dato">{{ c.inscriptos|length }} {{ quien(c.cat, c.inscriptos|length != 1) }}{% if c.libres is not none and abierta %} · {{ c.libres }} lugar{{ "es" if c.libres != 1 }} libre{{ "s" if c.libres != 1 }}{% endif %}</p>
         {% if c.inscriptos %}
           <ul class="tn-dato" style="padding-left:18px; margin:8px 0 0;">
             {% for i in c.inscriptos %}

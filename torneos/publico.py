@@ -10,6 +10,7 @@ from . import cuadro as cdr
 from . import zonas as zns
 from . import control
 from . import escalera as esc
+from .deporte import es_padel
 from .bp import bp, contexto, WHATSAPP_SOPI
 from .models import (
     Categoria, Competencia, Inscripcion, Jugador, Partido,
@@ -109,7 +110,7 @@ def torneo(slug):
         por_dia[-1][1].append(p)
     proximos = por_dia
     lp = _datos_liga_publica(comp) if comp.tipo == "liga" else None
-    if comp.tipo == "cuadro":
+    if comp.tipo == "cuadro" and es_padel(comp):
         return render_template(
             "torneos/torneo_padel.html",
             **contexto(comp=comp, categorias=categorias, abierta=inscripcion_abierta(comp),

@@ -30,8 +30,7 @@
       </div>
       {% if c.podio %}{% with podio = c.podio %}{% include "torneos/_podio.html" %}{% endwith %}{% endif %}
       <p class="tn-dato">
-        {% if c.cat.modalidad == "dobles" %}{{ c.participantes }} pareja{{ "s" if c.participantes != 1 }} confirmada{{ "s" if c.participantes != 1 }}
-        {% else %}{{ c.participantes }} pareja{{ "s" if c.participantes != 1 }} confirmada{{ "s" if c.participantes != 1 }}{% endif %}
+        {{ c.participantes }} {{ quien(c.cat, c.participantes != 1) }} confirmad{{ "a" if c.cat.modalidad == "dobles" else "o" }}{{ "s" if c.participantes != 1 }}
         {% if c.tamano %} · cuadro de {{ c.tamano }}{% if c.byes %} con {{ c.byes }} pase{{ "s" if c.byes != 1 }} libre{{ "s" if c.byes != 1 }}{% endif %}{% if c.max_cabezas %} · se suelen marcar {{ c.max_cabezas }} cabezas de serie{% endif %}{% endif %}
       </p>
       {% if comp.estado in ("borrador", "inscripcion") %}
@@ -67,7 +66,7 @@
         {% if c.principal %}
           <details class="tn-resortear">
             <summary>¿Querés volver a sortear el cuadro?</summary>
-            <p class="tn-dato">Usalo si cambiaste los cabezas de serie o sumaste parejas. Se arma de nuevo y se borran los horarios cargados. Solo se puede mientras no haya resultados.</p>
+            <p class="tn-dato">Usalo si cambiaste los cabezas de serie o sumaste {{ quien(c.cat, true) }}. Se arma de nuevo y se borran los horarios cargados. Solo se puede mientras no haya resultados.</p>
             <form method="post" action="{{ url_for('torneos.cuadro_armar', comp_id=comp.id, cat_id=c.cat.id) }}"
                   onsubmit="return confirm('¿Volver a sortear el cuadro? Se arma de nuevo con los cabezas de serie actuales y se borran los horarios que ya cargaste.');">
               <button class="tn-boton tn-boton-sec tn-boton-chico">Volver a sortear el cuadro</button>
@@ -102,12 +101,12 @@
           {% with rondas = c.consuelo, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}
         {% elif c.consuelo_listo %}
           <form method="post" action="{{ url_for('torneos.cuadro_consuelo', comp_id=comp.id, cat_id=c.cat.id) }}">
-            <button class="tn-boton tn-boton-chico">Armar consuelo ({{ c.consuelo_entrantes }} parejas)</button>
+            <button class="tn-boton tn-boton-chico">Armar consuelo ({{ c.consuelo_entrantes }} {{ quien(c.cat, true) }})</button>
           </form>
         {% elif c.consuelo_pendientes %}
           <p class="tn-dato">Se arma cuando todos jueguen su primer partido (faltan {{ c.consuelo_pendientes }}).</p>
         {% else %}
-          <p class="tn-dato">No hay suficientes parejas para el consuelo.</p>
+          <p class="tn-dato">No hay suficientes {{ quien(c.cat, true) }} para el consuelo.</p>
         {% endif %}
       {% endif %}
     </div>
@@ -126,7 +125,7 @@
   {% else %}
   <p class="tn-suave">Cada partido tiene dos pasos: <span class="tn-chip tn-chip-horario">1 · Poner horario</span> y después
     <span class="tn-chip tn-chip-resultado">2 · Cargar resultado</span>. El que sigue está marcado en naranja.
-    Te avisamos si una pareja queda con dos partidos pegados o si se superpone una cancha.
+    Te avisamos si {{ 'una pareja' if es_padel(comp) else 'alguien' }} queda con dos partidos pegados o si se superpone una cancha.
     {% if not comp.reglas.get('canchas') %}<br><a href="{{ url_for('torneos.competencia_editar', comp_id=comp.id) }}#canchas">Cargá cuántas canchas tenés</a> para elegirlas de una lista.{% endif %}</p>
   {% endif %}
   {% for f in cuadro.por_jugar %}
@@ -177,7 +176,7 @@
         {% with abierto = es_siguiente %}{% include "torneos/_resolver_partido.html" %}{% endwith %}
       {% elif p.estado == 'agendado' and es_siguiente %}
         <p class="tn-bloqueado">🔒 <strong>2 · Cargar resultado</strong>: se habilita cuando guardes día, hora y cancha.
-          <small>Si una pareja no se presenta o se baja, poné igual el horario previsto y después marcá W.O.</small></p>
+          <small>Si {{ 'una pareja' if es_padel(comp) else 'alguien' }} no se presenta o se baja, poné igual el horario previsto y después marcá W.O.</small></p>
       {% elif p.estado == 'agendado' %}
         <p class="tn-bloqueado tn-bloqueado-chico">🔒 Resultado: se habilita después del horario.</p>
       {% endif %}

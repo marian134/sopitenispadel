@@ -15,22 +15,44 @@
   {% include "torneos/_barra_org.html" %}
   {% with migas = [("Mis torneos", url_for("torneos.panel")), ("Nuevo torneo", none)] if comp.id is none else [("Mis torneos", url_for("torneos.panel")), (comp.nombre, url_for("torneos.competencia_panel", comp_id=comp.id)), ("Editar", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
   <div class="tn-angosto">
-    <h1 class="tn-titulo">{{ "Nuevo torneo de pádel" if nuevo else "Editar " ~ comp.nombre }}</h1>
+    <h1 class="tn-titulo">{{ "Nuevo torneo" if nuevo else "Editar " ~ comp.nombre }}</h1>
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
 
     <form method="post" class="tn-form">
       {% if nuevo %}
-        {# Pádel: arrancamos con el torneo básico (zonas + cuadro). La escalera y la
-           liga siguen en el código y se pueden volver a ofrecer más adelante. #}
+        {% set dep_elegido = form.get('deporte') if form else '' %}
+        {% set tipo_elegido = form.get('tipo') if form else '' %}
         <div class="tn-caja">
-          <h2>Formato del torneo</h2>
-          <label class="tn-check">
-            <input type="radio" name="tipo" value="cuadro" checked>
+          <h2>¿De qué deporte? <span class="tn-req">*</span></h2>
+          <div class="tn-dos">
+            <label class="tn-check"><input type="radio" name="deporte" value="Tenis" required {% if dep_elegido == 'Tenis' %}checked{% endif %}>
+              <span><strong>Tenis</strong><br><small>Categorías de singles o de dobles.</small></span></label>
+            <label class="tn-check"><input type="radio" name="deporte" value="Pádel" {% if dep_elegido == 'Pádel' %}checked{% endif %}>
+              <span><strong>Pádel</strong><br><small>Siempre de parejas.</small></span></label>
+          </div>
+        </div>
+        <div class="tn-caja" id="formatos" {% if not dep_elegido %}hidden{% endif %}>
+          <h2>Formato del torneo <span class="tn-req">*</span></h2>
+          {# Pádel: por ahora solo el torneo básico (zonas + cuadro) #}
+          <label class="tn-check" data-solo-padel {% if dep_elegido != 'Pádel' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="cuadro" {% if dep_elegido != 'Pádel' %}disabled{% else %}checked{% endif %}>
             <span><strong>Torneo de pádel: zonas + cuadro</strong><br><small>Zonas de 3 parejas (todos contra todos) y pasan 1ro y 2do a un cuadro de eliminación hasta la final. Partidos a 2 sets con súper tie-break. Después podés cambiar el tamaño de las zonas, cuántos pasan, o sumar una Copa de Plata para los que no clasifican.</small></span>
+          </label>
+          <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="cuadro" required {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if dep_elegido == 'Tenis' and tipo_elegido == 'cuadro' %}checked{% endif %}>
+            <span><strong>Torneo con cuadro</strong><br><small>Llave de eliminación, de un fin de semana o de varias semanas. En "Opciones del cuadro" podés sumar zonas o cargar el formato Open (grupos + llave) de un clic.</small></span>
+          </label>
+          <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="escalera" {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if tipo_elegido == 'escalera' %}checked{% endif %}>
+            <span><strong>Escalera de desafíos</strong><br><small>Ranking que dura semanas: los jugadores se desafían y suman puntos. Arranca con reglas ya cargadas (puntos, plazos, divisiones) y después las podés cambiar.</small></span>
+          </label>
+          <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="liga" {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if tipo_elegido == 'liga' %}checked{% endif %}>
+            <span><strong>Liga por fechas</strong><br><small>Una fecha por semana y no hace falta jugarlas todas: cada partido suma puntos por games ganados. Vos armás los partidos de cada fecha o pedís una propuesta.</small></span>
           </label>
         </div>
       {% else %}
-        <p class="tn-suave">{{ comp.tipo|tipo_torneo }}</p>
+        <p class="tn-suave">{{ comp|tipo_torneo }}</p>
       {% endif %}
 
       <div class="tn-caja tn-form">
@@ -74,7 +96,7 @@
 
       <div class="tn-caja tn-form">
         <h2>Categorías</h2>
-        <p class="tn-suave" style="margin:0;"><strong>Categoría</strong> = grupo de nivel o de edad (ej. Caballeros B, Damas +35). <strong>Cupo</strong> = cuántos jugadores (o parejas, en dobles) pueden anotarse. No cargues jugadores acá: <strong>se anotan solos desde el link del torneo</strong>{% if not nuevo %}, o los agregás vos desde el panel{% endif %}.</p>
+        <p class="tn-suave" style="margin:0;"><strong>Categoría</strong> = grupo de nivel o de edad (ej. Caballeros B, Damas +35). <strong>Cupo</strong> = cuántos <span data-quien>{{ "parejas" if es_padel(deporte) else "jugadores (o parejas, en dobles)" }}</span> pueden anotarse. No cargues jugadores acá: <strong>se anotan solos desde el link del torneo</strong>{% if not nuevo %}, o los agregás vos desde el panel{% endif %}.</p>
         {% set existentes = comp.categorias|sort(attribute='orden') if not nuevo else [] %}
         {% if form %}
           {% set filas = filas_form %}
@@ -100,7 +122,7 @@
   </div>
 </section>
 <style>
-  .tn-cat-fila { display: grid; grid-template-columns: 2fr 1fr auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line, #1c2b4a); }
+  .tn-cat-fila { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; align-items: start; padding: 12px 0; border-top: 1px solid var(--line, #1c2b4a); }
   @media (max-width: 640px) { .tn-cat-fila { grid-template-columns: 1fr 1fr; } .tn-cat-fila > label:first-of-type { grid-column: 1 / -1; } }
 </style>
 <script>
@@ -108,6 +130,26 @@
     var cont = document.getElementById('categorias');
     var plantilla = document.getElementById('fila-nueva');
     var proximo = cont.querySelectorAll('[data-fila]').length;
+    var SUGERIDAS = {{ sugeridas|tojson }};
+    var deporte = {{ deporte|tojson }};
+    // Tenis o pádel: cambia las categorías sugeridas y si se elige singles/dobles
+    function aplicarDeporte(fila) {
+      var padel = deporte === 'Pádel';
+      var mod = fila.querySelector('[data-modalidad]');
+      fila.querySelector('[data-solo-tenis]').hidden = padel;
+      mod.value = padel ? 'dobles' : (mod.value === 'dobles' && !fila.dataset.tocada ? '' : mod.value);
+      var eleg = fila.querySelector('[data-elegida]');
+      var actual = eleg.value, lista = SUGERIDAS[deporte];
+      if (actual && actual !== 'otra' && lista.indexOf(actual) < 0) actual = '';
+      while (eleg.options.length > 1) eleg.remove(1);
+      lista.concat(['otra']).forEach(function (s) {
+        var o = document.createElement('option');
+        o.value = s; o.textContent = s === 'otra' ? 'Otra (escribila)' : s;
+        eleg.appendChild(o);
+      });
+      eleg.value = actual;
+      eleg.dispatchEvent(new Event('change'));
+    }
     function preparar(fila) {
       var eleg = fila.querySelector('[data-elegida]'), otra = fila.querySelector('[data-otra]');
       var cupo = fila.querySelector('[data-cupo]'), cupoOtro = fila.querySelector('[data-cupo-otro]');
@@ -121,6 +163,7 @@
         if (window.tnPreparar) window.tnPreparar();
       }
       [eleg, cupo, mod].forEach(function (el) { el.addEventListener('change', act); });
+      mod.addEventListener('change', function () { fila.dataset.tocada = '1'; });
       var quitar = fila.querySelector('[data-quitar]');
       if (quitar) quitar.addEventListener('click', function () {
         var vivas = cont.querySelectorAll('[data-fila]:not([hidden])');
@@ -136,6 +179,26 @@
       act();
     }
     cont.querySelectorAll('[data-fila]').forEach(preparar);
+    var formatos = document.getElementById('formatos');
+    document.querySelectorAll('input[name="deporte"]').forEach(function (r) {
+      r.addEventListener('change', function () {
+        if (!r.checked) return;
+        deporte = r.value;
+        var padel = deporte === 'Pádel';
+        formatos.hidden = false;
+        formatos.querySelectorAll('[data-solo-tenis]').forEach(function (el) {
+          el.hidden = padel;
+          var inp = el.querySelector('input'); inp.disabled = padel; if (padel) inp.checked = false;
+        });
+        formatos.querySelectorAll('[data-solo-padel]').forEach(function (el) {
+          el.hidden = !padel;
+          var inp = el.querySelector('input'); inp.disabled = !padel; inp.checked = padel;
+        });
+        var q = document.querySelector('[data-quien]');
+        if (q) q.textContent = padel ? 'parejas' : 'jugadores (o parejas, en dobles)';
+        cont.querySelectorAll('[data-fila]').forEach(aplicarDeporte);
+      });
+    });
     var canchas = document.getElementById('canchas');
     document.querySelectorAll('input[name="tipo"]').forEach(function (r) {
       r.addEventListener('change', function () { if (canchas) canchas.hidden = r.value === 'escalera' && r.checked; });
@@ -147,6 +210,7 @@
       var fila = caja.firstElementChild;
       cont.appendChild(fila);
       preparar(fila);
+      aplicarDeporte(fila);
       fila.querySelector('[data-elegida]').focus();
     });
   })();

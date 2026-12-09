@@ -8,6 +8,7 @@ from flask import abort, redirect, render_template, request, send_from_directory
 from models import db
 from .acceso import con_acceso
 from . import avisos, cobros, control
+from . import deporte as dep
 from . import escalera as esc
 from . import reglas as reglas_mod
 from .bp import bp, contexto
@@ -89,13 +90,15 @@ def _primeros_pasos(org, competencias):
          "link": url_for("torneos.competencia_panel", comp_id=competencias[0].id) if competencias else None,
          "boton": "Ir al torneo"},
         {"titulo": "Compartí el link", "hecho": bool(publicado),
-         "texto": "Mandalo por WhatsApp o Instagram: las parejas se anotan solas.", "link": None},
+         "texto": "Mandalo por WhatsApp o Instagram: se anotan solos.", "link": None},
     ]
 
 
-def leer_filas_categoria(form):
+def leer_filas_categoria(form, deporte=dep.PADEL):
     """Lee las filas de categorías del formulario (desplegables o texto).
+    En pádel todas son de dobles (parejas); en tenis se elige singles o dobles.
     Devuelve (filas, error)."""
+    padel = dep.es_padel(deporte)
     indices = set()
     for clave in form:
         m = re.fullmatch(r"cat_(?:elegida|nombre|id|modalidad|cupo)_(\d+)", clave)
@@ -109,7 +112,7 @@ def leer_filas_categoria(form):
         borrar = form.get(f"cat_borrar_{n}") == "1"
         cat_id = form.get(f"cat_id_{n}") or None
         fila = {"id": cat_id, "nombre": nombre, "borrar": borrar, "orden": n,
-                "modalidad": "dobles", "cupo": None}   # pádel: siempre parejas
+                "modalidad": "dobles" if padel else (form.get(f"cat_modalidad_{n}") or ""), "cupo": None}
         filas.append(fila)
         if borrar or (not nombre and not cat_id and not elegida):
             continue
@@ -117,6 +120,8 @@ def leer_filas_categoria(form):
             return filas, "Escribí el nombre de la categoría."
         if not nombre:
             return filas, "Elegí el nombre de cada categoría."
+        if fila["modalidad"] not in ("singles", "dobles"):
+            return filas, f"Elegí si \"{nombre}\" es de singles o de dobles."
         cupo_txt = (form.get(f"cat_cupo_{n}") or "").strip()
         if cupo_txt == "otro":
             cupo_txt = (form.get(f"cat_cupo_otro_{n}") or "").strip()
@@ -135,7 +140,7 @@ def leer_filas_categoria(form):
 
 def filas_para_form(form, comp):
     """Filas para volver a mostrar el formulario después de un error."""
-    filas, _e = leer_filas_categoria(form)
+    filas, _e = leer_filas_categoria(form, deporte_del_form(form, comp))
     inscriptos = {str(c.id): len(c.inscripciones) for c in comp.categorias} if comp.id else {}
     salida = []
     for f in filas:
@@ -160,6 +165,13 @@ def mezcla_modalidades(comp):
     return None
 
 
+def deporte_del_form(form, comp):
+    """El deporte se elige al crear el torneo; después queda fijo."""
+    if comp.id is not None:
+        return dep.normal(comp.deporte) or dep.PADEL
+    return dep.normal((form or {}).get("deporte")) or dep.PADEL
+
+
 def _guardar_competencia(comp, form):
     """Pasa el formulario a la competencia. Devuelve un error o None."""
     nombre = (form.get("nombre") or "").strip()[:150]
@@ -169,8 +181,13 @@ def _guardar_competencia(comp, form):
         tipo = form.get("tipo")
         if tipo not in (TIPO_CUADRO, TIPO_ESCALERA, TIPO_LIGA):
             return "Elegí si es un torneo con cuadro o una escalera."
+        if "deporte" in form and not dep.normal(form.get("deporte")):
+            return "Elegí si el torneo es de tenis o de pádel."
+        comp.deporte = deporte_del_form(form, comp)
+        if dep.es_padel(comp.deporte) and tipo != TIPO_CUADRO:
+            return "En pádel por ahora el formato es zonas + cuadro."
         comp.tipo = tipo
-        comp.reglas = reglas_mod.por_defecto(tipo)
+        comp.reglas = reglas_mod.por_defecto(tipo, comp.deporte)
     try:
         precio = int((form.get("precio") or "0").replace(".", "").replace("$", "").strip() or 0)
     except ValueError:
@@ -179,14 +196,13 @@ def _guardar_competencia(comp, form):
     if inicio and fin and fin < inicio:
         return "La fecha de fin es anterior a la de inicio."
 
-    filas, error = leer_filas_categoria(form)
+    filas, error = leer_filas_categoria(form, deporte_del_form(form, comp))
     if error:
         return error
     if not any(f["nombre"] and not f["borrar"] for f in filas):
         return "Agregá al menos una categoría."
 
     comp.nombre = nombre
-    comp.deporte = "Pádel"
     comp.sede = (form.get("sede") or "").strip()[:150]
     comp.localidad = (form.get("localidad") or "").strip()[:100]
     comp.descripcion = (form.get("descripcion") or "").strip()[:3000]
@@ -243,7 +259,7 @@ def competencia_nueva():
     form = request.form if request.method == "POST" else None
     return render_template(
         "torneos/competencia_form.html",
-        **contexto(comp=comp, error=error, form=form,
+        **contexto(comp=comp, error=error, form=form, deporte=deporte_del_form(form, comp), sugeridas=dep.SUGERIDAS,
                    filas_form=filas_para_form(form, comp) if form else None),
     )
 
@@ -262,7 +278,7 @@ def competencia_editar(comp_id):
     form = request.form if error else None
     return render_template(
         "torneos/competencia_form.html",
-        **contexto(comp=comp, error=error, form=form,
+        **contexto(comp=comp, error=error, form=form, deporte=deporte_del_form(form, comp), sugeridas=dep.SUGERIDAS,
                    filas_form=filas_para_form(form, comp) if form else None),
     )
 
@@ -437,7 +453,7 @@ def _pasos_torneo(comp, categorias, cuadro=None):
         {"titulo": ultimo[0], "texto": ultimo[1], "hecho": False},
     ]
     if comp.tipo != TIPO_CUADRO:
-        pasos[2]["texto"] = "Opcional: se pueden seguir sumando parejas mientras dura."
+        pasos[2]["texto"] = f"Opcional: se pueden seguir sumando {dep.quien(comp, plural=True)} mientras dura."
     if cuadro and abierto:
         r = cuadro["resumen"]
         sig = f"#partido-{cuadro['siguiente']}" if cuadro.get("siguiente") else "#cuadros"

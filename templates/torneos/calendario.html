@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Torneos de pádel | SOPI Sports{% endblock %}
+{% block title %}Torneos de pádel y tenis | SOPI Sports{% endblock %}
 {% block meta_description %}Torneos de pádel amateur: anotate con tu pareja, seguí las zonas, el cuadro y los horarios desde el celular.{% endblock %}
 {% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
@@ -9,7 +9,7 @@
 <section class="tn-hero">
   <div class="tn-wrap">
     <span class="tn-etiqueta">Torneos</span>
-    <h1>Torneos de pádel</h1>
+    <h1>Torneos de pádel y tenis</h1>
     <p>Inscribite online, seguí el cuadro o el ranking y cargá tus resultados desde el celular.</p>
     {% if organizador %}<a class="tn-boton tn-boton-chico" href="{{ url_for('torneos.panel') }}">Mi panel de organizador</a>{% endif %}
   </div>
@@ -22,7 +22,7 @@
       <div class="tn-grilla">
         {% for c in competencias %}
           <a class="tn-tarjeta" href="{{ url_for('torneos.torneo', slug=c.slug) }}">
-            <span class="tn-tipo">{{ c.tipo|tipo_torneo }}</span>
+            <span class="tn-tipo">{{ c|tipo_torneo }}</span>
             <h3>{{ c.nombre }}</h3>
             <p class="tn-dato">{{ c.organizador.nombre }}{% if c.localidad %} · {{ c.localidad }}{% endif %}</p>
             {% if c.fecha_inicio %}
@@ -38,7 +38,7 @@
   {% else %}
     <div class="tn-caja tn-vacio">
       <h2>Todavía no hay torneos publicados</h2>
-      <p class="tn-suave">Muy pronto vas a poder anotarte acá a torneos de pádel de tu zona.</p>
+      <p class="tn-suave">Muy pronto vas a poder anotarte acá a torneos de pádel y tenis de tu zona.</p>
     </div>
   {% endif %}
 

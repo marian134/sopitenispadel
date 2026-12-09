@@ -76,7 +76,7 @@ def repartir(jugadores, tamano, rng=None):
     rng = rng or random.Random()
     n = len(jugadores)
     if n < 2:
-        raise ValueError("Hacen falta al menos 2 parejas con el pago confirmado para armar las zonas.")
+        raise ValueError("Hacen falta al menos 2 inscriptos con el pago confirmado para armar las zonas.")
     # si no da justo, las que sobran se suman a otras zonas (quedan zonas de tamano + 1):
     # así ninguna queda más chica y todas las parejas juegan al menos tamano - 1 partidos
     cantidad = max(1, n // tamano)

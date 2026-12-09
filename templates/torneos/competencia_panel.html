@@ -11,7 +11,7 @@
   {% include "torneos/_barra_org.html" %}
   {% with migas = [("Mis torneos", url_for("torneos.panel")), (comp.nombre, none)] %}{% include "torneos/_migas.html" %}{% endwith %}
 
-  <span class="tn-tipo">{{ comp.tipo|tipo_torneo }}</span>
+  <span class="tn-tipo">{{ comp|tipo_torneo }}</span>
   <h1 class="tn-titulo">{{ comp.nombre }}</h1>
   <p class="tn-suave">{{ nombres_estado.get(comp.estado, comp.estado) }}{% if comp.precio %} · Inscripción {{ pesos(comp.precio) }}{% endif %}</p>
   {% if aviso_mezcla %}<p class="tn-error" style="background:rgba(234,227,57,.10); border-color:var(--amarillo); color:inherit;">⚠ {{ aviso_mezcla }} <a href="{{ url_for('torneos.competencia_editar', comp_id=comp.id) }}">Revisar categorías</a></p>{% endif %}
@@ -92,7 +92,7 @@
           <div class="tn-acciones" style="margin-top:6px;">
             {% for i in a_revisar %}<a class="tn-boton tn-boton-sec tn-boton-chico" href="#insc-{{ i.id }}">{{ i.jugador1.nombre_completo }}</a>{% endfor %}
           </div>
-        {% else %}<strong>{{ deben|length }} pareja{{ "s" if deben|length != 1 }} todavía no pag{{ "aron" if deben|length != 1 else "ó" }}</strong>{% endif %}
+        {% else %}<strong>{{ deben|length }} {{ quien(comp, deben|length != 1) }} todavía no pag{{ "aron" if deben|length != 1 else "ó" }}</strong>{% endif %}
       </div>
       {% if deben %}
         <form method="post" action="{{ url_for('torneos.recordar_pagos', comp_id=comp.id) }}"
@@ -179,7 +179,7 @@
         <div class="tn-scroll">
           <table class="tn-tabla tn-tabla-tarjetas">
             <thead><tr>
-              <th>Pareja</th><th>Celular</th><th>Estado</th>
+              <th>{{ quien(c.cat, mayuscula=true) }}</th><th>Celular</th><th>Estado</th>
               {% if comp.tipo == "escalera" %}<th>Nivel inicial</th><th>División</th>{% endif %}
               {% if comp.tipo == "cuadro" %}<th>Cabeza de serie</th>{% endif %}
               <th>Acciones</th>
@@ -265,7 +265,7 @@
       {% if comp.estado not in ("finalizada", "cancelada") %}
         {% set abierto = agregar_abierto == c.cat.id|string %}
         <details style="margin-top:12px;" {% if abierto %}open{% endif %} id="agregar-{{ c.cat.id }}">
-          <summary class="tn-boton tn-boton-sec tn-boton-chico" style="list-style:none; display:inline-flex;">+ Agregar pareja</summary>
+          <summary class="tn-boton tn-boton-sec tn-boton-chico" style="list-style:none; display:inline-flex;">+ Agregar {{ quien(c.cat) }}</summary>
           <form method="post" action="{{ url_for('torneos.inscripcion_agregar', comp_id=comp.id, cat_id=c.cat.id) }}" class="tn-form" style="margin-top:12px;">
             <p class="tn-suave" style="margin:0;">Para anotar vos a alguien (por ejemplo, si te pagó en mano).</p>
             {% if abierto and agregar_error %}<p class="tn-error" style="margin:0;">{{ agregar_error }}</p>{% endif %}
@@ -306,7 +306,7 @@
               <a href="{{ url_for('torneos.planilla_modelo', dobles='1' if c.cat.modalidad == 'dobles' else none) }}">Bajar la planilla modelo</a>.</p>
             <label>Planilla <small>(.xlsx o .csv)</small> <input type="file" name="planilla" accept=".xlsx,.csv" required></label>
             {% if comp.precio %}<label class="tn-check"><input type="checkbox" name="pagado" value="1"> <span>Marcar a todos como pagados</span></label>{% endif %}
-            <div><button class="tn-boton tn-boton-chico">Cargar parejas</button></div>
+            <div><button class="tn-boton tn-boton-chico">Cargar {{ quien(c.cat, true) }}</button></div>
           </form>
         </details>
       {% endif %}

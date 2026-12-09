@@ -42,11 +42,11 @@
       <h1 class="tn-titulo" style="margin-bottom:6px;">Horarios por cancha</h1>
       <p class="tn-suave" style="margin:0; max-width:62ch;">
         {{ g.canchas|length }} cancha{{ "s" if g.canchas|length != 1 }}, turnos de {{ cfg.turno }} minutos de {{ cfg.desde }} a {{ cfg.hasta }}.
-        Elegí un partido y tocá un turno libre, o dejá que Sopi los ordene sin superponer parejas.
+        Elegí un partido y tocá un turno libre, o dejá que Sopi los ordene sin superponer {{ quien(comp, true) }}.
       </p>
     </div>
     <div class="tn-acciones" style="display:flex; flex-wrap:wrap; gap:10px;">
-      <a class="tn-boton tn-boton-sec" href="{{ url_for('torneos.grilla_publica', slug=comp.slug, dia=dia.isoformat()) }}" target="_blank" rel="noopener">Ver como pareja</a>
+      <a class="tn-boton tn-boton-sec" href="{{ url_for('torneos.grilla_publica', slug=comp.slug, dia=dia.isoformat()) }}" target="_blank" rel="noopener">Ver como {{ quien(comp) }}</a>
       <a class="tn-boton tn-wa" href="{{ wa }}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
       <form method="post" action="{{ url_for('torneos.grilla_ordenar', comp_id=comp.id) }}" style="margin:0;">
         <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
@@ -156,9 +156,9 @@
 
   <div class="tn-caja" style="margin-top:20px; display:flex; flex-direction:column; gap:12px;">
     <div style="display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; align-items:center;">
-      <span class="tn-suave">Descanso mínimo entre partidos de la misma pareja: {{ cfg.descanso }} minutos.</span>
+      <span class="tn-suave">Descanso mínimo entre partidos {{ 'de la misma pareja' if es_padel(comp) else 'del mismo jugador' }}: {{ cfg.descanso }} minutos.</span>
       <form method="post" action="{{ url_for('torneos.grilla_avisar', comp_id=comp.id) }}" style="margin:0;"
-            onsubmit="return confirm('¿Mandar un mail a cada pareja con su horario de este día?');">
+            onsubmit="return confirm('¿Mandar un mail a cada {{ quien(comp) }} con su horario de este día?');">
         <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
         <button class="tn-boton tn-boton-sec tn-boton-chico">Avisar por mail los horarios de este día</button>
       </form>
@@ -179,7 +179,7 @@
             </select></label>
           <label>Primer turno <input type="time" name="desde" value="{{ cfg.desde }}" required step="900"></label>
           <label>Cierran las canchas <small>(00:00 es medianoche)</small><input type="time" name="hasta" value="{{ cfg.hasta }}" required step="900"></label>
-          <label>Descanso mínimo de una pareja entre partidos
+          <label>Descanso mínimo de {{ 'una pareja' if es_padel(comp) else 'un jugador' }} entre partidos
             <select name="descanso">
               {% for m in (0, 15, 30, 45, 60, 90) %}<option value="{{ m }}" {% if m == cfg.descanso %}selected{% endif %}>{{ m }} minutos</option>{% endfor %}
               {% if cfg.descanso not in (0, 15, 30, 45, 60, 90) %}<option value="{{ cfg.descanso }}" selected>{{ cfg.descanso }} minutos</option>{% endif %}
