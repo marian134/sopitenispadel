@@ -11,11 +11,17 @@
 - Al terminar, los clasificados pasan al cuadro: los 1ros como cabezas de
   serie, y el resto ubicado para no cruzarse en primera ronda con alguien de
   su misma zona. Donde faltan jugadores van pases libres.
+- Opcional: además pasan "los mejores 2dos" (o 3ros...) de todas las zonas,
+  comparados por promedio por partido jugado (puntos, sets y games).
+- La llave queda decidida desde que se arman las zonas ("1.º Zona 1 vs
+  Mejor 2.º") y se muestra antes de que terminen; al pasar al cuadro cada
+  lugar se completa con quien quedó en ese puesto.
 
 Partidos de zona: cuadro="zona", posicion = número de zona, semana = fecha.
 """
 import math
 import random
+from types import SimpleNamespace
 
 from models import db
 from . import cuadro as cdr
@@ -37,6 +43,7 @@ POR_DEFECTO = {
     "stb_games": 1,                 # games que vale el súper tie-break (tercer set a 10) en la tabla
     "bombos": False,                # los 1ros también se sortean (sin orden por campaña)
     "cierres": {},                  # {"1": "2026-12-20", ...}: hasta cuándo se juega cada fecha
+    "mejores": 0,                   # además pasan los N mejores del puesto siguiente (ej. mejores 2dos)
 }
 
 # Reglas de un torneo "Open" de club: grupos todos contra todos, pasan 1ro y 2do,
@@ -140,6 +147,12 @@ def armar(cat, rng=None):
     for insc in cat.inscripciones:
         if insc not in jugadores:
             insc.zona = None
+    # la llave queda sorteada desde ahora (se ve antes de que terminen las zonas)
+    reglas_comp = dict(comp.reglas)
+    semillas = dict(reglas_comp.get("semillas_llave") or {})
+    semillas[str(cat.id)] = (rng or random.Random()).randrange(1, 10 ** 9)
+    reglas_comp["semillas_llave"] = semillas
+    comp.reglas = reglas_comp
     db.session.flush()
     return zonas
 
@@ -329,11 +342,125 @@ def clasificados(cat, no_clasificados=False):
     zonas = estructura(cat)
     grupos = []
     puestos = range(cuantos, max((len(z["tabla"]) for z in zonas), default=0)) if no_clasificados else range(cuantos)
+    m = mejores(cat, zonas)
+    entran = {f["insc"].id for f in m["filas"] if f["entra"]} if m else set()
     for puesto in puestos:
         filas = [(z["numero"], z["tabla"][puesto]) for z in zonas if len(z["tabla"]) > puesto]
+        filas = [(n, f) for n, f in filas if f["insc"].id not in entran]   # los mejores ya pasaron
         filas.sort(key=lambda zf: (-zf[1]["total"], -zf[1]["pg"], -zf[1]["dif_sets"], -zf[1]["dif_games"]))
-        grupos.append([(numero, f["insc"]) for numero, f in filas])
+        if filas:
+            grupos.append([(numero, f["insc"]) for numero, f in filas])
+    if m and not no_clasificados:
+        grupos.append([(f["zona"], f["insc"]) for f in m["filas"] if f["entra"]])
     return grupos
+
+
+def ordinal(n):
+    return f"{n}.º"
+
+
+def mejores(cat, zonas=None):
+    """Los mejores del puesto que sigue a los que pasan directo (ej. los mejores
+    2dos). Como no todas las zonas juegan la misma cantidad de partidos, se
+    comparan por promedio por partido jugado: puntos, después sets y games.
+    Devuelve {puesto, cuantos, filas, provisorio} o None si no se usa."""
+    r = reglas(cat.competencia)
+    cuantos = int(r.get("mejores") or 0)
+    if not cuantos:
+        return None
+    indice = int(r["clasifican"])          # 0 = 1ros; con 1 clasificado, el índice 1 son los 2dos
+    zonas = zonas if zonas is not None else estructura(cat)
+    filas = []
+    for z in zonas:
+        if len(z["tabla"]) <= indice:
+            continue
+        f = z["tabla"][indice]
+        pj = f["pj"] or 0
+
+        def prom(x, pj=pj):
+            return round(x / pj, 2) if pj else 0.0
+        filas.append({"zona": z["numero"], "insc": f["insc"], "pj": pj, "pts": prom(f["total"]),
+                      "dif_sets": prom(f["dif_sets"]), "dif_games": prom(f["dif_games"])})
+    filas.sort(key=lambda x: (-x["pts"], -x["dif_sets"], -x["dif_games"]))
+    for k, f in enumerate(filas):
+        f["entra"] = k < cuantos
+    return {"puesto": indice + 1, "cuantos": min(cuantos, len(filas)), "filas": filas,
+            "provisorio": not all(z["completa"] for z in zonas)}
+
+
+def _plan(cat, zonas):
+    """Lugares del cuadro decididos desde que se arman las zonas:
+    {lugar: (zona, índice de puesto)} o {lugar: ("mejor", k)}."""
+    comp = cat.competencia
+    r = reglas(comp)
+    clas = int(r["clasifican"])
+    grupos = []
+    for indice in range(clas):
+        g = [(z["numero"], (z["numero"], indice)) for z in zonas if len(z["tabla"]) > indice]
+        if g:
+            grupos.append(g)
+    n_mej = min(int(r.get("mejores") or 0), sum(1 for z in zonas if len(z["tabla"]) > clas))
+    if n_mej:
+        grupos.append([(None, ("mejor", k)) for k in range(1, n_mej + 1)])
+    semilla = (comp.reglas.get("semillas_llave") or {}).get(str(cat.id)) or cat.id
+    rng = random.Random(semilla)
+    if r.get("bombos") and grupos:
+        grupos[0] = list(grupos[0])
+        rng.shuffle(grupos[0])
+    return lugares_cuadro(grupos, rng) if sum(len(g) for g in grupos) >= 2 else {}
+
+
+def nombre_lugar(token, cuantos_mejores=1, puesto_mejores=2):
+    if token[0] == "mejor":
+        base = f"Mejor {ordinal(puesto_mejores)}"
+        return base if cuantos_mejores == 1 else f"{base} ({token[1]})"
+    return f"{ordinal(token[1] + 1)} Zona {token[0]}"
+
+
+def llave_previa(cat, zonas=None):
+    """La llave con los lugares a definir ("1.º Zona 1", "Mejor 2.º"), para
+    mostrarla mientras se juegan las zonas. Devuelve rondas como cuadro.estructura."""
+    zonas = zonas if zonas is not None else estructura(cat)
+    if not zonas:
+        return []
+    plan = _plan(cat, zonas)
+    if len(plan) < 2:
+        return []
+    r = reglas(cat.competencia)
+    n_mej = sum(1 for t in plan.values() if t[0] == "mejor")
+    puesto_mej = int(r["clasifican"]) + 1
+    t = cdr.tamano(len(plan))
+    lineas = [plan.get(numero) for numero in cdr.orden_lineas(t)]
+
+    def lado(token):
+        if not token:
+            return None
+        nombre = nombre_lugar(token, n_mej, puesto_mej)
+        return SimpleNamespace(id=None, siembra=None, jugador2=None,
+                               jugador1=SimpleNamespace(nombre_completo=nombre, apellido=nombre))
+
+    def partido(clave, a=None, b=None, bye=False):
+        return SimpleNamespace(id=f"previa-{clave}", lado_a=a, lado_b=b, lado_a_id=None, lado_b_id=None,
+                               ganador_id=None, resultados=[], fecha_hora=None, estado="bye" if bye else "pendiente")
+
+    rondas, total = [], int(math.log2(t))
+    primera = []
+    for k in range(t // 2):
+        a, b = lado(lineas[2 * k]), lado(lineas[2 * k + 1])
+        primera.append(partido(f"1-{k}", a, b, bye=not (a and b)))
+    rondas.append({"numero": 1, "nombre": cdr.NOMBRES_RONDA.get(t, "Ronda 1"), "partidos": primera})
+    anteriores = primera
+    for numero in range(2, total + 1):
+        lista = []
+        for k in range(len(anteriores) // 2):
+            # si en la ronda anterior hubo pase libre, el que pasa ya se sabe
+            previos = anteriores[2 * k: 2 * k + 2]
+            lados = [(q.lado_a or q.lado_b) if q.estado == "bye" else None for q in previos]
+            lista.append(partido(f"{numero}-{k}", lados[0], lados[1]))
+        rondas.append({"numero": numero, "nombre": cdr.NOMBRES_RONDA.get(t // 2 ** (numero - 1), f"Ronda {numero}"),
+                       "partidos": lista})
+        anteriores = lista
+    return rondas
 
 
 def lugares_cuadro(grupos, rng=None):
@@ -370,16 +497,31 @@ def lugares_cuadro(grupos, rng=None):
 def pasar_al_cuadro(cat, rng=None):
     """Arma el cuadro principal con los clasificados de las zonas."""
     rng = rng or random.Random()
+    zonas = estructura(cat)
     grupos = clasificados(cat)
     jugadores = [insc for g in grupos for _n, insc in g]
     if len(jugadores) < 2:
         raise ValueError("Hacen falta al menos 2 clasificados para armar el cuadro.")
-    if reglas(cat.competencia).get("bombos") and grupos:
-        # sorteo por bombos: los 1ros se sortean entre ellos (no van ordenados por campaña)
-        # y los 2dos se ubican contra ellos, evitando cruzar con alguien de su zona
-        grupos = [list(g) for g in grupos]
-        rng.shuffle(grupos[0])
-    lugares = lugares_cuadro(grupos, rng)
+    # la llave que se mostraba desde el principio: cada lugar con quien quedó en ese puesto
+    plan = _plan(cat, zonas)
+    m = mejores(cat, zonas)
+    entran = [f["insc"] for f in m["filas"] if f["entra"]] if m else []
+    por_zona = {z["numero"]: z["tabla"] for z in zonas}
+
+    def quien_es(token):
+        if token[0] == "mejor":
+            return entran[token[1] - 1] if len(entran) >= token[1] else None
+        tabla = por_zona.get(token[0]) or []
+        return tabla[token[1]]["insc"] if len(tabla) > token[1] else None
+    lugares = {numero: quien_es(token) for numero, token in plan.items()}
+    if not (lugares and all(lugares.values()) and {i.id for i in lugares.values()} == {i.id for i in jugadores}):
+        # por las dudas (zonas cambiadas a mano): como antes
+        if reglas(cat.competencia).get("bombos") and grupos:
+            # sorteo por bombos: los 1ros se sortean entre ellos (no van ordenados por campaña)
+            # y los 2dos se ubican contra ellos, evitando cruzar con alguien de su zona
+            grupos = [list(g) for g in grupos]
+            rng.shuffle(grupos[0])
+        lugares = lugares_cuadro(grupos, rng)
     cdr._borrar(cat, cdr.CONSUELO)
     cdr._borrar(cat, cdr.TERCER)
     cdr._borrar(cat, cdr.PLATA)

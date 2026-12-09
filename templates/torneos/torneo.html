@@ -153,7 +153,7 @@
             {% if desempates %}Si empatan en puntos: {{ desempates|join(", ") }}.{% endif %}
             {% if reglas_zonas.wo_resultado %}Un W.O. cuenta como {{ reglas_zonas.wo_resultado }}.{% endif %}
             {% if (reglas_zonas.stb_games or 1)|int == 2 %}El súper tie-break vale 2 games.{% endif %}</p>
-          {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int %}{% include "torneos/_zonas.html" %}{% endwith %}
+          {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int, mejores = c.mejores %}{% include "torneos/_zonas.html" %}{% endwith %}
         </div>
       {% endif %}
     {% endfor %}
@@ -161,7 +161,7 @@
   {% endset %}
 
   {% set bloque_cuadros %}
-  {% if comp.tipo == "cuadro" and categorias|selectattr("principal")|list %}
+  {% if comp.tipo == "cuadro" and (categorias|selectattr("principal")|list or categorias|selectattr("previa")|list) %}
     <div id="cuadros">
       {% for c in categorias %}
         {% if c.principal %}
@@ -182,6 +182,12 @@
               <p style="margin:16px 0 6px; font-weight:700;">Consuelo</p>
               {% with rondas = c.consuelo %}{% include "torneos/_llave.html" %}{% endwith %}
             {% endif %}
+          </div>
+        {% elif c.previa %}
+          <div class="tn-caja">
+            <h2 style="margin:0;">Cuadro · {{ c.cat.nombre }}</h2>
+            <p class="tn-suave" style="margin:6px 0 0; font-size:13px;">Así queda la llave: cada lugar se completa con quien termine en ese puesto de su zona.</p>
+            <div style="margin-top:12px;">{% with rondas = c.previa, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}</div>
           </div>
         {% endif %}
       {% endfor %}

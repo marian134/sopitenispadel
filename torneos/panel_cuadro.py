@@ -177,6 +177,7 @@ def opciones_cuadro(comp_id):
                 "stb_games": 2 if f.get("stb_games") == "2" else 1,
                 "bombos": bool(f.get("zonas_bombos")),
                 "cierres": cierres,
+                "mejores": min(4, max(0, int(f.get("zonas_mejores") or 0))),
             }
             plazos = {}
             for clave, _nombre in cdr.ETAPAS:
@@ -328,6 +329,8 @@ def datos_cuadro(comp):
             "participantes": len(participantes),
             "tamano": t, "byes": t - len(participantes) if t else 0, "max_cabezas": cdr.max_cabezas(t),
             "principal": cdr.estructura(cat),
+            "mejores": zns.mejores(cat, zonas) if zonas else None,
+            "previa": zns.llave_previa(cat, zonas) if zonas and not cdr.partidos(cat) else [],
             "consuelo": cdr.estructura(cat, cdr.CONSUELO),
             "tercer": cdr.partidos(cat, cdr.TERCER),
             "campeon": cdr.campeon(cat), "podio": cdr.podio(cat),

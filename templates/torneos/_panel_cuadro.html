@@ -53,7 +53,7 @@
           {% endif %}
         {% endif %}
         {% if c.zonas %}
-          <div style="margin-top:12px;">{% with zonas = c.zonas, admin = true, clasifican = cuadro.reglas_zonas.clasifican %}{% include "torneos/_zonas.html" %}{% endwith %}</div>
+          <div style="margin-top:12px;">{% with zonas = c.zonas, admin = true, clasifican = cuadro.reglas_zonas.clasifican, mejores = c.mejores %}{% include "torneos/_zonas.html" %}{% endwith %}</div>
           {% if not c.con_resultados %}
             <form method="post" action="{{ url_for('torneos.zonas_pasar', comp_id=comp.id, cat_id=c.cat.id) }}" style="margin-top:12px;"
                   onsubmit="return confirm('{{ 'Quedan ' ~ c.zonas_pendientes ~ ' partidos de zona sin jugar. ' if c.zonas_pendientes }}¿Armar el cuadro con los clasificados?');">
@@ -87,6 +87,10 @@
         {% set nombres = cdr_nombres(comp) %}
         {% if c.plata %}<p style="margin:14px 0 0; font-weight:700;">{{ nombres.principal }}</p>{% endif %}
         <div style="margin-top:12px;">{% with rondas = c.principal, tercer = c.tercer %}{% include "torneos/_llave.html" %}{% endwith %}</div>
+      {% elif c.previa %}
+        <p style="margin:14px 0 0; font-weight:700;">Llave</p>
+        <p class="tn-suave" style="margin:6px 0 0; font-size:13px;">Así queda la llave: cada lugar se completa con quien termine en ese puesto de su zona.</p>
+        <div style="margin-top:8px;">{% with rondas = c.previa, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}</div>
       {% endif %}
       {% if c.plata %}
         <p style="margin:16px 0 6px; font-weight:700;">{{ nombres.plata }}

@@ -49,6 +49,11 @@
             </select>
           </label>
         </div>
+        <label>Además pasan los mejores que quedaron afuera <small>(los que terminaron justo abajo de los que pasan: si pasa el 1ro, los mejores 2dos; si pasan 1ro y 2do, los mejores 3ros. Ej. con 3 zonas y pasa el 1ro, el mejor 2do completa una llave de 4)</small>
+          <select name="zonas_mejores" id="zonas_mejores">
+            {% for n in [0, 1, 2, 3, 4] %}<option value="{{ n }}" {% if (zonas.mejores or 0)|int == n %}selected{% endif %}>{{ "No" if n == 0 else ("El mejor" if n == 1 else "Los " ~ n ~ " mejores") }}</option>{% endfor %}
+          </select>
+        </label>
         <label class="tn-check"><input type="checkbox" name="zonas_plata" value="1" {% if zonas.plata %}checked{% endif %}>
           <span><strong>Los que no clasifican juegan un segundo cuadro</strong><br><small>Ej. Copa de Oro para los que pasan y Copa de Plata para el resto (3ros y 4tos de cada zona).</small></span></label>
         <div class="tn-dos">
@@ -144,6 +149,7 @@
     poner("zonas_activo", preset.activo);
     poner("zonas_tamano", String(preset.tamano));
     poner("zonas_clasifican", String(preset.clasifican));
+    poner("zonas_mejores", String(preset.mejores || 0));
     ["gana", "pierde", "bonus_set", "gana_wo", "pierde_wo"].forEach(function (k) { poner("zp_" + k, String(preset.puntos[k])); });
     for (var n = 1; n <= 5; n++) poner("desempate_" + n, preset.desempate[n - 1] || "");
     poner("wo_resultado", preset.wo_resultado);

@@ -96,6 +96,9 @@ def torneo(slug):
          "zonas": zns.estructura(c) if zns.activas(comp) else []}
         for c in sorted(comp.categorias, key=lambda c: c.orden)
     ]
+    for c in categorias:   # mejores 2dos y la llave con los lugares a definir mientras se juegan las zonas
+        c["mejores"] = zns.mejores(c["cat"], c["zonas"]) if c["zonas"] else None
+        c["previa"] = zns.llave_previa(c["cat"], c["zonas"]) if c["zonas"] and not c["principal"] else []
     proximos = []
     if comp.tipo == "cuadro":
         proximos = (

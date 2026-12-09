@@ -1,8 +1,19 @@
 {# Zonas de una categoría: tabla y partidos por fecha.
-   Recibe: zonas (zonas.estructura), comp; admin=true muestra "Definir este partido". #}
+   Recibe: zonas (zonas.estructura), comp, clasifican; opcional mejores (zonas.mejores);
+   admin=true muestra "Definir este partido". #}
+{% macro dif(x) %}{% if x > 0 %}+{% endif %}{{ x|int if x == x|int else x|pts }}{% endmacro %}
 {% macro num(x) %}{{ x|int if x == x|int else x }}{% endmacro %}
 {% macro pareja(i) %}{% if i %}{{ i.jugador1.apellido }}{% if i.jugador2 %} / {{ i.jugador2.apellido }}{% endif %}{% endif %}{% endmacro %}
 {% macro completos(i) %}{% if i %}{{ i.jugador1.nombre_completo }}{% if i.jugador2 %} y {{ i.jugador2.nombre_completo }}{% endif %}{% endif %}{% endmacro %}
+{% set con_bonus = (((comp.reglas.get('zonas') or {}).get('puntos') or {}).get('bonus_set', 1) or 0)|float > 0 %}
+<style>
+  /* tabla de zona: que entre en el celular sin esconder los puntos */
+  @media (max-width: 480px) {
+    .tn-tabla-zona th, .tn-tabla-zona td { padding: 8px 3px; font-size: 13px; }
+    .tn-tabla-zona th { font-size: 11px; letter-spacing: 0; }
+    .tn-tabla-zona td:nth-child(2) { word-break: break-word; }
+  }
+</style>
 <div class="tn-grilla" style="grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));">
   {% for z in zonas %}
     <div class="tn-caja" style="margin:0; background:var(--bg);" id="zona-{{ z.numero }}">
@@ -12,15 +23,16 @@
         {% else %}<span class="tn-estado tn-est-pendiente">{{ z.pendientes }} por jugar</span>{% endif %}
       </div>
       <div class="tn-scroll">
-        <table class="tn-tabla" style="margin-top:8px;">
-          <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>PJ</th><th>PG</th><th>PP</th><th title="Bonus por set ganado">B</th><th>Pts</th></tr></thead>
+        <table class="tn-tabla tn-tabla-zona" style="margin-top:8px;">
+          <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>PJ</th><th>PG</th><th>PP</th><th title="Diferencia de sets">±S</th><th title="Diferencia de games">±G</th>{% if con_bonus %}<th title="Bonus por set ganado">B</th>{% endif %}<th>Pts</th></tr></thead>
           <tbody>
             {% for f in z.tabla %}
-              {% set clasifica = f.posicion <= clasifican and f.pj > 0 %}
+              {% set es_mejor = mejores and f.insc.id in (mejores.filas|selectattr("entra")|map(attribute="insc")|map(attribute="id")|list) %}
+              {% set clasifica = (f.posicion <= clasifican or es_mejor) and f.pj > 0 %}
               <tr{% if clasifica %} style="font-weight:700;"{% endif %}>
                 <td>{{ f.posicion }}{% if clasifica %} <span style="color:var(--verde);" title="{{ 'Clasifica' if z.completa else 'Por ahora clasifica' }}">{{ "●" if z.completa else "○" }}</span>{% endif %}</td>
                 <td title="{{ completos(f.insc) }}">{{ pareja(f.insc) }}</td>
-                <td>{{ f.pj }}</td><td>{{ f.pg }}</td><td>{{ f.pp }}</td><td>{{ num(f.bonus) }}</td>
+                <td>{{ f.pj }}</td><td>{{ f.pg }}</td><td>{{ f.pp }}</td><td>{{ dif(f.dif_sets) }}</td><td>{{ dif(f.dif_games) }}</td>{% if con_bonus %}<td>{{ num(f.bonus) }}</td>{% endif %}
                 <td><strong>{{ num(f.total) }}</strong></td>
               </tr>
             {% endfor %}
@@ -46,3 +58,27 @@
     </div>
   {% endfor %}
 </div>
+{% if mejores and mejores.filas %}
+  <div class="tn-caja" style="margin:12px 0 0; background:var(--bg);" id="mejores">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+      <h3 style="margin:0;">Mejores {{ mejores.puesto }}.º</h3>
+      {% if mejores.provisorio %}<span class="tn-estado tn-est-pendiente">Provisorio</span>{% else %}<span class="tn-estado tn-est-confirmado">Definido</span>{% endif %}
+    </div>
+    <p class="tn-suave" style="margin:6px 0 0; font-size:13px;">{{ "Entra el mejor" if mejores.cuantos == 1 else "Entran los " ~ mejores.cuantos ~ " mejores" }} al cuadro. Como no todas las zonas juegan la misma cantidad de partidos, se compara el promedio por partido jugado.</p>
+    <div class="tn-scroll">
+      <table class="tn-tabla" style="margin-top:8px;">
+        <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>Pts</th><th>±S</th><th>±G</th></tr></thead>
+        <tbody>
+          {% for f in mejores.filas %}
+            <tr{% if f.entra %} style="font-weight:700;"{% endif %}>
+              <td>{{ loop.index }}{% if f.entra %} <span style="color:var(--verde);" title="{{ 'Clasifica' if not mejores.provisorio else 'Por ahora clasifica' }}">{{ "○" if mejores.provisorio else "●" }}</span>{% endif %}</td>
+              <td title="{{ completos(f.insc) }}">{{ pareja(f.insc) }} <small class="tn-suave">· Zona {{ f.zona }} · {{ f.pj }} PJ</small></td>
+              <td>{{ f.pts|pts }}</td><td>{{ dif(f.dif_sets) }}</td><td>{{ dif(f.dif_games) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="tn-suave" style="margin:6px 0 0; font-size:12px;">Pts, ±S y ±G: promedio por partido jugado.</p>
+  </div>
+{% endif %}

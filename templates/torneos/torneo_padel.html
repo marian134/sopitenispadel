@@ -211,6 +211,15 @@
             {% with rondas = c.consuelo, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}
           {% endif %}
         </section>
+      {% elif c.previa %}
+        <section class="tp-sec" id="cuadro-{{ c.cat.id }}" style="margin-bottom:40px;">
+          <div class="tp-sec-cab">
+            <h2>Cuadro{% if categorias|length > 1 %} <span class="tp-cat-nombre">· {{ c.cat.nombre }}</span>{% endif %}</h2>
+            <span>Se completa cuando terminan las zonas</span>
+          </div>
+          <p class="tn-suave" style="margin:6px 0 0; font-size:13px;">Así queda la llave: cada lugar se completa con quien termine en ese puesto de su zona.</p>
+          {% with rondas = c.previa, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}
+        </section>
       {% endif %}
 
       {% if c.zonas %}
@@ -219,7 +228,7 @@
             <h2 id="h-zonas-{{ c.cat.id }}">Zonas{% if categorias|length > 1 %} <span class="tp-cat-nombre">· {{ c.cat.nombre }}</span>{% endif %}</h2>
             <span>Todos contra todos. Ganar suma {{ reglas_zonas.puntos.gana|int }}{% if reglas_zonas.puntos.bonus_set %}; el que pierde suma {{ reglas_zonas.puntos.bonus_set|int }} por set ganado{% endif %}. ● clasifica</span>
           </div>
-          {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int %}{% include "torneos/_zonas.html" %}{% endwith %}
+          {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int, mejores = c.mejores %}{% include "torneos/_zonas.html" %}{% endwith %}
         </section>
       {% endif %}
 
