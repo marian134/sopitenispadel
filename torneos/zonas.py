@@ -33,6 +33,19 @@ POR_DEFECTO = {
     "plata": False,                 # los que no clasifican juegan un segundo cuadro
     "nombre_oro": "Copa de Oro",
     "nombre_plata": "Copa de Plata",
+    "wo_resultado": "",             # ej. "6-2 6-2": sets y games que se anotan al ganador de un W.O.
+    "stb_games": 1,                 # games que vale el súper tie-break (tercer set a 10) en la tabla
+    "bombos": False,                # los 1ros también se sortean (sin orden por campaña)
+    "cierres": {},                  # {"1": "2026-12-20", ...}: hasta cuándo se juega cada fecha
+}
+
+# Reglas de un torneo "Open" de club: grupos todos contra todos, pasan 1ro y 2do,
+# cruces por bombos (1ros contra 2dos) y los jugadores coordinan sus partidos.
+PRESET_OPEN = {
+    "activo": True, "tamano": 4, "clasifican": 2,
+    "puntos": {"gana": 3, "pierde": 0, "bonus_set": 1, "gana_wo": 3, "pierde_wo": 0},
+    "desempate": ["puntos", "directo", "dif_games"],
+    "wo_resultado": "6-2 6-2", "stb_games": 2, "bombos": True,
 }
 CRITERIOS = {
     "puntos": "Puntos",
@@ -147,10 +160,46 @@ def _sets_de(p):
     return sets
 
 
-def tabla_zona(comp, lista_partidos, miembros):
-    """Filas ordenadas de una zona."""
+def es_super_tiebreak(indice, ga, gb):
+    """El tercer set jugado como súper tie-break (a 10 puntos)."""
+    return indice == 2 and max(ga, gb) >= 10
+
+
+def games_tabla(sets, stb_games):
+    """Games que cuentan para la tabla: el súper tie-break vale stb_games al que lo gana."""
+    salida = []
+    for k, (ga, gb) in enumerate(sets):
+        if es_super_tiebreak(k, ga, gb):
+            ga, gb = (stb_games, 0) if ga > gb else (0, stb_games)
+        salida.append((ga, gb))
+    return salida
+
+
+def resultado_wo(comp):
+    """[(games ganador, games perdedor)] que se anotan en un W.O., o []."""
+    texto = (reglas(comp).get("wo_resultado") or "").strip()
+    if not texto:
+        return []
+    from .escalera import leer_sets
+    try:
+        return leer_sets(texto)
+    except ValueError:
+        return []
+
+
+def _sumar(fila, games_g, games_p, sets_g, sets_p):
+    fila["games_g"] += games_g
+    fila["games_p"] += games_p
+    fila["sets_g"] += sets_g
+    fila["sets_p"] += sets_p
+
+
+def _filas(comp, lista_partidos, miembros):
+    """Fila de cada jugador con PJ, PG, sets, games, puntos y bonus."""
     r = reglas(comp)
     pts = r["puntos"]
+    stb = float(r.get("stb_games") or 1)
+    wo = resultado_wo(comp)
     filas = {i.id: {"insc": i, "pj": 0, "pg": 0, "pp": 0, "sets_g": 0, "sets_p": 0, "games_g": 0,
                     "games_p": 0, "puntos": 0.0, "bonus": 0.0} for i in miembros}
     for p in lista_partidos:
@@ -165,71 +214,81 @@ def tabla_zona(comp, lista_partidos, miembros):
         if p.estado == PAR_WO:
             ganador["puntos"] += float(pts["gana_wo"])
             perdedor["puntos"] += float(pts["pierde_wo"])
+            for gg, gp in wo:   # ej. 6-2 6-2 a favor del que ganó
+                _sumar(ganador, gg, gp, int(gg > gp), int(gp > gg))
+                _sumar(perdedor, gp, gg, int(gp > gg), int(gg > gp))
             continue
         ganador["puntos"] += float(pts["gana"])
         perdedor["puntos"] += float(pts["pierde"])
-        for ga, gb in _sets_de(p):
-            a["games_g"] += ga
-            a["games_p"] += gb
-            b["games_g"] += gb
-            b["games_p"] += ga
-            if ga > gb:
-                a["sets_g"] += 1
-                b["sets_p"] += 1
-            else:
-                b["sets_g"] += 1
-                a["sets_p"] += 1
+        sets = _sets_de(p)
+        for ga, gb in games_tabla(sets, stb):
+            _sumar(a, ga, gb, int(ga > gb), int(gb > ga))
+            _sumar(b, gb, ga, int(gb > ga), int(ga > gb))
         # bonus: el que pierde suma por cada set que ganó
-        sets_perdedor = perdedor["insc"].id
-        ganados_perdedor = sum(1 for ga, gb in _sets_de(p)
-                               if (ga > gb) == (sets_perdedor == p.lado_a_id))
+        perdedor_es_a = perdedor["insc"].id == p.lado_a_id
+        ganados_perdedor = sum(1 for ga, gb in sets if (ga > gb) == perdedor_es_a)
         perdedor["bonus"] += ganados_perdedor * float(pts["bonus_set"])
     for f in filas.values():
         f["total"] = round(f["puntos"] + f["bonus"], 2)
         f["dif_sets"] = f["sets_g"] - f["sets_p"]
-        f["dif_games"] = f["games_g"] - f["games_p"]
+        f["games_g"] = round(f["games_g"], 2)
+        f["games_p"] = round(f["games_p"], 2)
+        f["dif_games"] = round(f["games_g"] - f["games_p"], 2)
+    return filas
 
+
+VALOR = {
+    "puntos": lambda f: -f["total"],
+    "ganados": lambda f: -f["pg"],
+    "dif_sets": lambda f: -f["dif_sets"],
+    "dif_games": lambda f: -f["dif_games"],
+    "menos_jugados": lambda f: f["pj"],
+}
+
+
+def _ordenar(comp, grupo, criterios, lista_partidos):
+    """Ordena aplicando los criterios en orden: cada uno separa solo a los que
+    siguen empatados con los anteriores."""
+    if len(grupo) <= 1 or not criterios:
+        return sorted(grupo, key=lambda f: (f["insc"].jugador1.apellido, f["insc"].id))
+    c, resto = criterios[0], criterios[1:]
+    if c == "directo":
+        ids = {f["insc"].id for f in grupo}
+        entre = [p for p in lista_partidos if p.lado_a_id in ids and p.lado_b_id in ids]
+        if len(grupo) == 2:
+            p = next((x for x in entre if x.estado in JUGADOS), None)
+            if not p:
+                return _ordenar(comp, grupo, resto, lista_partidos)
+            return sorted(grupo, key=lambda f: f["insc"].id != p.ganador_id)
+        # tres o más empatados: tabla solo con los partidos entre ellos
+        mini = _filas(comp, entre, [f["insc"] for f in grupo])
+        valor = lambda f: -mini[f["insc"].id]["total"]   # noqa: E731
+    elif c in VALOR:
+        valor = VALOR[c]
+    else:
+        return _ordenar(comp, grupo, resto, lista_partidos)
+    salida = []
+    for v in sorted({valor(f) for f in grupo}):
+        empatados = [f for f in grupo if valor(f) == v]
+        if len(empatados) == len(grupo):   # este criterio no separa a nadie: el siguiente
+            return _ordenar(comp, grupo, resto, lista_partidos)
+        # si el resultado entre ellos separó a algunos, los que siguen empatados
+        # vuelven a mirar primero el resultado entre ellos (ahora con menos jugadores)
+        salida += _ordenar(comp, empatados, [c] + resto if c == "directo" else resto, lista_partidos)
+    return salida
+
+
+def tabla_zona(comp, lista_partidos, miembros):
+    """Filas ordenadas de una zona."""
+    r = reglas(comp)
+    filas = _filas(comp, lista_partidos, miembros)
     orden = [c for c in r["desempate"] if c in CRITERIOS] or POR_DEFECTO["desempate"]
-
-    def clave(f):
-        valores = []
-        for c in orden:
-            if c == "puntos":
-                valores.append(-f["total"])
-            elif c == "ganados":
-                valores.append(-f["pg"])
-            elif c == "dif_sets":
-                valores.append(-f["dif_sets"])
-            elif c == "dif_games":
-                valores.append(-f["dif_games"])
-            elif c == "menos_jugados":
-                valores.append(f["pj"])
-        return valores
-
-    lista = sorted(filas.values(), key=lambda f: (clave(f), f["insc"].jugador1.apellido))
-    if "directo" in orden:
-        lista = _desempate_directo(lista, lista_partidos, clave)
+    if "puntos" not in orden:
+        orden = ["puntos"] + orden
+    lista = _ordenar(comp, list(filas.values()), orden, lista_partidos)
     for pos, f in enumerate(lista, start=1):
         f["posicion"] = pos
     return lista
-
-
-def _desempate_directo(lista, lista_partidos, clave):
-    """Si dos quedan iguales en todo lo anterior, va arriba el que ganó el partido entre ellos."""
-    salida = list(lista)
-    cambio = True
-    while cambio:
-        cambio = False
-        for k in range(len(salida) - 1):
-            x, y = salida[k], salida[k + 1]
-            if clave(x) != clave(y):
-                continue
-            entre = next((p for p in lista_partidos if p.estado in JUGADOS
-                          and {p.lado_a_id, p.lado_b_id} == {x["insc"].id, y["insc"].id}), None)
-            if entre and entre.ganador_id == y["insc"].id:
-                salida[k], salida[k + 1] = y, x
-                cambio = True
-    return salida
 
 
 def estructura(cat):
@@ -307,10 +366,16 @@ def lugares_cuadro(grupos, rng=None):
 
 def pasar_al_cuadro(cat, rng=None):
     """Arma el cuadro principal con los clasificados de las zonas."""
+    rng = rng or random.Random()
     grupos = clasificados(cat)
     jugadores = [insc for g in grupos for _n, insc in g]
     if len(jugadores) < 2:
         raise ValueError("Hacen falta al menos 2 clasificados para armar el cuadro.")
+    if reglas(cat.competencia).get("bombos") and grupos:
+        # sorteo por bombos: los 1ros se sortean entre ellos (no van ordenados por campaña)
+        # y los 2dos se ubican contra ellos, evitando cruzar con alguien de su zona
+        grupos = [list(g) for g in grupos]
+        rng.shuffle(grupos[0])
     lugares = lugares_cuadro(grupos, rng)
     cdr._borrar(cat, cdr.CONSUELO)
     cdr._borrar(cat, cdr.TERCER)

@@ -51,6 +51,14 @@ def etapa_de(p):
 def plazo_de(comp, p):
     """{"desde", "hasta"} (date) del partido, o None."""
     from datetime import date
+    if p.cuadro == ZONA and p.semana:
+        # cierre de cada fecha de zonas (si el organizador lo cargó): manda sobre el plazo de toda la fase
+        cierre = ((comp.reglas.get("zonas") or {}).get("cierres") or {}).get(str(p.semana))
+        if cierre:
+            try:
+                return {"desde": None, "hasta": date.fromisoformat(cierre), "nombre": f"Fecha {p.semana} de zonas"}
+            except ValueError:
+                pass
     clave = etapa_de(p)
     datos = (comp.reglas.get("plazos") or {}).get(clave) if clave else None
     if not datos:

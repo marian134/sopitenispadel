@@ -23,7 +23,7 @@
       </form>
       {% if comp.tipo != "cuadro" or p.cuadro == "zona" %}
       <form method="post" action="{{ url_for('torneos.partido_resolver', partido_id=p.id) }}" onsubmit="return confirm('¿Marcar como no jugado? No suma puntos a nadie.');">
-        <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="anular">{{ "No jugado" if p.cuadro == "zona" else "Anular" }}</button>
+        <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="anular">{{ "Sin resultado (nadie suma)" if p.cuadro == "zona" else "Anular" }}</button>
       </form>
       {% endif %}
     </div>

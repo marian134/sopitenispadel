@@ -117,10 +117,15 @@
 {% if cuadro.por_jugar %}
 <div class="tn-caja" id="horarios">
   <h2>Partidos por jugar</h2>
+  {% if comp.reglas.get('coordinan_jugadores') %}
+  <p class="tn-suave">Los jugadores coordinan día, hora y cancha y cargan el resultado desde su enlace. Acá ves lo que falta
+    y podés cargar o corregir un resultado, marcar un W.O. o dejar un partido <strong>sin resultado</strong> si no se jugó a tiempo.</p>
+  {% else %}
   <p class="tn-suave">Cada partido tiene dos pasos: <span class="tn-chip tn-chip-horario">1 · Poner horario</span> y después
     <span class="tn-chip tn-chip-resultado">2 · Cargar resultado</span>. El que sigue está marcado en naranja.
     Te avisamos si un jugador queda con dos partidos pegados o si se superpone una cancha.
     {% if not comp.reglas.get('canchas') %}<br><a href="{{ url_for('torneos.competencia_editar', comp_id=comp.id) }}#canchas">Cargá cuántas canchas tenés</a> para elegirlas de una lista.{% endif %}</p>
+  {% endif %}
   {% for f in cuadro.por_jugar %}
     {% set p = f.p %}
     <div id="partido-{{ p.id }}" class="tn-partido-panel{{ ' tn-siguiente' if p.id == cuadro.siguiente }}">

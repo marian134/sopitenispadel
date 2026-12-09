@@ -140,7 +140,12 @@
       {% if c.zonas %}
         <div class="tn-caja" id="zonas-{{ c.cat.id }}">
           <h2 style="margin-top:0;">Zonas · {{ c.cat.nombre }}</h2>
-          <p class="tn-suave" style="margin-top:0;">Todos contra todos. Ganar suma {{ reglas_zonas.puntos.gana|int }}{% if reglas_zonas.puntos.bonus_set %}; el que pierde suma {{ reglas_zonas.puntos.bonus_set|int }} por cada set que gane{% endif %}. Pasan al cuadro {{ ["el 1ro", "1ro y 2do", "los 3 primeros", "los 4 primeros"][reglas_zonas.clasifican|int - 1] }} de cada zona (●).</p>
+          <p class="tn-suave" style="margin-top:0;">Todos contra todos. Ganar suma {{ reglas_zonas.puntos.gana|int }}{% if reglas_zonas.puntos.bonus_set %}; el que pierde suma {{ reglas_zonas.puntos.bonus_set|int }} por cada set que gane{% endif %}. Pasan al cuadro {{ ["el 1ro", "1ro y 2do", "los 3 primeros", "los 4 primeros"][reglas_zonas.clasifican|int - 1] }} de cada zona (●).
+            {% set nombres_desempate = {"ganados": "partidos ganados", "dif_sets": "diferencia de sets", "dif_games": "diferencia de games", "directo": "resultado entre ellos", "menos_jugados": "menos partidos jugados"} %}
+            {% set desempates = [] %}{% for d in reglas_zonas.desempate if d in nombres_desempate %}{% set _ = desempates.append(nombres_desempate[d]) %}{% endfor %}
+            {% if desempates %}Si empatan en puntos: {{ desempates|join(", ") }}.{% endif %}
+            {% if reglas_zonas.wo_resultado %}Un W.O. cuenta como {{ reglas_zonas.wo_resultado }}.{% endif %}
+            {% if (reglas_zonas.stb_games or 1)|int == 2 %}El súper tie-break vale 2 games.{% endif %}</p>
           {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int %}{% include "torneos/_zonas.html" %}{% endwith %}
         </div>
       {% endif %}

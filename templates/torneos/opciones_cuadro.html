@@ -6,6 +6,15 @@
 {% block content %}
 {% include "torneos/_estilos.html" %}
 {% macro num(x) %}{{ x|int if x == x|int else x }}{% endmacro %}
+<style>
+  .tn-plazo-fila { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 10px; align-items: end; }
+  .tn-plazo-fila > span { font-weight: 600; padding-bottom: 12px; }
+  .tn-form input[type=date] { min-width: 0; width: 100%; }
+  @media (max-width: 560px) {
+    .tn-plazo-fila { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .tn-plazo-fila > span { grid-column: 1 / -1; padding-bottom: 0; margin-top: 6px; }
+  }
+</style>
 <section class="tn-wrap tn-seccion">
   {% include "torneos/_barra_org.html" %}
   {% with migas = [("Mis torneos", url_for("torneos.panel")), (comp.nombre, url_for("torneos.competencia_panel", comp_id=comp.id)), ("Opciones del cuadro", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
@@ -13,7 +22,17 @@
     <h1 class="tn-titulo">Opciones del cuadro</h1>
     {% if guardado %}<p class="tn-ok">Guardado.</p>{% endif %}
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
-    <form method="post" class="tn-form">
+    <form method="post" class="tn-form" id="form-opciones">
+      <div class="tn-caja tn-form" style="border:2px solid var(--naranja);">
+        <h2 style="margin:0;">Formato Open: grupos + llave</h2>
+        <p class="tn-suave" style="margin:0;">Carga de una vez las reglas típicas de un Open de club: grupos de 4 todos contra todos,
+          3 puntos por ganar y 1 al que pierde si ganó un set, desempate por resultado entre ellos y después diferencia de games
+          (el súper tie-break vale 2 games), W.O. como 6-2 6-2, pasan 1ro y 2do, cruces por bombos (1ros contra 2dos)
+          y los jugadores coordinan sus partidos. Después podés cambiar lo que quieras y tocar <strong>Guardar</strong>.</p>
+        <button type="button" class="tn-boton tn-boton-sec" id="cargar-open">Cargar formato Open</button>
+        <p class="tn-ok" id="open-cargado" hidden style="margin:0;">Listo: revisá las opciones de abajo y tocá Guardar.</p>
+      </div>
+
       <div class="tn-caja tn-form">
         <h2 style="margin:0;">Fase de zonas</h2>
         <label class="tn-check"><input type="checkbox" name="zonas_activo" value="1" {% if zonas.activo %}checked{% endif %}>
@@ -56,6 +75,25 @@
             </label>
           {% endfor %}
         </div>
+        <div class="tn-dos">
+          <label>Resultado que se anota en un W.O. <small>(para sets y games de la tabla; vacío = no suma games)</small>
+            <input name="wo_resultado" value="{{ zonas.wo_resultado or '' }}" placeholder="6-2 6-2" maxlength="20"></label>
+          <label>El súper tie-break cuenta en la tabla como
+            <select name="stb_games">
+              <option value="1" {% if (zonas.stb_games or 1)|int != 2 %}selected{% endif %}>1 game para el que lo gana</option>
+              <option value="2" {% if (zonas.stb_games or 1)|int == 2 %}selected{% endif %}>2 games para el que lo gana</option>
+            </select></label>
+        </div>
+        <label class="tn-check"><input type="checkbox" name="zonas_bombos" value="1" {% if zonas.bombos %}checked{% endif %}>
+          <span><strong>Cruces por bombos</strong><br><small>Los 1ros se sortean entre ellos y juegan contra los 2dos de otra zona. Si no lo marcás, los 1ros con mejor campaña quedan como cabezas de serie.</small></span></label>
+        <p style="margin:6px 0 0; font-weight:700;">Cierre de cada fecha <small class="tn-suave" style="font-weight:400;">(opcional)</small></p>
+        <p class="tn-suave" style="margin:0;">Hasta qué día se puede jugar cada fecha de las zonas. Los jugadores lo ven en su enlace y en la página del torneo;
+          si un partido no se jugó a tiempo, lo dejás <strong>sin resultado</strong> (nadie suma) o le das el W.O. a quien corresponda.</p>
+        <div class="tn-dos">
+          {% for n in range(1, 6) %}
+            <label>Fecha {{ n }}: hasta el <input type="date" name="cierre_{{ n }}" value="{{ (zonas.cierres or {}).get(n|string, '') }}"></label>
+          {% endfor %}
+        </div>
       </div>
 
       <div class="tn-caja tn-form" id="plazos" style="scroll-margin-top:140px;">
@@ -64,8 +102,8 @@
           Si no completás una ronda, se usan las fechas del torneo. Si no fijás horarios, los jugadores arreglan el partido dentro de cada plazo.</p>
         {% for clave, nombre in etapas %}
           {% set pl = plazos.get(clave, {}) %}
-          <div class="tn-dos" style="grid-template-columns: 1.2fr 1fr 1fr; align-items:end;">
-            <span style="font-weight:600; padding-bottom:12px;">{{ nombre }}</span>
+          <div class="tn-plazo-fila">
+            <span>{{ nombre }}</span>
             <label>Desde <input type="date" name="plazo_desde_{{ clave }}" value="{{ pl.get('desde', '') }}"></label>
             <label>Hasta <input type="date" name="plazo_hasta_{{ clave }}" value="{{ pl.get('hasta', '') }}"></label>
           </div>
@@ -81,6 +119,8 @@
           <span><strong>Cuadro consuelo</strong><br><small>Para los que pierden su primer partido. Se arma cuando todos jugaron el suyo.</small></span></label>
         <label class="tn-check"><input type="checkbox" name="tercer_puesto" value="1" {% if reglas.get('tercer_puesto') %}checked{% endif %}>
           <span><strong>Partido por el tercer puesto</strong><br><small>Entre los que pierden las semifinales.</small></span></label>
+        <label class="tn-check"><input type="checkbox" name="coordinan_jugadores" value="1" {% if reglas.get('coordinan_jugadores') %}checked{% endif %}>
+          <span><strong>Los jugadores coordinan sus partidos</strong><br><small>Arreglan día, hora y cancha entre ellos y cargan el resultado desde su enlace, sin que pongas horario. Igual podés fijar uno si querés.</small></span></label>
         <label class="tn-check"><input type="checkbox" name="selfie_obligatoria" value="1" {% if reglas.get('selfie_obligatoria') %}checked{% endif %}>
           <span><strong>Selfie obligatoria</strong> cuando un jugador carga su resultado</span></label>
         <p class="tn-suave" style="margin:0;">Los resultados aceptan 2 o 3 sets (el súper tie-break como 10-7 o 10/7), un solo set (pro set), W.O. y abandono.</p>
@@ -89,4 +129,32 @@
     </form>
   </div>
 </section>
+<script>
+(function () {
+  var preset = {{ preset_open|tojson }};
+  var boton = document.getElementById("cargar-open");
+  if (!boton) return;
+  boton.addEventListener("click", function () {
+    var f = document.getElementById("form-opciones");
+    function poner(nombre, valor) {
+      var el = f.elements[nombre];
+      if (!el) return;
+      if (el.type === "checkbox") el.checked = !!valor; else el.value = valor;
+    }
+    poner("zonas_activo", preset.activo);
+    poner("zonas_tamano", String(preset.tamano));
+    poner("zonas_clasifican", String(preset.clasifican));
+    ["gana", "pierde", "bonus_set", "gana_wo", "pierde_wo"].forEach(function (k) { poner("zp_" + k, String(preset.puntos[k])); });
+    for (var n = 1; n <= 5; n++) poner("desempate_" + n, preset.desempate[n - 1] || "");
+    poner("wo_resultado", preset.wo_resultado);
+    poner("stb_games", String(preset.stb_games));
+    poner("zonas_bombos", preset.bombos);
+    poner("coordinan_jugadores", true);
+    if (!f.elements["formato_partido"].value) poner("formato_partido", "Mejor de 3 sets; con 1-1, súper tie-break a 10");
+    var aviso = document.getElementById("open-cargado");
+    aviso.hidden = false;
+    aviso.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  });
+})();
+</script>
 {% endblock %}

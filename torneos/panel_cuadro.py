@@ -147,7 +147,21 @@ def opciones_cuadro(comp_id):
         reglas["tercer_puesto"] = bool(f.get("tercer_puesto"))
         reglas["formato_partido"] = (f.get("formato_partido") or "").strip()[:100]
         reglas["selfie_obligatoria"] = bool(f.get("selfie_obligatoria"))
+        reglas["coordinan_jugadores"] = bool(f.get("coordinan_jugadores"))
         try:
+            wo_texto = " ".join((f.get("wo_resultado") or "").replace(",", " ").split())[:20]
+            if wo_texto:
+                from .escalera import leer_sets
+                try:
+                    leer_sets(wo_texto)
+                except ValueError:
+                    raise ValueError("El resultado del W.O. tiene que ser un partido completo, ej. 6-2 6-2.")
+            cierres = {}
+            for n in range(1, 6):
+                v = (f.get(f"cierre_{n}") or "").strip()
+                if v:
+                    datetime.strptime(v, "%Y-%m-%d")
+                    cierres[str(n)] = v
             zonas_cfg = {
                 "activo": bool(f.get("zonas_activo")),
                 "tamano": min(6, max(3, int(f.get("zonas_tamano") or 3))),
@@ -159,6 +173,10 @@ def opciones_cuadro(comp_id):
                 "plata": bool(f.get("zonas_plata")),
                 "nombre_oro": (f.get("nombre_oro") or "").strip()[:40] or "Copa de Oro",
                 "nombre_plata": (f.get("nombre_plata") or "").strip()[:40] or "Copa de Plata",
+                "wo_resultado": wo_texto,
+                "stb_games": 2 if f.get("stb_games") == "2" else 1,
+                "bombos": bool(f.get("zonas_bombos")),
+                "cierres": cierres,
             }
             plazos = {}
             for clave, _nombre in cdr.ETAPAS:
@@ -168,8 +186,8 @@ def opciones_cuadro(comp_id):
                         if v:
                             datetime.strptime(v, "%Y-%m-%d")
                     plazos[clave] = {"desde": desde, "hasta": hasta}
-        except ValueError:
-            error = "Revisá los números y las fechas."
+        except ValueError as e:
+            error = str(e) if "W.O." in str(e) else "Revisá los números y las fechas."
         else:
             reglas["zonas"] = zonas_cfg
             reglas["plazos"] = plazos
@@ -179,7 +197,8 @@ def opciones_cuadro(comp_id):
     return render_template(
         "torneos/opciones_cuadro.html",
         **contexto(comp=comp, reglas=reglas, guardado=guardado, error=error, zonas=zns.reglas(comp),
-                   criterios=zns.CRITERIOS, etapas=cdr.ETAPAS, plazos=reglas.get("plazos") or {}),
+                   criterios=zns.CRITERIOS, etapas=cdr.ETAPAS, plazos=reglas.get("plazos") or {},
+                   preset_open=zns.PRESET_OPEN),
     )
 
 
@@ -332,7 +351,8 @@ def datos_cuadro(comp):
         if p.estado == PAR_EN_DISPUTA:
             etapa = "disputa"   # los jugadores cargaron resultados distintos: decide el organizador
         elif p.estado == PAR_AGENDADO:
-            etapa = "resultado" if p.fecha_hora else "horario"
+            # si los jugadores coordinan sus partidos, el club no pone horario: solo el resultado
+            etapa = "resultado" if p.fecha_hora or comp.reglas.get("coordinan_jugadores") else "horario"
         else:
             etapa = "espera"   # falta saber quién es el rival
         avisos_wa = []
