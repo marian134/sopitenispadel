@@ -6,6 +6,7 @@
 {% block content %}
 {% set nombres_estado = {"borrador": "borrador", "inscripcion": "inscripción abierta", "en_curso": "en juego", "finalizada": "terminado", "cancelada": "cancelado"} %}
 {% include "torneos/_estilos.html" %}
+<style>.tn-link-boton { background: none; border: 0; padding: 0 2px; color: var(--muted, #9fb0cc); font-size: 12px; text-decoration: underline; cursor: pointer; min-height: 32px; }</style>
 <section class="tn-wrap tn-seccion">
   <div class="tn-barra">
     <nav aria-label="Administración">
@@ -129,7 +130,11 @@
                 {% if o.whatsapp %}<a class="tn-boton tn-wa tn-boton-chico" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>{% endif %}</div>
               <div><span class="tn-etq">Torneos</span>
                 {% if f.torneos %}
-                  {% for c in f.torneos %}{% if c.estado in ("inscripcion", "en_curso", "finalizada") %}<a href="{{ url_for('torneos.torneo', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.nombre }}</a>{% else %}{{ c.nombre }}{% endif %} <small class="tn-suave">({{ nombres_estado.get(c.estado, c.estado) }})</small>{% if not loop.last %} · {% endif %}{% endfor %}
+                  {% for c in f.torneos %}{% if c.estado in ("inscripcion", "en_curso", "finalizada") %}<a href="{{ url_for('torneos.torneo', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.nombre }}</a>{% else %}{{ c.nombre }}{% endif %} <small class="tn-suave">({{ nombres_estado.get(c.estado, c.estado) }})</small>
+                    <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}" style="display:inline;">
+                      <input type="hidden" name="accion" value="cartelera"><input type="hidden" name="comp" value="{{ c.id }}">
+                      <button class="tn-link-boton" type="submit" title="{{ 'Sacarlo de la página pública de torneos (por ejemplo, si es de prueba)' if c.en_cartelera else 'Mostrarlo en la página pública de torneos' }}">{{ "En la página de torneos · ocultar" if c.en_cartelera else "Oculto de la página de torneos · mostrar" }}</button>
+                    </form>{% if not loop.last %} · {% endif %}{% endfor %}
                 {% else %}<span class="tn-suave">Todavía no armó ninguno.</span>{% endif %}
               </div>
               <div><span class="tn-etq">Te debe</span>

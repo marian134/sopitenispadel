@@ -136,6 +136,12 @@ def organizador(org_id):
         control.avisar_aprobado(org, publicados)
         hecho = "Listo: cuenta aprobada" + (f" y publicado {', '.join(c.nombre for c in publicados)}" if publicados else "") + ". Le avisamos por mail."
         return redirect(url_for("torneos_admin.inicio", aprobado=org.nombre, hecho=hecho, org=org.id) + f"#org-{org.id}")
+    elif accion == "cartelera":
+        comp = Competencia.query.filter_by(id=request.form.get("comp", type=int), organizador_id=org.id).first()
+        if comp:
+            comp.en_cartelera = not comp.en_cartelera
+            hecho = (f"Listo: {comp.nombre} aparece en la página de torneos." if comp.en_cartelera
+                     else f"Listo: {comp.nombre} ya no aparece en la página de torneos (su enlace sigue andando).")
     elif accion == "desaprobar":
         org.aprobado = False
         hecho = "Listo: le quitaste la aprobación. Sus torneos nuevos van a esperar que los apruebes."

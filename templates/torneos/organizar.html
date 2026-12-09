@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Organizá torneos de tenis y pádel en tu club | SOPI Torneos{% endblock %}
+{% block title %}{% if portada %}Torneos de tenis y pádel para clubes | SOPI Torneos{% else %}Organizá torneos de tenis y pádel en tu club | SOPI Torneos{% endif %}{% endblock %}
 {% block meta_description %}Sistema para organizar torneos de tenis y pádel en tu club: inscripción online, grupos o zonas, cuadro, horarios y resultados desde el celular. Primer torneo gratis.{% endblock %}
 {% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
@@ -11,7 +11,7 @@
 {% set dep = deporte_landing %}
 {% set wa_base = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20" %}
 <div class="lp" data-elegido="{{ dep }}" id="landing">
-<div class="tn-wrap">{% with migas = [("Organizar torneos", none)] %}{% include "torneos/_migas.html" %}{% endwith %}</div>
+{% if not portada %}<div class="tn-wrap">{% with migas = [("Organizar torneos", none)] %}{% include "torneos/_migas.html" %}{% endwith %}</div>{% endif %}
 
 {# ---------- Hero ---------- #}
 <section class="tn-wrap pd-hero">
@@ -25,10 +25,12 @@
     <p data-dep="tenis">Los jugadores se anotan desde el celular y mandan el comprobante. Vos armás el cuadro o los grupos con un botón, y cada jugador ve sus partidos, sus horarios y sus resultados.</p>
     <p data-dep="padel">Las parejas se anotan desde el celular y mandan el comprobante. Vos armás las zonas y el cuadro con un botón, y cada pareja ve su zona, sus horarios y sus resultados.</p>
     <div class="tn-acciones pd-botones">
-      <a class="tn-boton" href="#cuenta">Probalo gratis</a>
+      {% if organizador %}<a class="tn-boton" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a>
+      {% else %}<a class="tn-boton" href="#cuenta">Solicitá tu primer torneo gratis</a>{% endif %}
       <a class="tn-boton tn-boton-sec" data-dep="tenis" href="{{ wa_base }}tenis%20en%20mi%20club" target="_blank" rel="noopener">Consultar por WhatsApp</a>
       <a class="tn-boton tn-boton-sec" data-dep="padel" href="{{ wa_base }}p%C3%A1del%20en%20mi%20club" target="_blank" rel="noopener">Consultar por WhatsApp</a>
     </div>
+    {% if torneos_abiertos %}<p class="tn-suave pd-chico">¿Querés jugar? <a href="#jugar">Mirá los torneos con inscripción abierta</a>.</p>{% endif %}
     <p class="tn-suave pd-chico">El primer torneo es gratis, de hasta <span data-dep="tenis">{{ tope_gratis }} jugadores</span><span data-dep="padel">{{ tope_gratis // 2 }} parejas</span>. Sin tarjeta.</p>
   </div>
 
@@ -175,12 +177,70 @@
   </div>
 </section>
 
+{# ---------- Acompañamiento ---------- #}
+<section class="tn-wrap tn-seccion">
+  <h2 class="pd-h2">No estás solo: te ayudamos a arrancar</h2>
+  <ol class="pd-pasos">
+    <li><span class="pd-num">1</span><strong>Solicitás tu cuenta</strong>
+      <p class="tn-dato">Completás el formulario de abajo: nombre del club, mail y WhatsApp. Lleva un minuto.</p></li>
+    <li><span class="pd-num">2</span><strong>La aprobamos</strong>
+      <p class="tn-dato">Revisamos cada club nuevo para que en SOPI Torneos haya solo clubes reales, y te avisamos por mail.</p></li>
+    <li><span class="pd-num">3</span><strong>Armamos juntos el primero</strong>
+      <p class="tn-dato">Si querés, te acompañamos por WhatsApp a cargar categorías, formato y reglas.</p></li>
+    <li><span class="pd-num">4</span><strong>Compartís el link</strong>
+      <p class="tn-dato">Mandás el link a tus jugadores y empiezan a anotarse.</p></li>
+  </ol>
+</section>
+
+{# ---------- Torneos reales con inscripción abierta (para jugadores) ---------- #}
+{% if torneos_abiertos %}
+<section class="tn-wrap tn-seccion" id="jugar">
+  <h2 class="pd-h2">¿Sos jugador? Torneos con inscripción abierta</h2>
+  <div class="tn-grilla">
+    {% for t in torneos_abiertos %}{% set c = t.c %}
+      <a class="tn-tarjeta" href="{{ url_for('torneos.torneo', slug=c.slug) }}">
+        <span class="tn-tipo">{{ "Pádel" if t.padel else "Tenis" }}</span>
+        <h3>{{ c.nombre }}</h3>
+        <p class="tn-dato">{{ c.organizador.nombre }}{% if c.localidad %} · {{ c.localidad }}{% endif %}</p>
+        {% if c.fecha_inicio %}<p class="tn-dato">{{ c.fecha_inicio.strftime("%d/%m") }}{% if c.fecha_fin and c.fecha_fin != c.fecha_inicio %} al {{ c.fecha_fin.strftime("%d/%m") }}{% endif %}</p>{% endif %}
+        {% if t.categorias %}<p class="tn-dato">{{ t.categorias[:3]|join(" · ") }}{% if t.categorias|length > 3 %} y {{ t.categorias|length - 3 }} más{% endif %}</p>{% endif %}
+        {% if t.libres is not none %}<p class="tn-dato" style="color:#f0c450;font-weight:700;">{% if t.libres == 0 %}Cupo completo{% elif t.libres == 1 %}Queda 1 lugar{% else %}Quedan {{ t.libres }} lugares{% endif %}</p>{% endif %}
+        <span style="display:block;margin-top:10px;font-weight:700;color:var(--lime,#E57E3C);">Ver e inscribirme →</span>
+      </a>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{# ---------- Preguntas de clubes ---------- #}
+<section class="tn-wrap tn-seccion pd-faq">
+  <h2 class="pd-h2">Preguntas frecuentes</h2>
+  <details><summary>¿Los jugadores tienen que bajar una app o crear una cuenta?</summary>
+    <p>No. Se anotan desde el navegador del celular y a cada uno le llega su link personal por mail para seguir el torneo y cargar sus resultados.</p></details>
+  <details><summary>¿Cómo cobro la inscripción?</summary>
+    <p>Los jugadores te transfieren directo a tu cuenta, con los datos que cargás en el torneo, y suben el comprobante. Vos confirmás quién pagó desde tu panel.</p></details>
+  <details><summary>¿Sirve para tenis y para pádel?</summary>
+    <p>Sí. Para tenis: singles o dobles, con cuadro, grupos + llave, liga o escalera. Para pádel: parejas, zonas y cuadro, con Copa de Oro y de Plata si querés.</p></details>
+  <details><summary>¿Puedo usar las reglas de mi club?</summary>
+    <p>Sí: puntos por partido y por set, W.O., súper tie-break, desempates y cuántos pasan por zona. Vos elegís.</p></details>
+  <details><summary>¿Por qué tienen que aprobar mi cuenta?</summary>
+    <p>Para que los jugadores sepan que cada torneo es de un club real. Mientras tanto ya podés armar tu torneo; lo publicamos apenas aprobamos la cuenta.</p></details>
+  <details><summary>¿Qué pasa después del primer torneo gratis?</summary>
+    <p>Seguís con el plan pago, sin límite de torneos. Lo hablamos por WhatsApp antes de que tengas que decidir.</p></details>
+</section>
+
 {# ---------- Alta ---------- #}
 <section class="tn-wrap tn-seccion" id="cuenta">
   <div class="tn-caja tn-angosto">
-    <h2>Creá tu cuenta</h2>
+    {% if organizador %}
+    <h2>Ya tenés tu cuenta</h2>
+    <p class="tn-suave">Seguí armando tus torneos desde tu panel.</p>
+    <a class="tn-boton" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a>
+    {% else %}
+    <h2>Solicitá tu cuenta gratis</h2>
+    <p class="tn-suave" style="margin-top:0;">El primer torneo es gratis. Te avisamos por mail cuando la cuenta esté aprobada.</p>
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
-    <form method="post" class="tn-form" action="#cuenta">
+    <form method="post" class="tn-form" action="{{ url_for('torneos.organizar') }}#cuenta">
       <input type="hidden" name="deporte" value="{{ dep }}" data-deporte-alta>
       <label>Nombre del club o circuito
         <input name="nombre" value="{{ datos.nombre or '' }}" required maxlength="120">
@@ -202,9 +262,10 @@
         </label>
       </div>
       <p class="tn-suave" style="margin:0;">Al crear la cuenta aceptás los <a href="{{ url_for('torneos.terminos') }}" target="_blank" rel="noopener">términos de SOPI Torneos</a>.</p>
-      <button class="tn-boton" type="submit">Crear cuenta gratis</button>
+      <button class="tn-boton" type="submit">Solicitar mi cuenta gratis</button>
       <p class="tn-suave" style="margin:0;">¿Ya tenés cuenta? <a href="{{ url_for('torneos.ingresar') }}">Ingresá</a> · ¿Dudas? <a href="{{ wa_base }}{{ 'tenis' if dep == 'tenis' else 'p%C3%A1del' }}%20en%20mi%20club" target="_blank" rel="noopener">Escribinos por WhatsApp</a></p>
     </form>
+    {% endif %}
   </div>
 </section>
 
@@ -249,6 +310,9 @@
   .pd-datos li { display: grid; gap: 2px; text-align: center; padding: 14px 6px; border-radius: 12px; background: var(--bg, #060d1c); border: 1px solid var(--line, #1c2b4a); }
   .pd-datos strong { font-family: var(--f-titulo, inherit); font-size: 26px; color: var(--amarillo, #EAE339); }
   .pd-datos span { font-size: 12px; color: var(--muted, #9fb0cc); }
+  .pd-faq details { border-bottom: 1px solid var(--line, #1c2b4a); padding: 14px 0; }
+  .pd-faq summary { cursor: pointer; font-weight: 700; min-height: 24px; }
+  .pd-faq details p { color: var(--muted, #9fb0cc); margin: 10px 0 0; max-width: 70ch; }
 </style>
 <script>
   (function () {

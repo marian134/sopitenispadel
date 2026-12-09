@@ -117,6 +117,8 @@ class Competencia(db.Model):
     organizador_id = db.Column(db.Integer, db.ForeignKey("torneo_organizador.id"), nullable=False)
     tipo = db.Column(db.String(10), nullable=False)          # cuadro | escalera
     pide_publicar = db.Column(db.Boolean, nullable=False, default=False)   # espera que Sopi apruebe la cuenta
+    # aparece en la cartelera pública /torneos (Sopi oculta los de prueba desde el admin)
+    en_cartelera = db.Column(db.Boolean, nullable=False, default=True)
     nombre = db.Column(db.String(150), nullable=False)
     slug = db.Column(db.String(160), unique=True, nullable=False)
     deporte = db.Column(db.String(20), nullable=False, default="Pádel")
@@ -298,4 +300,6 @@ COLUMNAS_NUEVAS = [
     ("torneo_organizador", "equipo", "VARCHAR(40)"),
     ("torneo_organizador", "ip_alta", "VARCHAR(64)"),
     ("torneo_competencia", "pide_publicar", "BOOLEAN NOT NULL DEFAULT FALSE"),
+    # los torneos que ya existían eran de prueba: quedan fuera de la cartelera
+    ("torneo_competencia", "en_cartelera", "BOOLEAN NOT NULL DEFAULT FALSE"),
 ]

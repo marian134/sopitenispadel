@@ -12,6 +12,7 @@ from . import control
 from . import escalera as esc
 from .deporte import es_padel
 from .bp import bp, contexto, WHATSAPP_SOPI
+from .models import PRECIO_POR_INSCRIPTO
 from .models import (
     Categoria, Competencia, Inscripcion, Jugador, Partido,
     ESTADOS_PUBLICOS, EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION,
@@ -41,20 +42,28 @@ def lugares_libres(cat):
 
 @bp.route("/")
 def calendario():
+    """Portada de Torneos: la página del servicio para clubes. Abajo, solo si hay,
+    los torneos reales con inscripción abierta (los de prueba se ocultan desde el admin)."""
     competencias = (
         Competencia.query
-        .filter(Competencia.estado.in_(ESTADOS_PUBLICOS))
-        .order_by(Competencia.fecha_inicio.desc().nullslast(), Competencia.id.desc())
+        .filter(Competencia.estado == EST_INSCRIPCION, Competencia.en_cartelera.is_(True))
+        .order_by(Competencia.fecha_inicio.asc().nullslast(), Competencia.id.desc())
         .all()
     )
-    grupos = [
-        ("Inscripción abierta", [c for c in competencias if c.estado == EST_INSCRIPCION]),
-        ("En juego", [c for c in competencias if c.estado == EST_EN_CURSO]),
-        ("Finalizados", [c for c in competencias if c.estado == EST_FINALIZADA]),
-    ]
+    abiertos = []
+    for c in competencias:
+        if not inscripcion_abierta(c):
+            continue
+        cats = sorted(c.categorias, key=lambda x: x.orden)
+        libres = [lugares_libres(x) for x in cats]
+        abiertos.append({"c": c, "padel": es_padel(c), "categorias": [x.nombre for x in cats],
+                         "libres": None if any(x is None for x in libres) else sum(libres)})
+    deporte = (request.args.get("deporte") or "").lower()
     return render_template(
-        "torneos/calendario.html",
-        **contexto(grupos=[g for g in grupos if g[1]], whatsapp_organizar=WHATSAPP_ORGANIZAR),
+        "torneos/organizar.html",
+        **contexto(error=None, datos={}, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
+                   deporte_landing="tenis" if deporte == "tenis" else "padel",
+                   portada=True, torneos_abiertos=abiertos),
     )
 
 
