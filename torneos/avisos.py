@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from flask import url_for
 
 from models import db
+from .acceso import con_acceso
 from . import util
 from .models import Partido, PAR_AGENDADO
 
@@ -22,7 +23,7 @@ def _mandar(insc, asunto, lineas, comp):
     """Manda el mail a los jugadores de la inscripción. Devuelve cuántos salieron."""
     enviados = 0
     for j in _jugadores(insc):
-        enlace = url_for("torneos.jugador", enlace=j.enlace, _external=True)
+        enlace = con_acceso(url_for("torneos.jugador", enlace=j.enlace, _external=True))
         cuerpo = "\n".join([f"Hola {j.nombre}!", "", *lineas, "", "Seguí todo desde tu enlace personal:", enlace,
                             "", f"{comp.organizador.nombre} · SOPI Torneos"])
         if util.enviar_mail(j.email, asunto, cuerpo):

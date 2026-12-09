@@ -188,7 +188,7 @@
               </ul>
             </details>
           {% endif %}
-          <p style="margin:12px 0 0;"><a href="{{ url_for('torneos.torneo', slug=comp.slug) }}{{ '#cuadros' if bc.armado else '' }}">{{ "Ver el cuadro completo" if bc.armado else "Ver la página del torneo" }}</a></p>
+          <p style="margin:12px 0 0;"><a href="{{ url_for('torneos.torneo', slug=comp.slug) }}{{ ('#cuadro-' ~ i.categoria_id) if bc.armado else ('#cat-' ~ i.categoria_id) }}">{{ "Ver el cuadro completo" if bc.armado else "Ver la página del torneo" }}</a></p>
         {% endif %}
       </div>
     {% endfor %}

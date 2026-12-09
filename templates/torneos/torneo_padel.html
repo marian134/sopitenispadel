@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+{# Página pública de un torneo de club (zonas + cuadro): lo primero es lo que se juega hoy y el cuadro. #}
+
+{% block title %}{{ comp.nombre }} | Torneos SOPI{% endblock %}
+{% block meta_description %}{{ comp.nombre }}{% if comp.localidad %} en {{ comp.localidad }}{% endif %}. Organiza {{ comp.organizador.nombre }}. Zonas, cuadro, horarios e inscripción online en SOPI Torneos.{% endblock %}
+{% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
+
+{% macro pareja(i) %}{% if i %}{{ i.jugador1.apellido }}{% if i.jugador2 %} / {{ i.jugador2.apellido }}{% endif %}{% else %}A definir{% endif %}{% endmacro %}
+
+{% block content %}
+{% include "torneos/_estilos.html" %}
+<style>
+  .tp-hero { position: relative; overflow: hidden; background: #1f5fae; color: #fff; }
+  .tp-hero svg.tp-cancha { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .3; pointer-events: none; }
+  .tp-hero-in { position: relative; display: flex; flex-wrap: wrap; gap: 24px 48px; align-items: flex-end; justify-content: space-between; padding-top: 32px; padding-bottom: 32px; }
+  .tp-hero-txt { display: flex; flex-direction: column; gap: 12px; max-width: 660px; min-width: 0; }
+  .tp-cartel { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; background: var(--amarillo, #EAE339); color: #0b1530; font-weight: 800; font-size: 13px; }
+  .tp-cartel i { width: 8px; height: 8px; border-radius: 50%; background: #0b1530; }
+  .tp-cartel-vivo i { animation: tp-latido 1.6s ease-in-out infinite; }
+  @keyframes tp-latido { 50% { opacity: .25; } }
+  @media (prefers-reduced-motion: reduce) { .tp-cartel-vivo i { animation: none; } }
+  .tp-hero h1 { margin: 0; font-family: var(--f-titulo, inherit); font-weight: 400; font-size: clamp(30px, 6vw, 58px); line-height: 1.08; overflow-wrap: anywhere; }
+  .tp-hero p { margin: 0; font-size: 16px; color: #e4ecf8; }
+  .tp-numeros { margin: 0; display: grid; grid-template-columns: repeat(3, auto); gap: 4px 28px; font-size: 13px; color: #e4ecf8; }
+  .tp-numeros dd { margin: 0; font-family: var(--f-titulo, inherit); font-size: 26px; color: #fff; font-variant-numeric: tabular-nums; }
+  .tp-inscripcion { display: flex; flex-wrap: wrap; gap: 10px 20px; align-items: center; margin-top: 6px; }
+  .tp-inscripcion .tp-precio { font-weight: 700; }
+  .tp-hero .tn-boton { background: #fff; color: #0b1530; }
+  @media (hover: hover) and (pointer: fine) { .tp-hero .tn-boton:hover { background: var(--amarillo, #EAE339); } }
+
+  .tp-barra { position: sticky; top: var(--tp-top, 0px); z-index: 20; background: var(--bg, #060d1c); border-bottom: 1px solid var(--line, #1c2b4a); }
+  .tp-barra-in { display: flex; flex-wrap: wrap; gap: 6px 24px; align-items: center; justify-content: space-between; padding-top: 8px; padding-bottom: 8px; }
+  .tp-cats { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .tp-cats::-webkit-scrollbar { display: none; }
+  .tp-cats button { flex: none; min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--line-2, #2a3d63); background: transparent; color: var(--text, #fff); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+  .tp-cats button[aria-pressed="true"] { background: #fff; color: #0b1530; border-color: #fff; }
+  .tp-secciones { display: flex; gap: 2px 20px; overflow-x: auto; scrollbar-width: none; font-weight: 700; font-size: 14px; }
+  .tp-secciones::-webkit-scrollbar { display: none; }
+  .tp-secciones a { flex: none; color: var(--text, #fff); text-decoration: none; padding: 10px 0; }
+  @media (hover: hover) and (pointer: fine) { .tp-secciones a:hover { color: var(--amarillo, #EAE339); } }
+
+  .tp-cuerpo { display: flex; flex-direction: column; gap: 40px; padding-top: 28px; padding-bottom: 56px; }
+  .tp-cuerpo > * { min-width: 0; }
+  .tp-sec { display: flex; flex-direction: column; gap: 14px; }
+  .tp-sec, #info { scroll-margin-top: calc(var(--tp-top, 0px) + var(--tp-barra, 60px) + 14px); }
+  .tp-sec-cab { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; }
+  .tp-sec h2 { margin: 0; font-family: var(--f-titulo, inherit); font-weight: 400; font-size: 21px; }
+  .tp-sec-cab span { font-size: 14px; color: var(--muted, #9fb0cc); }
+  .tp-cat-nombre { color: var(--muted, #9fb0cc); }
+  .tp-caja { background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: 14px; padding: 18px; min-width: 0; }
+  .tp-dos { display: flex; flex-wrap: wrap; gap: 20px; }
+  .tp-dos > .tp-caja { flex: 3 1 420px; }
+  .tp-dos > .tp-caja + .tp-caja { flex: 2 1 300px; }
+  .tp-caja h2 { font-family: inherit; font-weight: 800; font-size: 18px; }
+
+  .tp-agenda { list-style: none; margin: 0; padding: 0; }
+  .tp-agenda li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 2px 14px; align-items: center; padding: 11px 0; border-bottom: 1px solid var(--line, #1c2b4a); }
+  .tp-agenda li:last-child { border-bottom: 0; }
+  .tp-agenda .tp-hora { font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tp-agenda .tp-vs { min-width: 0; overflow-wrap: anywhere; }
+  .tp-agenda .tp-vs small { display: block; color: var(--muted, #9fb0cc); font-size: 12px; margin-top: 2px; }
+  .tp-agenda .tp-der { font-size: 13px; color: var(--muted, #9fb0cc); text-align: right; white-space: nowrap; }
+  .tp-agenda .tp-terminado { color: var(--muted, #9fb0cc); }
+  .tp-agenda .tp-terminado .tp-hora { font-weight: 600; }
+  .tp-vivo { display: inline-block; font-size: 12px; font-weight: 800; color: #0b1530; background: var(--amarillo, #EAE339); border-radius: 999px; padding: 2px 10px; }
+  .tp-agenda li.tp-en-juego { color: var(--text, #fff); }
+  @media (max-width: 520px) {
+    .tp-agenda li { grid-template-columns: 46px minmax(0, 1fr); }
+    .tp-agenda .tp-der { grid-column: 2; text-align: left; }
+  }
+
+  .tp-wa { display: inline-flex; gap: 8px; align-items: center; align-self: flex-start; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #25d366; color: #0b1530; font-weight: 700; font-size: 14px; text-decoration: none; }
+  .tp-lista { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 6px; color: var(--text-2, #c9d5e8); line-height: 1.45; }
+  .tp-inscriptos { list-style: none; margin: 8px 0 0; padding: 0; columns: 2 240px; column-gap: 24px; font-size: 14px; }
+  .tp-inscriptos li { break-inside: avoid; padding: 6px 0; border-bottom: 1px solid var(--line, #1c2b4a); display: flex; gap: 8px; justify-content: space-between; align-items: baseline; }
+  .tp-inscriptos small { flex: none; }
+  .tp-pie { font-size: 14px; color: var(--muted, #9fb0cc); margin: 0; }
+  .tp-cat[hidden] { display: none; }
+</style>
+
+{% if comp.estado == "borrador" or (organizador and organizador.id == comp.organizador_id) %}
+<div class="tn-wrap" style="padding-top:12px;">
+  {% if comp.estado == "borrador" %}
+    <div class="tn-alerta-pagos" style="display:block; margin-bottom:10px;"><strong>Vista previa:</strong> el torneo todavía es un borrador y solo lo ves vos. Cuando lo publiques desde el panel, se abre la inscripción.</div>
+  {% endif %}
+  {% if organizador and organizador.id == comp.organizador_id %}
+    <div class="tn-acciones" style="margin-bottom:12px;">
+      <a class="tn-boton tn-boton-chico" href="{{ url_for('torneos.competencia_panel', comp_id=comp.id) }}">Administrar este torneo</a>
+      <a class="tn-boton tn-boton-sec tn-boton-chico" href="{{ url_for('torneos.panel') }}">Mi panel</a>
+    </div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# ENCABEZADO #}
+<section class="tp-hero" aria-labelledby="tp-titulo">
+  <svg class="tp-cancha" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="80" y="40" width="1040" height="320" fill="none" stroke="#fff" stroke-width="3"/><line x1="600" y1="20" x2="600" y2="380" stroke="#fff" stroke-width="5" stroke-dasharray="6 6"/><line x1="290" y1="40" x2="290" y2="360" stroke="#fff" stroke-width="3"/><line x1="910" y1="40" x2="910" y2="360" stroke="#fff" stroke-width="3"/><line x1="290" y1="200" x2="910" y2="200" stroke="#fff" stroke-width="3"/></svg>
+  <div class="tn-wrap tp-hero-in">
+    <div class="tp-hero-txt">
+      {% include "torneos/_marca.html" %}
+      <span class="tp-cartel{% if en_juego_ahora %} tp-cartel-vivo{% endif %}"><i aria-hidden="true"></i>{{ cartel }}</span>
+      <h1 id="tp-titulo">{{ comp.nombre }}</h1>
+      <p>
+        {% set lugar = [comp.sede, comp.localidad]|select|join(", ") %}{{ lugar }}{% if lugar and comp.fecha_inicio %}. {% endif %}
+        {% if comp.fecha_inicio %}{% set dias_nombre = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"] %}
+          {% if comp.fecha_fin and comp.fecha_fin != comp.fecha_inicio %}Del {{ dias_nombre[comp.fecha_inicio.weekday()] }} {{ comp.fecha_inicio.strftime("%d/%m") }} al {{ dias_nombre[comp.fecha_fin.weekday()] }} {{ comp.fecha_fin.strftime("%d/%m") }}.
+          {% else %}{{ dias_nombre[comp.fecha_inicio.weekday()]|capitalize }} {{ comp.fecha_inicio.strftime("%d/%m") }}.{% endif %}
+        {% endif %}
+        <br>Organiza {{ comp.organizador.nombre }}.
+      </p>
+      {% if comp.estado in ("borrador", "inscripcion") %}
+        <div class="tp-inscripcion">
+          <span class="tp-precio">{% if comp.precio %}Inscripción {{ pesos(comp.precio) }}{{ " por pareja" if dobles }}{% if cargo_jugador(comp) %} + {{ pesos(cargo_jugador(comp)) }} por jugador{% endif %}{% else %}Inscripción gratis{% endif %}{% if comp.incluye %} · Incluye {{ comp.incluye }}{% endif %}</span>
+          {% if abierta %}
+            <a class="tn-boton" href="{{ url_for('torneos.inscripcion', slug=comp.slug) }}">Inscribirme</a>
+            {% if comp.cierre_inscripcion %}<span style="font-size:14px; color:#e4ecf8;">Cierra el {{ comp.cierre_inscripcion.strftime("%d/%m a las %H:%M") }}</span>{% endif %}
+          {% elif comp.estado == "borrador" %}
+            <span class="tn-boton" style="opacity:.55; pointer-events:none;">Inscribirme</span>
+            <span style="font-size:14px; color:#e4ecf8;">Se activa cuando publiques el torneo.</span>
+          {% else %}
+            <span style="font-size:14px; color:#e4ecf8;">La inscripción ya cerró.</span>
+          {% endif %}
+        </div>
+      {% endif %}
+    </div>
+    <dl class="tp-numeros">
+      <dt>{{ "Parejas" if dobles else "Jugadores" }}</dt><dt>Categorías</dt><dt>Partidos</dt>
+      <dd>{{ anotados }}</dd><dd>{{ categorias|length }}</dd><dd>{{ partidos_total if partidos_total else "—" }}</dd>
+    </dl>
+  </div>
+</section>
+
+{# BARRA FIJA: categoría + secciones #}
+{% set hay_cuadro = categorias|selectattr("principal")|list|length > 0 %}
+{% set hay_zonas = categorias|selectattr("zonas")|list|length > 0 %}
+<div class="tp-barra" id="tp-barra">
+  <div class="tn-wrap tp-barra-in">
+    {% if categorias|length > 1 %}
+      <div class="tp-cats" role="group" aria-label="Categoría">
+        {% for c in categorias %}
+          <button type="button" data-cat="{{ c.cat.id }}" aria-pressed="{{ 'true' if loop.first else 'false' }}">{{ c.cat.nombre }}</button>
+        {% endfor %}
+      </div>
+    {% endif %}
+    <nav class="tp-secciones" aria-label="Secciones del torneo">
+      {% if agenda %}<a href="#hoy">{{ "Hoy" if es_hoy else "Próximos partidos" }}</a>{% endif %}
+      {% if hay_cuadro %}<a href="#cuadro" data-ir="cuadro">Cuadro</a>{% endif %}
+      {% if hay_zonas %}<a href="#zonas" data-ir="zonas">Zonas</a>{% endif %}
+      <a href="#inscriptos" data-ir="inscriptos">Inscriptos</a>
+      <a href="#info">Cómo se juega</a>
+    </nav>
+  </div>
+</div>
+
+<div class="tn-wrap tp-cuerpo">
+  {% include "torneos/_aviso_sopi.html" %}
+
+  {# HOY EN EL CLUB: el día del torneo va primero; si es otro día, después del cuadro y las zonas #}
+  {% set bloque_hoy %}
+  {% if agenda %}
+    {% set dias = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"] %}
+    <section class="tp-sec tp-caja" id="hoy" aria-labelledby="h-hoy">
+      <div class="tp-sec-cab">
+        <h2 id="h-hoy" style="font-family:inherit; font-weight:800; font-size:18px;">{% if es_hoy %}Hoy en el club{% else %}Próximos partidos · {{ dias[agenda_dia.weekday()] }} {{ agenda_dia.strftime("%d/%m") }}{% endif %}</h2>
+        {% if hay_grilla %}<a href="{{ url_for('torneos.grilla_publica', slug=comp.slug) }}" style="font-size:14px; font-weight:700;">Ver la grilla de canchas</a>{% endif %}
+      </div>
+      <ul class="tp-agenda">
+        {% for a in agenda %}{% set p = a.p %}
+          <li class="{% if a.en_juego %}tp-en-juego{% elif a.terminado %}tp-terminado{% endif %}">
+            <span class="tp-hora">{{ p.fecha_hora.strftime("%H:%M") }}</span>
+            <span class="tp-vs">
+              <span{% if a.terminado and p.ganador_id == p.lado_a_id %} style="font-weight:800; color:var(--text,#fff);"{% endif %}>{{ pareja(p.lado_a) }}</span>
+              <span class="tn-suave">vs</span>
+              <span{% if a.terminado and p.ganador_id == p.lado_b_id %} style="font-weight:800; color:var(--text,#fff);"{% endif %}>{{ pareja(p.lado_b) }}</span>
+              <small>{% if categorias|length > 1 %}{{ a.categoria }} · {% endif %}{{ a.etiqueta }}</small>
+            </span>
+            <span class="tp-der">
+              {% if a.en_juego %}<span class="tp-vivo">En juego</span>{% if a.cancha %} {{ a.cancha }}{% endif %}
+              {% elif a.terminado %}{{ a.sets }}
+              {% elif p.estado == "en_disputa" %}Resultado a confirmar
+              {% else %}{{ a.cancha }}{% endif %}
+            </span>
+          </li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  {% endset %}
+  {% if es_hoy %}{{ bloque_hoy }}{% endif %}
+
+  {# CUADRO, ZONAS E INSCRIPTOS, por categoría #}
+  {% for c in categorias %}
+    <div class="tp-cat" data-cat="{{ c.cat.id }}">
+      {% if c.principal %}
+        {% set nombres = cdr_nombres(comp) %}
+        <section class="tp-sec" id="cuadro-{{ c.cat.id }}" aria-labelledby="h-cuadro-{{ c.cat.id }}" style="margin-bottom:40px;">
+          <div class="tp-sec-cab">
+            <h2 id="h-cuadro-{{ c.cat.id }}">Cuadro{% if categorias|length > 1 %} <span class="tp-cat-nombre">· {{ c.cat.nombre }}</span>{% endif %}</h2>
+            {% if reglas_zonas %}<span>Pasan {{ ["el 1ro", "los 2 primeros", "los 3 primeros", "los 4 primeros"][reglas_zonas.clasifican|int - 1] }} de cada zona</span>{% endif %}
+          </div>
+          {% if c.podio %}{% with podio = c.podio %}{% include "torneos/_podio.html" %}{% endwith %}{% endif %}
+          {% if c.plata %}<p style="margin:0; font-weight:700;">{{ nombres.principal }}</p>{% endif %}
+          {% with rondas = c.principal, tercer = c.tercer %}{% include "torneos/_llave.html" %}{% endwith %}
+          {% if c.plata %}
+            <p style="margin:8px 0 0; font-weight:700;">{{ nombres.plata }}
+              {% if c.campeon_plata %}<span class="tn-campeon" style="margin-left:8px;">Campeones: {{ pareja(c.campeon_plata) }}</span>{% endif %}</p>
+            {% with rondas = c.plata, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}
+          {% endif %}
+          {% if c.consuelo %}
+            <p style="margin:8px 0 0; font-weight:700;">Consuelo</p>
+            {% with rondas = c.consuelo, tercer = none %}{% include "torneos/_llave.html" %}{% endwith %}
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if c.zonas %}
+        <section class="tp-sec" id="zonas-{{ c.cat.id }}" aria-labelledby="h-zonas-{{ c.cat.id }}" style="margin-bottom:40px;">
+          <div class="tp-sec-cab">
+            <h2 id="h-zonas-{{ c.cat.id }}">Zonas{% if categorias|length > 1 %} <span class="tp-cat-nombre">· {{ c.cat.nombre }}</span>{% endif %}</h2>
+            <span>Todos contra todos. Ganar suma {{ reglas_zonas.puntos.gana|int }}{% if reglas_zonas.puntos.bonus_set %}; el que pierde suma {{ reglas_zonas.puntos.bonus_set|int }} por set ganado{% endif %}. ● clasifica</span>
+          </div>
+          {% with zonas = c.zonas, admin = false, clasifican = reglas_zonas.clasifican|int %}{% include "torneos/_zonas.html" %}{% endwith %}
+        </section>
+      {% endif %}
+
+      <section class="tp-sec tp-caja" id="inscriptos-{{ c.cat.id }}" aria-labelledby="h-insc-{{ c.cat.id }}">
+        <div class="tp-sec-cab">
+          <h2 id="h-insc-{{ c.cat.id }}" style="font-family:inherit; font-weight:800; font-size:18px;">Inscriptos{% if categorias|length > 1 %} <span class="tp-cat-nombre">· {{ c.cat.nombre }}</span>{% endif %}</h2>
+          <span>{{ c.inscriptos|length }} {{ ("pareja" if c.cat.modalidad == "dobles" else "jugador") ~ ("" if c.inscriptos|length == 1 else ("s" if c.cat.modalidad == "dobles" else "es")) }}{% if c.libres is not none and abierta %} · {{ c.libres }} lugar{{ "es" if c.libres != 1 }} libre{{ "s" if c.libres != 1 }}{% endif %}</span>
+        </div>
+        {% if c.inscriptos %}
+          <ul class="tp-inscriptos">
+            {% for i in c.inscriptos %}
+              <li><span title="{{ i.jugador1.nombre_completo }}{% if i.jugador2 %} y {{ i.jugador2.nombre_completo }}{% endif %}">{{ i.jugador1.nombre_completo }}{% if i.jugador2 %} / {{ i.jugador2.nombre_completo }}{% endif %}</span>
+                {% if comp.precio and comp.estado == "inscripcion" %}<small class="tn-estado tn-est-{{ 'confirmado' if i.estado_pago == 'confirmado' else 'pendiente' }}" style="font-size:11px;">{{ "confirmado" if i.estado_pago == "confirmado" else "a confirmar" }}</small>{% endif %}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="tp-pie" style="margin-top:4px;">Todavía no hay inscriptos.{% if abierta %} <a href="{{ url_for('torneos.inscripcion', slug=comp.slug) }}">Anotate</a>.{% endif %}</p>
+        {% endif %}
+      </section>
+    </div>
+  {% endfor %}
+
+  {% if not es_hoy %}{{ bloque_hoy }}{% endif %}
+
+  {# CÓMO SE JUEGA #}
+  <div class="tp-dos" id="info">
+    <section class="tp-caja tp-sec" aria-labelledby="h-info" style="gap:12px;">
+      <h2 id="h-info">Cómo se juega</h2>
+      <ul class="tp-lista">
+        {% if reglas_zonas %}<li>Primero zonas de {{ reglas_zonas.tamano|default(3) }}, todos contra todos. Pasan {{ ["el 1ro", "los 2 primeros", "los 3 primeros", "los 4 primeros"][reglas_zonas.clasifican|int - 1] }} de cada zona al cuadro.</li>{% endif %}
+        <li>2 sets con tie-break. Si quedan 1 a 1, súper tie-break a 10.</li>
+        <li>El resultado lo carga cualquiera de las dos parejas desde su enlace personal y la otra lo confirma.</li>
+      </ul>
+      {% if comp.descripcion %}<div style="white-space:pre-line; color:var(--text-2, #c9d5e8); line-height:1.5;">{{ comp.descripcion }}</div>{% endif %}
+      {% if plazos %}
+        <div class="tn-scroll">
+          <table class="tn-tabla">
+            <thead><tr><th>Etapa</th><th>Desde</th><th>Hasta</th></tr></thead>
+            <tbody>
+              {% for nombre, pl in plazos %}
+                <tr><td>{{ nombre }}</td>
+                    <td>{% if pl.desde %}{{ pl.desde[8:] }}/{{ pl.desde[5:7] }}{% endif %}</td>
+                    <td>{% if pl.hasta %}{{ pl.hasta[8:] }}/{{ pl.hasta[5:7] }}{% endif %}</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% endif %}
+    </section>
+    <section class="tp-caja tp-sec" aria-labelledby="h-seguir" style="gap:12px;">
+      <h2 id="h-seguir">Seguir el torneo</h2>
+      <p class="tp-pie">¿Ya estás anotado? Tus partidos, horarios y resultados están en el enlace personal que te llegó por mail. <a href="{{ url_for('torneos.recuperar_enlace') }}">Pedirlo de nuevo</a>.</p>
+      <a class="tp-wa" href="{{ link_compartir }}" target="_blank" rel="noopener">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-13.5 7.8L3 21l1.3-4.4A9 9 0 1 1 21 12z"/></svg>
+        Compartir el torneo
+      </a>
+      {% if ediciones %}
+        <p class="tp-pie" style="margin-top:6px;"><strong style="color:var(--text,#fff);">Otras ediciones:</strong>
+          {% for e in ediciones %}<a href="{{ url_for('torneos.torneo', slug=e.slug) }}">{{ e.nombre }}</a>{% if e.fecha_inicio %} ({{ e.fecha_inicio.strftime("%m/%Y") }}){% endif %}{{ ", " if not loop.last }}{% endfor %}</p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  // La barra queda pegada debajo del menú de la tienda (si el menú es fijo).
+  var barra = document.getElementById("tp-barra");
+  var menu = document.querySelector("header.nav");
+  function acomodar() {
+    var fijo = menu && ["sticky", "fixed"].indexOf(getComputedStyle(menu).position) >= 0;
+    document.documentElement.style.setProperty("--tp-top", (fijo ? menu.getBoundingClientRect().height : 0) + "px");
+    document.documentElement.style.setProperty("--tp-barra", barra.offsetHeight + "px");
+  }
+  acomodar();
+  window.addEventListener("resize", acomodar);
+
+  // Elegir categoría: sin JavaScript se ven todas; con JavaScript, una por vez.
+  var botones = document.querySelectorAll(".tp-cats button");
+  var bloques = document.querySelectorAll(".tp-cat");
+  var enlaces = document.querySelectorAll(".tp-secciones a[data-ir]");
+  function mostrar(id, recordar) {
+    bloques.forEach(function (b) { b.hidden = botones.length > 0 && b.dataset.cat !== id; });
+    botones.forEach(function (b) { b.setAttribute("aria-pressed", b.dataset.cat === id ? "true" : "false"); });
+    enlaces.forEach(function (a) {
+      var destino = document.getElementById(a.dataset.ir + "-" + id);
+      a.href = "#" + a.dataset.ir + "-" + id;
+      a.hidden = !destino;
+    });
+    if (recordar) { try { history.replaceState(null, "", "#cat-" + id); } catch (e) {} }
+  }
+  // #cat-2 abre esa categoría; #zonas-2 (o #cuadro-2, #inscriptos-2) la abre y va a esa parte
+  var pedido = location.hash.match(/^#(?:cat|cuadro|zonas|inscriptos)-(\d+)$/);
+  var inicial = pedido && pedido[1];
+  if (!inicial || !document.querySelector('.tp-cat[data-cat="' + inicial + '"]')) {
+    inicial = bloques.length ? bloques[0].dataset.cat : null;
+  }
+  if (inicial) { mostrar(inicial, false); }
+  if (pedido && !/^#cat-/.test(location.hash)) {
+    var destino = document.getElementById(location.hash.slice(1));
+    if (destino) { destino.scrollIntoView(); }
+  }
+  botones.forEach(function (b) { b.addEventListener("click", function () { mostrar(b.dataset.cat, true); }); });
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+
+{% block title %}Horarios por cancha: {{ comp.nombre }} | SOPI Torneos{% endblock %}
+{% block robots %}noindex,nofollow{% endblock %}
+
+{% block content %}
+{% include "torneos/_estilos.html" %}
+{% include "torneos/_grilla_estilos.html" %}
+<style>
+  .gr-cuerpo { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+  .gr-lista { flex: 1 1 250px; max-width: 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: var(--radio, 14px); padding: 16px; }
+  .gr-lista h2 { margin: 0; font-size: 16px; }
+  .gr-zona-grilla { flex: 999 1 600px; min-width: 0; overflow-x: auto; }
+  .gr-grilla { display: grid; column-gap: 10px; }
+  .gr-hora { font-size: 13px; color: var(--muted, #9fb0cc); padding-top: 8px; border-top: 1px solid var(--line, #1c2b4a); }
+  .gr-celda { border-top: 1px solid var(--line, #1c2b4a); padding: 6px 0; min-height: 96px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+  .gr-celda > .gr-tarjeta { flex: 1; }
+  .gr-libre { flex: 1; min-height: 84px; border-radius: 10px; border: 1px dashed var(--line-2, #2a3d63); background: transparent; color: var(--muted, #9fb0cc); font: inherit; font-size: 13px; cursor: pointer; }
+  .gr-eligiendo .gr-libre { border-color: var(--amarillo, #EAE339); color: var(--amarillo, #EAE339); background: rgba(234, 227, 57, .06); }
+  .gr-libre.gr-encima { background: rgba(234, 227, 57, .18); }
+  @media (hover: hover) and (pointer: fine) { .gr-libre:hover { border-color: var(--text, #fff); color: var(--text, #fff); } }
+  .gr-movible { cursor: grab; }
+  .gr-movible:focus-visible, .gr-libre:focus-visible { outline: 2px solid var(--amarillo, #EAE339); outline-offset: 2px; }
+  .gr-movible[aria-pressed="true"] { outline: 3px solid var(--amarillo, #EAE339); outline-offset: 2px; }
+  .gr-sacar { align-self: flex-end; background: none; border: 0; color: var(--muted, #9fb0cc); font: inherit; font-size: 12px; text-decoration: underline; cursor: pointer; padding: 4px 0; min-height: 24px; }
+  .gr-ayuda { position: sticky; bottom: 12px; z-index: 5; display: none; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 12px 16px; border-radius: 14px; background: var(--amarillo, #EAE339); color: #0b1530; font-weight: 700; }
+  .gr-eligiendo .gr-ayuda { display: flex; }
+  .gr-ayuda button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #0b1530; background: transparent; color: #0b1530; font: inherit; cursor: pointer; }
+  .gr-leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: #c9d5e8; }
+  .gr-leyenda span { display: inline-flex; gap: 6px; align-items: center; }
+  .gr-muestra { width: 14px; height: 14px; border-radius: 4px; padding: 0; gap: 0; }
+  .gr-config { margin-top: 4px; }
+  .gr-config summary { cursor: pointer; font-weight: 700; }
+  .gr-nombres { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+</style>
+<section class="tn-wrap tn-seccion" id="gr-raiz">
+  {% include "torneos/_barra_org.html" %}
+  {% with migas = [("Mis torneos", url_for("torneos.panel")), (comp.nombre, url_for("torneos.competencia_panel", comp_id=comp.id)), ("Horarios por cancha", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
+
+  <div style="display:flex; flex-wrap:wrap; gap:16px 32px; align-items:flex-end; justify-content:space-between; margin:16px 0 18px;">
+    <div>
+      <h1 class="tn-titulo" style="margin-bottom:6px;">Horarios por cancha</h1>
+      <p class="tn-suave" style="margin:0; max-width:62ch;">
+        {{ g.canchas|length }} cancha{{ "s" if g.canchas|length != 1 }}, turnos de {{ cfg.turno }} minutos de {{ cfg.desde }} a {{ cfg.hasta }}.
+        Elegí un partido y tocá un turno libre, o dejá que Sopi los ordene sin superponer parejas.
+      </p>
+    </div>
+    <div class="tn-acciones" style="display:flex; flex-wrap:wrap; gap:10px;">
+      <a class="tn-boton tn-boton-sec" href="{{ url_for('torneos.grilla_publica', slug=comp.slug, dia=dia.isoformat()) }}" target="_blank" rel="noopener">Ver como pareja</a>
+      <a class="tn-boton tn-wa" href="{{ wa }}" target="_blank" rel="noopener">Mandar por WhatsApp</a>
+      <form method="post" action="{{ url_for('torneos.grilla_ordenar', comp_id=comp.id) }}" style="margin:0;">
+        <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+        <button class="tn-boton" {% if not pendientes %}disabled title="No hay partidos sin horario"{% endif %}>Ordenar automáticamente</button>
+      </form>
+    </div>
+  </div>
+
+  {% if error %}<p class="tn-error" role="alert">{{ error }}</p>{% endif %}
+  {% if ok %}<p class="tn-ok" role="status">{{ ok }}</p>{% endif %}
+  {% if not canchas_cargadas %}<p class="tn-error" style="background:rgba(234,227,57,.10); border-color:var(--amarillo); color:inherit;">
+    Usamos {{ g.canchas|length }} canchas de ejemplo. Abrí <strong>Canchas y turnos</strong> y cargá las que tiene el club.</p>{% endif %}
+
+  <div style="display:flex; flex-wrap:wrap; gap:12px 24px; align-items:center; justify-content:space-between; margin-bottom:16px;">
+    <nav class="gr-dias" aria-label="Día">
+      {% for d in dias %}
+        {% set n = por_dia.get(d, 0) %}
+        <a class="gr-dia" href="{{ url_for('torneos.grilla_panel', comp_id=comp.id, dia=d.isoformat()) }}" {% if d == dia %}aria-current="page"{% endif %}>
+          <strong>{{ nombres_dia[d.weekday()] }} {{ d.day }}</strong>
+          <small>{{ n }} partido{{ "s" if n != 1 }}</small>
+        </a>
+      {% endfor %}
+    </nav>
+    {% if tono|length > 1 %}
+      <div class="gr-leyenda">
+        {% for nombre, k in tono.items() %}<span><span class="gr-tarjeta gr-tono-{{ k }} gr-muestra" aria-hidden="true"></span>{{ nombre }}</span>{% endfor %}
+        <span><span class="gr-muestra" aria-hidden="true" style="box-shadow:0 0 0 2px var(--amarillo);"></span>En juego</span>
+        <span><span class="gr-muestra" aria-hidden="true" style="box-shadow:0 0 0 2px var(--lime);"></span>Revisar horario</span>
+      </div>
+    {% endif %}
+  </div>
+
+  {% if con_conflictos %}<p class="tn-error" style="background:rgba(229,126,60,.12); border-color:var(--lime); color:inherit;">
+    {{ con_conflictos }} partido{{ "s" if con_conflictos != 1 }} de este día {{ "tienen" if con_conflictos != 1 else "tiene" }} un problema de horario: están marcados en naranja.</p>{% endif %}
+
+  <div class="gr-cuerpo">
+    <aside class="gr-lista" aria-labelledby="gr-sin">
+      <div style="display:flex; justify-content:space-between; align-items:baseline;">
+        <h2 id="gr-sin">Sin horario</h2>
+        <span class="tn-suave gr-num" style="font-size:13px;">{{ pendientes|length }} partido{{ "s" if pendientes|length != 1 }}</span>
+      </div>
+      {% if pendientes %}
+        <p class="tn-suave" style="margin:0; font-size:13px;">Tocá un partido y después un turno libre. En la compu también podés arrastrarlo.</p>
+        {% for t in pendientes %}{% with mover = true %}{% include "torneos/_grilla_tarjeta.html" %}{% endwith %}{% endfor %}
+      {% else %}
+        <p class="tn-suave" style="margin:0; font-size:13px;">Todos los partidos con rivales definidos tienen horario. Cuando se definan los de la ronda siguiente, aparecen acá.</p>
+      {% endif %}
+
+      {% if g.fuera %}
+        <h2 style="margin-top:10px;">Fuera de la grilla</h2>
+        <p class="tn-suave" style="margin:0; font-size:13px;">Tienen horario este día pero no coinciden con un turno o una cancha. Movelos a un turno libre.</p>
+        {% for t in g.fuera %}
+          {% with mover = true %}{% include "torneos/_grilla_tarjeta.html" %}{% endwith %}
+          <span class="tn-suave" style="font-size:12px; margin-top:-4px;">{{ t.p.fecha_hora.strftime("%H:%M") }}{% if t.p.cancha %}, cancha {{ t.p.cancha }}{% endif %}</span>
+        {% endfor %}
+      {% endif %}
+    </aside>
+
+    <div class="gr-zona-grilla">
+      {% if g.filas %}
+      <div class="gr-grilla" style="grid-template-columns: 52px repeat({{ g.canchas|length }}, minmax(170px, 1fr)); min-width: {{ 62 + 180 * g.canchas|length }}px;">
+        <span></span>
+        {% for c in g.canchas %}
+          <div class="gr-cabeza">
+            {% include "torneos/_cancha_svg.html" %}
+            <div class="gr-cabeza-nombre"><strong>{{ c.nombre }}</strong>{% if c.detalle %}<span>{{ c.detalle }}</span>{% endif %}</div>
+          </div>
+        {% endfor %}
+        {% for fila in g.filas %}
+          <span class="gr-hora gr-num">{{ fila.hora.strftime("%H:%M") }}</span>
+          {% for celda in fila.celdas %}
+            <div class="gr-celda">
+              {% if celda.t %}
+                {% with t = celda.t, mover = true %}{% include "torneos/_grilla_tarjeta.html" %}{% endwith %}
+                {% if celda.t.mover %}
+                  <form method="post" action="{{ url_for('torneos.grilla_quitar', comp_id=comp.id) }}" style="margin:0; display:flex; justify-content:flex-end;">
+                    <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+                    <input type="hidden" name="partido_id" value="{{ celda.t.p.id }}">
+                    <button class="gr-sacar">Sacar de la grilla</button>
+                  </form>
+                {% endif %}
+              {% else %}
+                <button type="button" class="gr-libre" data-hora="{{ fila.hora.strftime('%Y-%m-%dT%H:%M') }}" data-cancha="{{ celda.cancha.numero }}"
+                        aria-label="Turno libre: {{ celda.cancha.nombre }} a las {{ fila.hora.strftime('%H:%M') }}">Turno libre</button>
+              {% endif %}
+            </div>
+          {% endfor %}
+        {% endfor %}
+      </div>
+      {% else %}
+        <p class="tn-suave">Con estos horarios no entra ningún turno. Revisá <strong>Canchas y turnos</strong>.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="gr-ayuda" role="status" aria-live="polite">
+    <span id="gr-ayuda-texto">Ahora tocá un turno libre.</span>
+    <button type="button" id="gr-cancelar">Cancelar</button>
+  </div>
+
+  <form id="gr-asignar" method="post" action="{{ url_for('torneos.grilla_asignar', comp_id=comp.id) }}" hidden>
+    <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+    <input type="hidden" name="partido_id">
+    <input type="hidden" name="hora">
+    <input type="hidden" name="cancha">
+  </form>
+
+  <div class="tn-caja" style="margin-top:20px; display:flex; flex-direction:column; gap:12px;">
+    <div style="display:flex; flex-wrap:wrap; gap:8px 24px; justify-content:space-between; align-items:center;">
+      <span class="tn-suave">Descanso mínimo entre partidos de la misma pareja: {{ cfg.descanso }} minutos.</span>
+      <form method="post" action="{{ url_for('torneos.grilla_avisar', comp_id=comp.id) }}" style="margin:0;"
+            onsubmit="return confirm('¿Mandar un mail a cada pareja con su horario de este día?');">
+        <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+        <button class="tn-boton tn-boton-sec tn-boton-chico">Avisar por mail los horarios de este día</button>
+      </form>
+    </div>
+    <details class="gr-config" id="config" {% if abrir_config or not canchas_cargadas %}open{% endif %}>
+      <summary>Canchas y turnos</summary>
+      <form method="post" action="{{ url_for('torneos.grilla_config', comp_id=comp.id) }}" class="tn-form" style="margin-top:14px;">
+        <input type="hidden" name="dia" value="{{ dia.isoformat() }}">
+        <div class="tn-dos">
+          <label>Canchas del club
+            <select name="canchas" id="gr-cant">
+              {% for n in range(1, 21) %}<option value="{{ n }}" {% if n == g.canchas|length %}selected{% endif %}>{{ n }} cancha{{ "s" if n != 1 }}</option>{% endfor %}
+            </select></label>
+          <label>Duración de cada turno
+            <select name="turno">
+              {% for m in (60, 75, 90, 105, 120) %}<option value="{{ m }}" {% if m == cfg.turno %}selected{% endif %}>{{ m }} minutos</option>{% endfor %}
+              {% if cfg.turno not in (60, 75, 90, 105, 120) %}<option value="{{ cfg.turno }}" selected>{{ cfg.turno }} minutos</option>{% endif %}
+            </select></label>
+          <label>Primer turno <input type="time" name="desde" value="{{ cfg.desde }}" required step="900"></label>
+          <label>Cierran las canchas <small>(00:00 es medianoche)</small><input type="time" name="hasta" value="{{ cfg.hasta }}" required step="900"></label>
+          <label>Descanso mínimo de una pareja entre partidos
+            <select name="descanso">
+              {% for m in (0, 15, 30, 45, 60, 90) %}<option value="{{ m }}" {% if m == cfg.descanso %}selected{% endif %}>{{ m }} minutos</option>{% endfor %}
+              {% if cfg.descanso not in (0, 15, 30, 45, 60, 90) %}<option value="{{ cfg.descanso }}" selected>{{ cfg.descanso }} minutos</option>{% endif %}
+            </select></label>
+        </div>
+        <fieldset style="border:0; padding:0; margin:0;">
+          <legend style="font-weight:600; font-size:14px; margin-bottom:8px;">Nombre de cada cancha <small class="tn-suave" style="font-weight:400;">(opcional, ej. Central o Techada)</small></legend>
+          <div class="gr-nombres">
+            {% for k in range(1, 21) %}
+              <label data-cancha-n="{{ k }}" {% if k > g.canchas|length %}hidden{% endif %}><span>Cancha {{ k }}</span>
+                <input name="nombre_{{ k }}" maxlength="20" value="{{ cfg.nombres[k - 1] if k - 1 < cfg.nombres|length else '' }}"></label>
+            {% endfor %}
+          </div>
+        </fieldset>
+        <div><button class="tn-boton">Guardar canchas y turnos</button></div>
+      </form>
+    </details>
+  </div>
+</section>
+
+<script>
+(function () {
+  var raiz = document.getElementById('gr-raiz');
+  var form = document.getElementById('gr-asignar');
+  var elegido = null;
+
+  function elegir(tarjeta) {
+    if (elegido) elegido.setAttribute('aria-pressed', 'false');
+    elegido = tarjeta;
+    if (tarjeta) {
+      tarjeta.setAttribute('aria-pressed', 'true');
+      raiz.classList.add('gr-eligiendo');
+      var libre = raiz.querySelector('.gr-libre');
+      if (libre && window.matchMedia('(pointer: coarse)').matches) libre.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    } else {
+      raiz.classList.remove('gr-eligiendo');
+    }
+  }
+
+  function poner(partido, libre) {
+    form.partido_id.value = partido;
+    form.hora.value = libre.dataset.hora;
+    form.cancha.value = libre.dataset.cancha;
+    form.submit();
+  }
+
+  raiz.querySelectorAll('.gr-movible').forEach(function (t) {
+    t.addEventListener('click', function () { elegir(elegido === t ? null : t); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); elegir(elegido === t ? null : t); }
+      if (e.key === 'Escape') elegir(null);
+    });
+    t.addEventListener('dragstart', function (e) {
+      e.dataTransfer.setData('text/plain', t.dataset.partido);
+      e.dataTransfer.effectAllowed = 'move';
+      elegir(t);
+    });
+    t.addEventListener('dragend', function () { if (!form.partido_id.value) elegir(null); });
+  });
+
+  raiz.querySelectorAll('.gr-libre').forEach(function (libre) {
+    libre.addEventListener('click', function () {
+      if (elegido) poner(elegido.dataset.partido, libre);
+      else {
+        document.getElementById('gr-ayuda-texto').textContent = 'Primero elegí un partido de la lista "Sin horario" o uno de la grilla.';
+        raiz.classList.add('gr-eligiendo');
+      }
+    });
+    libre.addEventListener('dragover', function (e) { e.preventDefault(); libre.classList.add('gr-encima'); });
+    libre.addEventListener('dragleave', function () { libre.classList.remove('gr-encima'); });
+    libre.addEventListener('drop', function (e) {
+      e.preventDefault();
+      var id = e.dataTransfer.getData('text/plain');
+      if (id) poner(id, libre);
+    });
+  });
+
+  document.getElementById('gr-cancelar').addEventListener('click', function () {
+    document.getElementById('gr-ayuda-texto').textContent = 'Ahora tocá un turno libre.';
+    elegir(null);
+  });
+
+  var cant = document.getElementById('gr-cant');
+  if (cant) cant.addEventListener('change', function () {
+    document.querySelectorAll('[data-cancha-n]').forEach(function (l) { l.hidden = +l.dataset.canchaN > +cant.value; });
+  });
+})();
+</script>
+{% endblock %}

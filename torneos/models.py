@@ -119,7 +119,7 @@ class Competencia(db.Model):
     pide_publicar = db.Column(db.Boolean, nullable=False, default=False)   # espera que Sopi apruebe la cuenta
     nombre = db.Column(db.String(150), nullable=False)
     slug = db.Column(db.String(160), unique=True, nullable=False)
-    deporte = db.Column(db.String(20), nullable=False, default="Tenis")
+    deporte = db.Column(db.String(20), nullable=False, default="Pádel")
     sede = db.Column(db.String(150), default="")
     localidad = db.Column(db.String(100), default="")
     descripcion = db.Column(db.Text, default="")
@@ -157,7 +157,7 @@ class Categoria(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     competencia_id = db.Column(db.Integer, db.ForeignKey("torneo_competencia.id"), nullable=False)
     nombre = db.Column(db.String(80), nullable=False)
-    modalidad = db.Column(db.String(10), nullable=False, default="singles")  # singles | dobles
+    modalidad = db.Column(db.String(10), nullable=False, default="dobles")  # pádel: siempre dobles (pareja fija)
     cupo = db.Column(db.Integer)                 # vacío = sin cupo
     orden = db.Column(db.Integer, nullable=False, default=0)
 

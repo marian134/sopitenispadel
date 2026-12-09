@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Tienda de pádel y tenis en Quilmes y Zona Sur | SOPI Sports{% endblock %}
+{% block meta_description %}Paletas de pádel, raquetas, pelotas y accesorios con entrega gratis a domicilio en {{ zona_gratis }}. Retiro en Quilmes y envíos a todo el país.{% endblock %}
+
+{% block content %}
+<style>
+  .zs { max-width: 920px; margin: 0 auto; padding: 32px 16px 56px; display: flex; flex-direction: column; gap: 36px; }
+  .zs h1 { font-size: clamp(1.7rem, 5vw, 2.6rem); line-height: 1.15; margin: 0 0 12px; text-wrap: balance; }
+  .zs h2 { font-size: clamp(1.25rem, 3.6vw, 1.6rem); margin: 0 0 14px; }
+  .zs p { line-height: 1.6; margin: 0 0 12px; max-width: 68ch; }
+  .zs-lead { font-size: 1.08rem; opacity: .9; }
+  .zs-localidades { display: flex; flex-wrap: wrap; gap: 10px; list-style: none; padding: 0; margin: 0 0 14px; }
+  .zs-localidades li { border: 2px solid #74946E; border-radius: 999px; padding: 8px 16px; font-weight: 700; }
+  .zs-pasos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+  .zs-paso { border: 1px solid rgba(127,127,127,.3); border-radius: 14px; padding: 18px; }
+  .zs-paso strong { display: block; font-size: 1.05rem; margin-bottom: 6px; }
+  .zs-paso p { margin: 0; font-size: .96rem; }
+  .zs-categorias { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+  .zs-categorias a { display: block; text-align: center; padding: 16px 12px; border-radius: 12px; background: #144280; color: #fff; font-weight: 700; text-decoration: none; }
+  .zs-categorias a:hover, .zs-categorias a:focus-visible { background: #E57E3C; }
+  .zs-cta { display: inline-block; margin-top: 6px; padding: 14px 22px; border-radius: 999px; background: #E57E3C; color: #fff; font-weight: 800; text-decoration: none; }
+  .zs details { border-top: 1px solid rgba(127,127,127,.3); padding: 12px 0; }
+  .zs summary { cursor: pointer; font-weight: 700; }
+  .zs details p { margin-top: 8px; }
+</style>
+
+<div class="zs">
+  <header>
+    <h1>Tienda de pádel y tenis en Quilmes y Zona Sur</h1>
+    <p class="zs-lead">Somos SOPI Sports, de Quilmes. Vendemos paletas de pádel, raquetas, pelotas, overgrips, bolsos e indumentaria, y te lo llevamos a tu casa sin cargo si vivís en la zona.</p>
+  </header>
+
+  <section>
+    <h2>Entrega gratis a domicilio</h2>
+    <p>Llevamos tu compra sin cargo y sin monto mínimo a estas localidades:</p>
+    <ul class="zs-localidades">
+      {% for loc in zona_gratis.replace(" y ", ", ").split(", ") %}<li>{{ loc }}</li>{% endfor %}
+    </ul>
+    <p>Al comprar ponés tu código postal y la web te muestra la entrega gratis sola.</p>
+  </section>
+
+  <section>
+    <h2>Cómo podés recibir tu compra</h2>
+    <div class="zs-pasos">
+      <div class="zs-paso"><strong>Entrega en Zona Sur</strong><p>Gratis en las localidades de arriba.</p></div>
+      <div class="zs-paso"><strong>Retiro en Quilmes</strong><p>Sin cargo. Coordinamos día y horario por WhatsApp.</p></div>
+      <div class="zs-paso"><strong>Resto del país</strong><p>Por Correo Argentino. El costo se calcula con tu código postal.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Qué buscás</h2>
+    <div class="zs-categorias">
+      <a href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">Paletas de pádel</a>
+      <a href="{{ url_for('catalogo', deporte_slug='padel', categoria='Pelotas') }}">Pelotas de pádel</a>
+      <a href="{{ url_for('catalogo', deporte_slug='tenis', categoria='Raquetas') }}">Raquetas de tenis</a>
+      <a href="{{ url_for('catalogo', deporte_slug='tenis', categoria='Pelotas') }}">Pelotas de tenis</a>
+      <a href="{{ url_for('catalogo', deporte_slug='padel', categoria='Overgrips') }}">Overgrips</a>
+      <a href="{{ url_for('catalogo', deporte_slug='padel', categoria='Accesorios') }}">Paleteros y bolsos</a>
+    </div>
+  </section>
+
+  <section>
+    <h2>¿No sabés qué paleta elegir?</h2>
+    <p>Cada paleta de la web tiene su ficha técnica con forma, peso, balance y núcleo. Si igual tenés dudas, escribinos y te ayudamos a elegir según tu nivel y cómo jugás.</p>
+    <a class="zs-cta" href="{{ negocio.whatsapp_url }}" target="_blank" rel="noopener">Escribinos por WhatsApp</a>
+  </section>
+
+  <section>
+    <h2>Preguntas frecuentes</h2>
+    <details><summary>¿La entrega gratis tiene un monto mínimo?</summary><p>No. En {{ zona_gratis }} la entrega es gratis en cualquier compra.</p></details>
+    <details><summary>¿Puedo pagar por transferencia?</summary><p>Sí, y tenés descuento pagando por transferencia. También aceptamos Mercado Pago.</p></details>
+    <details><summary>¿Tienen cajas de pelotas para profes y clubes?</summary><p>Sí, tenemos cajas de tubos de pelotas de pádel y de tenis para profes, clubes y torneos.</p></details>
+  </section>
+</div>
+{% endblock %}

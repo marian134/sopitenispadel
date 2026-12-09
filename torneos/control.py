@@ -15,6 +15,7 @@ from difflib import SequenceMatcher
 
 from flask import current_app, request, url_for
 
+from .acceso import con_acceso
 from .models import Organizador, PLAN_GRATIS
 from .util import enviar_mail, link_whatsapp
 
@@ -203,7 +204,7 @@ def avisar_aprobado(org, publicados):
     else:
         detalle = "Ya podés publicar tus torneos desde el panel."
     cuerpo = (f"¡Hola {org.nombre}!\n\nAprobamos tu cuenta de SOPI Torneos. {detalle}\n\n"
-              + url_for("torneos.panel", _external=True) + "\n\nCualquier duda, escribinos.\nSOPI Tenis y Pádel")
+              + con_acceso(url_for("torneos.panel", _external=True)) + "\n\nCualquier duda, escribinos.\nSOPI Tenis y Pádel")
     try:
         return enviar_mail(org.email, "Tu cuenta de SOPI Torneos está aprobada", cuerpo)
     except Exception:

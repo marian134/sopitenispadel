@@ -85,6 +85,12 @@ def quienes_somos():
     )
 
 
+@app.route("/padel-tenis-quilmes-zona-sur")
+def zona_sur():
+    """Página para las búsquedas por zona: tienda de pádel y tenis en Quilmes y Zona Sur."""
+    return render_template("zona_sur.html", **obtener_contexto_base())
+
+
 if not SECRET_KEY:
     if ES_PRODUCCION:
         # La clave por defecto es pública (está en el repo): con ella cualquiera
@@ -501,6 +507,20 @@ BLACK_FRIDAY = {
     "descuento_paletas": 0.10,
     "categoria": "Paletas",
 }
+
+
+# Navidad: la sección de regalos se muestra sola entre estas fechas.
+# Las fechas límite son las sugeridas en el calendario: confirmarlas con el Correo y el reparto.
+NAVIDAD = {
+    "desde": datetime(2026, 12, 1, 0, 0, tzinfo=HORA_ARGENTINA),
+    "hasta": datetime(2026, 12, 25, 0, 0, tzinfo=HORA_ARGENTINA),
+    "limite_zona": "lunes 22 de diciembre",
+    "limite_correo": "viernes 18 de diciembre",
+}
+
+
+def navidad_activa():
+    return NAVIDAD["desde"] <= ahora_argentina() < NAVIDAD["hasta"]
 
 
 def ahora_argentina():
@@ -1499,9 +1519,69 @@ SEO_CATALOGO = {
 }
 
 
+# Textos propios de las categorías más buscadas (título, descripción e introducción).
+# La entrega gratis en Zona Sur sale de ZONA_GRATIS_TEXTO para no quedar desactualizada.
+SEO_CATEGORIAS = {
+    ("padel", "Paletas"): {
+        "title": "Paletas de pádel Nox, Adidas, Bullpadel y más | SOPI Sports",
+        "desc": "Paletas de pádel Nox, Adidas, Bullpadel, Siux y más, con ficha técnica de cada una. Entrega gratis en Quilmes y Zona Sur y envíos a todo el país.",
+        "intro": "Paletas de pádel de las mejores marcas, con la ficha técnica de cada una para que compares forma, peso, balance y núcleo antes de elegir. Si no sabés cuál te conviene, filtrá por nivel y tipo de juego o escribinos por WhatsApp.",
+    },
+    ("padel", "Pelotas"): {
+        "title": "Pelotas de pádel: tubos, packs y cajas | SOPI Sports",
+        "desc": "Pelotas de pádel Head, Bullpadel y más: tubos sueltos, packs y cajas para profes y clubes. Entrega gratis en Quilmes y Zona Sur.",
+        "intro": "Tubos de pelotas de pádel sueltos, packs de 3 tubos con descuento y cajas para profes, clubes y torneos.",
+    },
+    ("padel", "Overgrips"): {
+        "title": "Overgrips de pádel | SOPI Sports",
+        "desc": "Overgrips de pádel sueltos, en packs y en cajas. Entrega gratis en Quilmes y Zona Sur y envíos a todo el país.",
+        "intro": "Overgrips sueltos, en packs de 3 y en cajas. Si jugás seguido, conviene cambiarlo cada pocas semanas: cuando se pone liso, la paleta se resbala.",
+    },
+    ("padel", "Accesorios"): {
+        "title": "Paleteros, bolsos y accesorios de pádel | SOPI Sports",
+        "desc": "Paleteros, bolsos, mochilas y accesorios de pádel. Entrega gratis en Quilmes y Zona Sur y envíos a todo el país.",
+        "intro": "Paleteros, bolsos, mochilas y bandoleras para llevar todo a la cancha, y accesorios para cuidar la paleta.",
+    },
+    ("tenis", "Raquetas"): {
+        "title": "Raquetas de tenis Head, Wilson, Babolat y más | SOPI Sports",
+        "desc": "Raquetas de tenis Head, Wilson, Babolat y más. Entrega gratis en Quilmes y Zona Sur y envíos a todo el país.",
+        "intro": "Raquetas de tenis para empezar, entrenar y competir. Si no sabés cuál elegir, escribinos por WhatsApp y te ayudamos según tu nivel.",
+    },
+    ("tenis", "Pelotas"): {
+        "title": "Pelotas de tenis: tubos, packs y cajas | SOPI Sports",
+        "desc": "Pelotas de tenis Head, Wilson y más: tubos, packs y cajas para profes y clubes. Entrega gratis en Quilmes y Zona Sur.",
+        "intro": "Tubos de pelotas de tenis para jugar y entrenar, packs de 3 tubos con descuento y cajas para profes, clubes y torneos.",
+    },
+}
+
+# Marcas de paletas y raquetas: título y texto armados con la marca
+SEO_MARCA = {
+    "Paletas": {
+        "title": "Paletas {sub} de pádel | Precios y envío | SOPI Sports",
+        "intro": "Todas las paletas {sub} que tenemos, con su ficha técnica: forma, peso, balance y núcleo. Elegí por nivel y tipo de juego, y pagá por transferencia con descuento.",
+    },
+    "Raquetas": {
+        "title": "Raquetas {sub} de tenis | Precios y envío | SOPI Sports",
+        "intro": "Las raquetas {sub} que tenemos para jugar y entrenar. Si dudás entre modelos, escribinos por WhatsApp.",
+    },
+}
+
+# Direcciones que la gente escribe y no existen: llevan a la categoría
+ALIAS_CATALOGO = {
+    "paletas": ("padel", "Paletas"),
+    "palas": ("padel", "Paletas"),
+    "raquetas": ("tenis", "Raquetas"),
+}
+
+
+def _zona_corta():
+    return "Entrega gratis en Quilmes y Zona Sur"
+
+
 def seo_catalogo(deporte_slug, categoria="", marca="", categorias=(), marcas=(), sub=""):
     seo = dict(SEO_CATALOGO[deporte_slug])
     deporte = "pádel" if deporte_slug == "padel" else "tenis"
+    categoria_original = categoria if categoria in categorias else ""
 
     # Solo se personaliza con valores que existen: evita títulos con texto arbitrario de la URL
     categoria = categoria if (categoria in categorias or categoria == "Indumentaria") else ""
@@ -1516,8 +1596,16 @@ def seo_catalogo(deporte_slug, categoria="", marca="", categorias=(), marcas=(),
         nombre = f"{categoria or 'Productos'}{(' ' + marca) if marca else ''} de {deporte}"
         seo["title"] = f"{nombre} | SOPI Sports"
         seo["h1"] = nombre
-        seo["desc"] = f"{nombre} con envíos a todo el país. Comprá online en SOPI Sports."
-        seo["intro"] = ""  # el texto largo queda solo en la página principal del deporte
+        seo["desc"] = f"{nombre} en SOPI Sports. {_zona_corta()} y envíos a todo el país."
+        seo["intro"] = ""
+
+        propio = SEO_CATEGORIAS.get((deporte_slug, categoria_original)) if not marca else None
+        if propio and not sub:
+            seo.update(propio)
+        elif propio and sub and categoria_original in SEO_MARCA:
+            plantilla = SEO_MARCA[categoria_original]
+            seo["title"] = plantilla["title"].format(sub=sub)
+            seo["intro"] = plantilla["intro"].format(sub=sub)
     return seo
 
 
@@ -1587,6 +1675,7 @@ def portada():
         bloques=bloques_portada(),
         paletas_bf=paletas_black_friday(8) if estado_black_friday() else [],
         combos=combos_para_mostrar(),
+        navidad=NAVIDAD if navidad_activa() else None,
         **contexto
     )
 
@@ -1656,6 +1745,9 @@ def black_friday_pagina():
 def catalogo(deporte_slug):
 
     if deporte_slug not in NAV_DEPORTES:
+        alias = ALIAS_CATALOGO.get(deporte_slug.lower())
+        if alias:
+            return redirect(url_for("catalogo", deporte_slug=alias[0], categoria=alias[1]), 301)
         abort(404)
 
     filtros = {
@@ -3213,7 +3305,7 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    rutas = ["/", "/catalogo/tenis", "/catalogo/padel", url_for("quienes_somos")]
+    rutas = ["/", "/catalogo/tenis", "/catalogo/padel", url_for("quienes_somos"), url_for("zona_sur")]
 
     # Una URL por categoría que tenga productos (ej: /catalogo/padel?categoria=Palas)
     slug_por_deporte = {nombre: slug for slug, nombre in NAV_DEPORTES.items()}
@@ -3228,6 +3320,17 @@ def sitemap():
         if slug and categoria:
             rutas.append(f"/catalogo/{slug}?categoria={quote(categoria)}")
 
+    # Marcas de paletas y raquetas (ej: /catalogo/padel?categoria=Paletas&sub=Nox)
+    for categoria in SEO_MARCA:
+        productos_cat = Producto.query.filter(Producto.categoria == categoria, Producto.stock > 0, con_foto()).all()
+        por_deporte = {}
+        for p in productos_cat:
+            por_deporte.setdefault(p.deporte, []).append(p)
+        for deporte, lista in por_deporte.items():
+            slug = slug_por_deporte.get(deporte)
+            for sub in subcategorias_de(lista).get(categoria, []):
+                rutas.append(f"/catalogo/{slug}?categoria={quote(categoria)}&sub={quote(sub)}")
+
     rutas += [
         url_for("producto_detalle", slug=slug)
         for (slug,) in db.session.query(Producto.slug)
@@ -3241,7 +3344,7 @@ def sitemap():
     xml = ['<?xml version="1.0" encoding="UTF-8"?>',
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for ruta in rutas:
-        xml.append(f"  <url><loc>{URL_PUBLICA}{ruta}</loc></url>")
+        xml.append(f"  <url><loc>{escape(URL_PUBLICA + ruta)}</loc></url>")
     xml.append("</urlset>")
 
     return Response("\n".join(xml), mimetype="application/xml")
@@ -3258,9 +3361,19 @@ def admin_requerido(vista):
     @wraps(vista)
     def envoltura(*args, **kwargs):
         if not session.get("admin"):
+            if request.method == "GET":
+                return redirect(url_for("admin_login", volver=request.full_path.rstrip("?")))
             return redirect(url_for("admin_login"))
         return vista(*args, **kwargs)
     return envoltura
+
+
+def destino_admin(valor):
+    """Solo deja volver a páginas del admin de este sitio (nada de //otro-sitio)."""
+    valor = (valor or "").strip()
+    if valor.startswith("/admin/") and "//" not in valor and "\\" not in valor:
+        return valor
+    return None
 
 
 @app.route("/admin/login", methods=["GET", "POST"])
@@ -3279,7 +3392,7 @@ def admin_login():
             clave = next(iter(request.form.values()), "")
         if ADMIN_PASSWORD and hmac.compare_digest(clave.encode(), ADMIN_PASSWORD.encode()):
             session["admin"] = True
-            return redirect(url_for("admin_pedidos"))
+            return redirect(destino_admin(request.args.get("volver")) or url_for("admin_pedidos"))
         error = "Contraseña incorrecta."
 
     contexto = obtener_contexto_base()

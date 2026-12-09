@@ -9,6 +9,7 @@
   <div class="tn-hero" style="padding-top:16px;">
     <span class="tn-etiqueta">Acceso privado</span>
     <h1>Entrar a Torneos</h1>
+    <p>Torneos está en etapa de prueba. Escribí la palabra secreta que te pasó SOPI y entrás directo.</p>
   </div>
   <div class="tn-caja">
     {% if sin_llave %}
@@ -18,6 +19,7 @@
       <p class="tn-error">{{ error }}</p>
     {% endif %}
     <form method="post" action="/torneos/llave" class="tn-form">
+      {% if ir %}<input type="hidden" name="ir" value="{{ ir }}">{% endif %}
       <label>Palabra secreta
         <input type="text" name="palabra" required autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" autofocus></label>
       <button class="tn-boton" type="submit">Entrar</button>

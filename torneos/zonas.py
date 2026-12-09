@@ -1,8 +1,8 @@
 """Fase de zonas (grupos todos contra todos) antes del cuadro.
 
 - El organizador elige el tamaño de las zonas (3, 4 o 5) y cuántos pasan al
-  cuadro por zona. Si los jugadores no alcanzan, algunas zonas quedan con uno
-  menos (en las planillas de los clubes figura como "Libre").
+  cuadro por zona. Si no da justo, algunas zonas quedan con una pareja más
+  (zonas de 3 y alguna de 4), para que nadie juegue un solo partido de zona.
 - Los cabezas de serie se reparten uno por zona; el resto se sortea.
 - Cada zona juega todos contra todos, ordenado en fechas (#1, #2, #3...).
 - Tabla por zona: PJ, PG, PP, sets, games y puntos con la escala del torneo
@@ -76,10 +76,13 @@ def repartir(jugadores, tamano, rng=None):
     rng = rng or random.Random()
     n = len(jugadores)
     if n < 2:
-        raise ValueError("Hacen falta al menos 2 jugadores para armar las zonas.")
-    cantidad = max(1, math.ceil(n / tamano))
-    if n / cantidad < 2:               # que ninguna zona quede de un solo jugador
-        cantidad = max(1, n // 2)
+        raise ValueError("Hacen falta al menos 2 parejas con el pago confirmado para armar las zonas.")
+    # si no da justo, las que sobran se suman a otras zonas (quedan zonas de tamano + 1):
+    # así ninguna queda más chica y todas las parejas juegan al menos tamano - 1 partidos
+    cantidad = max(1, n // tamano)
+    if n - cantidad * tamano > cantidad and tamano - 1 >= 3:
+        # sobran demasiadas para sumar una por zona: mejor alguna zona con una menos
+        cantidad = math.ceil(n / tamano)
     cabezas = sorted([i for i in jugadores if i.siembra], key=lambda i: i.siembra)[:cantidad]
     resto = [i for i in jugadores if i not in cabezas]
     rng.shuffle(resto)

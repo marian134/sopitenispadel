@@ -7,6 +7,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 
 from models import db
 from . import control
+from .acceso import con_acceso
 from .bp import bp, contexto, WHATSAPP_SOPI
 from .models import Organizador, PLAN_PAGO, PRECIO_POR_INSCRIPTO
 from .util import (
@@ -136,7 +137,7 @@ def olvide_clave():
         email = (request.form.get("email") or "").strip().lower()
         org = Organizador.query.filter_by(email=email).first()
         if org and org.activo:
-            link = url_for("torneos.nueva_clave", token=_token_clave(org), _external=True)
+            link = con_acceso(url_for("torneos.nueva_clave", token=_token_clave(org), _external=True))
             ok = enviar_mail(org.email, "Cambiar tu contraseña de SOPI Torneos",
                              f"Hola {org.nombre}!\n\nPara elegir una contraseña nueva entrá a este link "
                              f"(vale 2 horas):\n{link}\n\nSi no lo pediste, ignorá este mail.")

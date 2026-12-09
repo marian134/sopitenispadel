@@ -73,15 +73,84 @@
 <section class="home-hero home-hero-corto">
     <div class="home-hero-content">
         <div class="home-hero-copy">
-            <span class="home-eyebrow">TIENDA ONLINE DE TENIS Y PÁDEL EN ARGENTINA</span>
-            <h1>TU JUEGO. <br>TU <span>DEPORTE.</span></h1>
+            <span class="home-eyebrow">TIENDA DE PÁDEL Y TENIS · QUILMES Y TODO EL PAÍS</span>
+            <h1>PALETAS DE PÁDEL <br>Y TODO PARA TU <span>TENIS.</span></h1>
             <p>
-                Paletas, raquetas, pelotas y accesorios de tenis y pádel
-                para jugar, entrenar y competir. Envíos a todo el país.
+                Nox, Adidas, Bullpadel, Head y más. Te lo llevamos gratis a tu casa en Quilmes
+                y Zona Sur, y enviamos a todo el país.
             </p>
+            <ul class="hero-oferta">
+                <li><a href="{{ url_for('zona_sur') }}"><i class="fas fa-truck"></i> Entrega gratis en Zona Sur</a></li>
+                <li><i class="fas fa-university"></i> 5% OFF por transferencia</li>
+                <li><i class="fas fa-credit-card"></i> Mercado Pago</li>
+            </ul>
+            <div class="hero-botones">
+                <a class="hero-btn hero-btn-1" href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">Ver paletas →</a>
+                <a class="hero-btn hero-btn-2" href="{{ url_for('catalogo', deporte_slug='tenis') }}">Ver tenis →</a>
+            </div>
         </div>
     </div>
 </section>
+<style>
+    .hero-oferta { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
+    .hero-oferta li, .hero-oferta li a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
+        background: rgba(255,255,255,.08); color: inherit; text-decoration: none; font-weight: 700; font-size: 14px; }
+    .hero-oferta li:has(a) { padding: 0; background: none; }
+    .hero-oferta li a { background: rgba(229,126,60,.22); border: 1px solid rgba(229,126,60,.6); }
+    .hero-oferta i { color: var(--amarillo, #EAE339); }
+    .hero-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .hero-btn { display: inline-flex; align-items: center; padding: 13px 22px; border-radius: 999px; font-weight: 800; text-decoration: none; }
+    .hero-btn-1 { background: var(--accent, #E57E3C); color: #fff; }
+    .hero-btn-2 { border: 1px solid rgba(255,255,255,.35); color: inherit; }
+    @media (max-width: 600px) {
+        .hero-oferta li, .hero-oferta li a { font-size: 13px; padding: 7px 12px; }
+        .hero-btn { flex: 1; justify-content: center; }
+    }
+</style>
+
+<!-- NAVIDAD (solo entre NAVIDAD.desde y NAVIDAD.hasta, app.py) -->
+{% if navidad %}
+<section class="nav-regalos" id="navidad">
+    <div class="nav-cabeza">
+        <span class="nav-chip">NAVIDAD</span>
+        <h2>Regalos para los que juegan</h2>
+        <p>En Quilmes y Zona Sur te lo llevamos gratis si pedís hasta el <strong>{{ navidad.limite_zona }}</strong>. Por correo, pedí hasta el <strong>{{ navidad.limite_correo }}</strong> para que llegue antes de Navidad.</p>
+    </div>
+    <div class="nav-grid">
+        <a class="nav-tile" href="{{ url_for('catalogo', deporte_slug='padel', max_precio=35000) }}">
+            <span>Hasta</span><strong>$35.000</strong><em>Pelotas, overgrips y accesorios</em>
+        </a>
+        <a class="nav-tile" href="{{ url_for('catalogo', deporte_slug='padel', max_precio=150000) }}">
+            <span>Hasta</span><strong>$150.000</strong><em>Paleteros, bolsos y más</em>
+        </a>
+        <a class="nav-tile nav-tile-top" href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">
+            <span>El regalo grande</span><strong>Paletas</strong><em>Con la ficha de cada una</em>
+        </a>
+    </div>
+</section>
+<style>
+    .nav-regalos { width: min(1180px, 92%); margin: 36px auto 0; padding: 26px; border-radius: 22px;
+        background: linear-gradient(135deg, #0c1a33 0%, #102a52 100%); border: 1px solid rgba(116,148,110,.6); }
+    .nav-chip { font-size: 12px; font-weight: 800; letter-spacing: .14em; color: #8fb487; }
+    .nav-cabeza h2 { margin: 8px 0 8px; font-size: clamp(26px, 3.6vw, 40px); line-height: 1.1; }
+    .nav-cabeza p { margin: 0; max-width: 680px; color: var(--muted, #b7c0d1); line-height: 1.5; }
+    .nav-cabeza strong { color: var(--amarillo, #EAE339); }
+    .nav-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 20px; }
+    .nav-tile { display: flex; flex-direction: column; gap: 2px; padding: 18px; border-radius: 16px; text-decoration: none; color: inherit;
+        background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.12); }
+    .nav-tile span { font-size: 13px; opacity: .8; }
+    .nav-tile strong { font-size: clamp(24px, 3vw, 32px); color: var(--amarillo, #EAE339); }
+    .nav-tile em { font-style: normal; font-size: 14px; opacity: .85; }
+    .nav-tile-top { border-color: rgba(229,126,60,.6); }
+    @media (hover: hover) and (pointer: fine) { .nav-tile:hover { border-color: var(--accent, #E57E3C); } }
+    @media (max-width: 700px) {
+        .nav-regalos { padding: 18px 14px; margin-top: 24px; }
+        .nav-grid { grid-template-columns: 1fr; gap: 8px; }
+        .nav-tile { flex-direction: row; align-items: baseline; flex-wrap: wrap; column-gap: 8px; padding: 14px; }
+        .nav-tile em { width: 100%; }
+    }
+</style>
+{% endif %}
 
 
 <!-- BENEFICIOS -->

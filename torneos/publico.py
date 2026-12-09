@@ -5,6 +5,7 @@ from datetime import datetime
 from flask import abort, redirect, render_template, request, session, url_for
 
 from models import db
+from .acceso import con_acceso
 from . import cuadro as cdr
 from . import zonas as zns
 from . import control
@@ -18,7 +19,7 @@ from .util import enviar_mail, guardar_archivo, link_whatsapp, nombre_propio, or
 
 WHATSAPP_ORGANIZAR = (
     f"https://wa.me/{WHATSAPP_SOPI}?text="
-    "Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20tenis"
+    "Hola%20SOPI!%20Quiero%20organizar%20un%20torneo%20de%20p%C3%A1del"
 )
 
 
@@ -108,6 +109,16 @@ def torneo(slug):
         por_dia[-1][1].append(p)
     proximos = por_dia
     lp = _datos_liga_publica(comp) if comp.tipo == "liga" else None
+    if comp.tipo == "cuadro":
+        return render_template(
+            "torneos/torneo_padel.html",
+            **contexto(comp=comp, categorias=categorias, abierta=inscripcion_abierta(comp),
+                       nombre_ronda=cdr.nombre_ronda, ediciones=_otras_ediciones(comp),
+                       reglas_zonas=zns.reglas(comp) if zns.activas(comp) else None,
+                       plazos=[(nombre, (comp.reglas.get("plazos") or {})[clave]) for clave, nombre in cdr.ETAPAS
+                               if (comp.reglas.get("plazos") or {}).get(clave)],
+                       **_datos_padel(comp, categorias)),
+        )
     return render_template(
         "torneos/torneo.html",
         **contexto(comp=comp, categorias=categorias, abierta=inscripcion_abierta(comp),
@@ -117,6 +128,60 @@ def torneo(slug):
                            if (comp.reglas.get("plazos") or {}).get(clave)] if comp.tipo == "cuadro" else [],
                    reglas_zonas=zns.reglas(comp) if zns.activas(comp) else None),
     )
+
+
+def _datos_padel(comp, categorias):
+    """Lo que necesita la página de un torneo de club: el día que se muestra en
+    "Hoy en el club" (hoy, o el próximo día con partidos), lo que se está jugando
+    y los números del encabezado."""
+    from . import grilla as grl
+    ahora = datetime.now()
+    nombres_cancha = {c["numero"]: c["nombre"] + (f" · {c['detalle']}" if c["detalle"] else "")
+                      for c in grl.canchas(comp)}
+    con_hora = (Partido.query.filter(Partido.competencia_id == comp.id, Partido.fecha_hora.isnot(None),
+                                     Partido.estado.notin_(("bye", "anulado")))
+                .order_by(Partido.fecha_hora, Partido.cancha).all())
+    hoy = ahora.date()
+    dia = hoy if any(p.fecha_hora.date() == hoy for p in con_hora) else next(
+        (p.fecha_hora.date() for p in con_hora if p.fecha_hora.date() > hoy and p.estado == "agendado"), None)
+    agenda = []
+    for p in con_hora:
+        if dia and p.fecha_hora.date() == dia:
+            res = [r for r in p.resultados if r.confirmado and not r.ausente_id]
+            agenda.append({"p": p, "en_juego": grl.en_juego(p, ahora, comp),
+                           "terminado": p.estado in ("jugado", "wo"),
+                           "sets": "W.O." if p.estado == "wo" else (res[-1].sets if res else ""),
+                           "cancha": nombres_cancha.get(p.cancha or "", p.cancha or ""),
+                           "etiqueta": grl.etiqueta(p), "categoria": grl.nombre_categoria(p)})
+    en_juego = sum(1 for a in agenda if a["en_juego"])
+    dobles = any(c["cat"].modalidad == "dobles" for c in categorias)
+    partidos = Partido.query.filter(Partido.competencia_id == comp.id,
+                                    Partido.estado.notin_(("bye", "anulado"))).count()
+    # el cartel del encabezado: lo más importante que pasa ahora en el torneo
+    if comp.estado == "borrador":
+        cartel = "Borrador"
+    elif comp.estado == "cancelada":
+        cartel = "Torneo cancelado"
+    elif comp.estado == "finalizada" or (categorias and all(c["campeon"] for c in categorias)):
+        cartel = "Torneo terminado"
+    elif en_juego:
+        cartel = f"Ahora: {en_juego} partido{'s' if en_juego != 1 else ''} en juego"
+    elif dia == hoy:
+        cartel = "Hoy se juega"
+    elif inscripcion_abierta(comp):
+        cartel = "Inscripción abierta"
+    elif comp.estado == "inscripcion":
+        cartel = "Inscripción cerrada"
+    else:
+        cartel = "En juego"
+    return {
+        "agenda": agenda, "agenda_dia": dia, "es_hoy": dia == hoy, "ahora": ahora, "cartel": cartel,
+        "en_juego_ahora": en_juego > 0, "dobles": dobles, "partidos_total": partidos,
+        "anotados": sum(len(c["inscriptos"]) for c in categorias),
+        "hay_grilla": bool(con_hora),
+        "link_compartir": link_whatsapp(None, f"{comp.nombre}: zonas, cuadro y horarios. "
+                                              f"{con_acceso(url_for('torneos.torneo', slug=comp.slug, _external=True))}"),
+    }
 
 
 def _datos_liga_publica(comp):
@@ -248,7 +313,7 @@ def inscripcion(slug):
 
 def _avisar_inscripcion(comp, cat, insc):
     for jugador in filter(None, [insc.jugador1, insc.jugador2]):
-        enlace = url_for("torneos.jugador", enlace=jugador.enlace, _external=True)
+        enlace = con_acceso(url_for("torneos.jugador", enlace=jugador.enlace, _external=True))
         enviar_mail(
             jugador.email,
             f"Inscripción recibida: {comp.nombre}",
@@ -284,7 +349,7 @@ def inscripcion_ok(slug):
         **contexto(
             comp=comp, insc=insc, jugador=jugador,
             enlace_jugador=(
-                url_for("torneos.jugador", enlace=jugador.enlace, _external=True)
+                con_acceso(url_for("torneos.jugador", enlace=jugador.enlace, _external=True))
                 if datos.get("mostrar_enlace") else None
             ),
             wa_organizador=link_whatsapp(org.whatsapp, texto) if org.whatsapp else None,
@@ -460,8 +525,8 @@ def _bloque_escalera(insc, j):
         return datos
     grupos = esc.con_semana(esc.ranking(insc.categoria, semana), semana)
     division, grupo, mia = esc.fila_de(grupos, insc)
-    enlace_panel = url_for("torneos.jugador", enlace=j.enlace, _external=True)
-    torneo_url = url_for("torneos.torneo", slug=comp.slug, _external=True)
+    enlace_panel = con_acceso(url_for("torneos.jugador", enlace=j.enlace, _external=True))
+    torneo_url = con_acceso(url_for("torneos.torneo", slug=comp.slug, _external=True))
 
     def rival(p):
         return p.lado_b if p.lado_a_id == insc.id else p.lado_a
@@ -529,7 +594,7 @@ def recuperar_enlace():
             enviar_mail(
                 j.email, "Tu enlace de SOPI Torneos",
                 f"Hola {j.nombre}! Este es tu enlace personal:\n"
-                f"{url_for('torneos.jugador', enlace=j.enlace, _external=True)}\n",
+                f"{con_acceso(url_for('torneos.jugador', enlace=j.enlace, _external=True))}\n",
             )
         enviado = True
     return render_template("torneos/recuperar.html", **contexto(enviado=enviado))

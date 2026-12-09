@@ -48,8 +48,11 @@ ESCALERA = {
     "dobles_ranking_individual": True,
 }
 
+# Torneo básico de pádel: zonas de 3 parejas (pasan 1ro y 2do) y después
+# cuadro de eliminación. Es el formato más usado en los torneos de club.
 CUADRO = {
-    "formato_partido": "mejor de 3 sets con tie-break",
+    "formato_partido": "2 sets con tie-break; si quedan 1-1, súper tie-break a 10",
+    "zonas": {"activo": True, "tamano": 3, "clasifican": 2},
     "consuelo": False,
     "tercer_puesto": False,
     "cabezas_de_serie": "ranking",         # ranking | manual

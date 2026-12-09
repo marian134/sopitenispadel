@@ -6,6 +6,7 @@ from datetime import datetime
 from flask import abort, redirect, render_template, request, send_from_directory, url_for
 
 from models import db
+from .acceso import con_acceso
 from . import avisos, cobros, control
 from . import escalera as esc
 from . import reglas as reglas_mod
@@ -88,7 +89,7 @@ def _primeros_pasos(org, competencias):
          "link": url_for("torneos.competencia_panel", comp_id=competencias[0].id) if competencias else None,
          "boton": "Ir al torneo"},
         {"titulo": "Compartí el link", "hecho": bool(publicado),
-         "texto": "Mandalo por WhatsApp o Instagram: los jugadores se anotan solos.", "link": None},
+         "texto": "Mandalo por WhatsApp o Instagram: las parejas se anotan solas.", "link": None},
     ]
 
 
@@ -108,7 +109,7 @@ def leer_filas_categoria(form):
         borrar = form.get(f"cat_borrar_{n}") == "1"
         cat_id = form.get(f"cat_id_{n}") or None
         fila = {"id": cat_id, "nombre": nombre, "borrar": borrar, "orden": n,
-                "modalidad": form.get(f"cat_modalidad_{n}") or "", "cupo": None}
+                "modalidad": "dobles", "cupo": None}   # pádel: siempre parejas
         filas.append(fila)
         if borrar or (not nombre and not cat_id and not elegida):
             continue
@@ -116,8 +117,6 @@ def leer_filas_categoria(form):
             return filas, "Escribí el nombre de la categoría."
         if not nombre:
             return filas, "Elegí el nombre de cada categoría."
-        if fila["modalidad"] not in ("singles", "dobles"):
-            return filas, f"Elegí si \"{nombre}\" es de singles o de dobles."
         cupo_txt = (form.get(f"cat_cupo_{n}") or "").strip()
         if cupo_txt == "otro":
             cupo_txt = (form.get(f"cat_cupo_otro_{n}") or "").strip()
@@ -187,7 +186,7 @@ def _guardar_competencia(comp, form):
         return "Agregá al menos una categoría."
 
     comp.nombre = nombre
-    comp.deporte = "Tenis"
+    comp.deporte = "Pádel"
     comp.sede = (form.get("sede") or "").strip()[:150]
     comp.localidad = (form.get("localidad") or "").strip()[:100]
     comp.descripcion = (form.get("descripcion") or "").strip()[:3000]
@@ -344,13 +343,13 @@ def competencia_panel(comp_id, agregar=None):
     agregar = agregar or {}
     comp = _mi_competencia(comp_id)
     esc.procesar(comp)
-    url_publica = url_for("torneos.torneo", slug=comp.slug, _external=True)
+    url_publica = con_acceso(url_for("torneos.torneo", slug=comp.slug, _external=True))
     categorias = []
     for cat in sorted(comp.categorias, key=lambda c: c.orden):
         inscriptos = sorted(cat.inscripciones, key=lambda i: (i.baja, i.creado_en))
         filas = []
         for i in inscriptos:
-            enlace = url_for("torneos.jugador", enlace=i.jugador1.enlace, _external=True)
+            enlace = con_acceso(url_for("torneos.jugador", enlace=i.jugador1.enlace, _external=True))
             texto = (
                 f"Hola {i.jugador1.nombre}! Confirmamos tu inscripción en {comp.nombre} "
                 f"({cat.nombre}). Desde este enlace seguís todo: {enlace}"
@@ -438,7 +437,7 @@ def _pasos_torneo(comp, categorias, cuadro=None):
         {"titulo": ultimo[0], "texto": ultimo[1], "hecho": False},
     ]
     if comp.tipo != TIPO_CUADRO:
-        pasos[2]["texto"] = "Opcional: los jugadores se pueden seguir sumando mientras dura."
+        pasos[2]["texto"] = "Opcional: se pueden seguir sumando parejas mientras dura."
     if cuadro and abierto:
         r = cuadro["resumen"]
         sig = f"#partido-{cuadro['siguiente']}" if cuadro.get("siguiente") else "#cuadros"
@@ -770,14 +769,17 @@ def _texto_recordados(enviados, total):
 
 
 def deben(comp):
-    """Inscripciones activas sin el pago confirmado (solo si la inscripción tiene precio)."""
-    if not comp.precio:
+    """Inscripciones activas sin el pago confirmado (solo si la inscripción tiene precio).
+    Con la inscripción cerrada ya no se recuerda: las que no pagaron no entraron a jugar."""
+    if not comp.precio or comp.estado not in (EST_BORRADOR, EST_INSCRIPCION):
         return []
     return [i for c in comp.categorias for i in c.inscripciones if not i.baja and i.estado_pago != PAGO_CONFIRMADO]
 
 
 def a_revisar(comp):
-    """Pagos que esperan que el organizador los revise."""
+    """Pagos que esperan que el organizador los revise (un torneo sin costo no tiene)."""
+    if not comp.precio:
+        return []
     return [i for c in comp.categorias for i in c.inscripciones if not i.baja and i.estado_pago == PAGO_PENDIENTE]
 
 

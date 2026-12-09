@@ -1,0 +1,15 @@
+{# Tarjeta de un partido en la grilla. Recibe t (ver panel_grilla._tarjeta) y opcional mover (bool, panel). #}
+{% set p = t.p %}
+<div class="gr-tarjeta gr-tono-{{ t.tono }}{% if t.terminado %} gr-terminado{% endif %}{% if t.en_juego %} gr-en-juego{% endif %}{% if mover and t.avisos %} gr-con-aviso{% endif %}{% if mover and t.mover %} gr-movible{% endif %}"
+     {% if mover and t.mover %}draggable="true" data-partido="{{ p.id }}" tabindex="0" role="button" aria-pressed="false"
+     aria-label="{{ t.etiqueta }}, {{ t.categoria }}: {{ t.a }} contra {{ t.b }}. Elegir para moverlo"{% endif %}
+     data-buscar="{{ (t.a ~ ' ' ~ t.b)|lower }}">
+  <span class="gr-meta"><span>{{ t.etiqueta }}, {{ t.categoria }}{% if t.terminado %}. Terminado{% endif %}</span>
+    {% if t.en_juego %}<span class="gr-pill">En juego</span>{% endif %}</span>
+  <span class="gr-lado"><span{% if t.terminado and p.ganador_id == p.lado_a_id %} class="gr-gano"{% endif %}>{{ t.a }}</span>{% if t.resultado[0] %}<span class="gr-num">{{ t.resultado[0] }}</span>{% endif %}</span>
+  <span class="gr-lado"><span{% if t.terminado and p.ganador_id == p.lado_b_id %} class="gr-gano"{% endif %}>{{ t.b }}</span>{% if t.resultado[1] %}<span class="gr-num">{{ t.resultado[1] }}</span>{% endif %}</span>
+  {% if mover %}
+    {% for r in t.restricciones %}<span class="gr-nota">{{ r }}</span>{% endfor %}
+    {% for a in t.avisos %}<span class="gr-aviso"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;margin-top:1px"><path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/></svg>{{ a }}</span>{% endfor %}
+  {% endif %}
+</div>

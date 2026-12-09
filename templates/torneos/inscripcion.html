@@ -74,7 +74,7 @@
     {% if comp.precio %}
       <div class="tn-caja tn-form">
         <h2>Pago</h2>
-        <p style="margin:0;">Transferí <strong>{{ pesos(comp.precio) }}</strong>{% if cargo_jugador(comp) %} más <strong>{{ pesos(cargo_jugador(comp)) }} por jugador</strong> del sistema de inscripción (singles: {{ pesos(comp.precio + cargo_jugador(comp)) }}; dobles: {{ pesos(comp.precio + 2 * cargo_jugador(comp)) }}){% endif %} a {{ comp.organizador.nombre }}:</p>
+        <p style="margin:0;">Transferí <strong>{{ pesos(comp.precio) }}</strong>{% if cargo_jugador(comp) %} más <strong>{{ pesos(cargo_jugador(comp)) }} por jugador</strong> del sistema de inscripción (la pareja: {{ pesos(comp.precio + 2 * cargo_jugador(comp)) }}){% endif %} a {{ comp.organizador.nombre }}:</p>
         {% if comp.organizador.datos_bancarios %}
           <div class="tn-caja" style="white-space:pre-line; margin:0; background:var(--bg);">{{ comp.organizador.datos_bancarios }}</div>
         {% else %}
