@@ -133,9 +133,10 @@ def cargar(cat, numero, cancha, texto):
 
 
 def tabla(cat):
-    """Tabla individual: ganados, diferencia de puntos y puntos a favor."""
+    """Tabla individual: ganados, diferencia de puntos y puntos a favor.
+    El que se fue antes (baja) sigue en la tabla con lo que jugó."""
     filas = {i.id: {"insc": i, "pj": 0, "pg": 0, "pp": 0, "pf": 0, "pc": 0, "descansos": 0}
-             for i in cat.inscripciones if not i.baja}
+             for i in cat.inscripciones}
     for r in rondas(cat):
         for i in r.get("descansan", []):
             if i in filas:

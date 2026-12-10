@@ -29,8 +29,10 @@
               <span><strong>Tenis</strong><br><small>Categorías de singles o de dobles.</small></span></label>
             <label class="tn-check"><input type="radio" name="deporte" value="Pádel" {% if dep_elegido == 'Pádel' %}checked{% endif %}>
               <span><strong>Pádel</strong><br><small>Siempre de parejas.</small></span></label>
+            {% if ve_pickleball() %}{# en prueba: solo con la palabra secreta (acceso.ve_pickleball) #}
             <label class="tn-check"><input type="radio" name="deporte" value="Pickleball" {% if dep_elegido == 'Pickleball' %}checked{% endif %}>
               <span><strong>Pickleball</strong><br><small>Dobles o singles, games a 11.</small></span></label>
+            {% endif %}
           </div>
         </div>
         <div class="tn-caja" id="formatos" {% if not dep_elegido %}hidden{% endif %}>

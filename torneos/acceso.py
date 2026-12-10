@@ -50,6 +50,21 @@ def tiene_acceso():
     return firma_valida(request.cookies.get(COOKIE_LLAVE, ""))
 
 
+def ve_pickleball():
+    """Pickleball está en prueba: lo ve quien entró con la palabra secreta (o el admin),
+    aunque el resto de Torneos sea público. Con TORNEOS_PICKLEBALL=1 lo ven todos.
+    En la compu, sin palabra secreta cargada, se ve siempre (para probar)."""
+    if os.environ.get("TORNEOS_PICKLEBALL") == "1":
+        return True
+    if not llave():
+        return not os.environ.get("RENDER")
+    if not has_request_context():
+        return False
+    if session.get("admin"):
+        return True
+    return firma_valida(request.cookies.get(COOKIE_LLAVE, ""))
+
+
 def guardar_cookie(resp):
     resp.set_cookie(COOKIE_LLAVE, firma(), max_age=365 * 24 * 3600, httponly=True,
                     secure=request.is_secure or bool(os.environ.get("RENDER")), samesite="Lax")

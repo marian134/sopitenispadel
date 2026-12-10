@@ -35,7 +35,7 @@ from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
 from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, panel_popcorn, desafios  # noqa: F401  (registran sus rutas en bp)
 from .acceso import (  # noqa: F401  (es_privado y tiene_acceso también se usan desde afuera)
-    PARAM_ACCESO, destino_seguro, es_privado, firma_valida, guardar_cookie, sin_acceso, tiene_acceso,
+    PARAM_ACCESO, destino_seguro, es_privado, firma_valida, guardar_cookie, sin_acceso, tiene_acceso, ve_pickleball,
 )
 
 
@@ -160,6 +160,7 @@ def init_app(app, contexto_base):
     app.add_template_global(quien, "quien")
     app.add_template_global(es_padel, "es_padel")
     app.add_template_global(es_pickleball, "es_pickleball")
+    app.add_template_global(ve_pickleball, "ve_pickleball")
 
     @app.cli.command("torneos-recordatorios")
     def _recordatorios():

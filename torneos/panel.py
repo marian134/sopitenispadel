@@ -6,7 +6,7 @@ from datetime import datetime
 from flask import abort, redirect, render_template, request, send_from_directory, session, url_for
 
 from models import db
-from .acceso import con_acceso
+from .acceso import con_acceso, ve_pickleball
 from . import avisos, cobros, control
 from . import deporte as dep
 from . import escalera as esc
@@ -194,6 +194,8 @@ def _guardar_competencia(comp, form):
         comp.deporte = deporte_del_form(form, comp)
         if dep.es_padel(comp.deporte) and tipo != TIPO_CUADRO:
             return "En pádel por ahora el formato es zonas + cuadro."
+        if dep.es_pickleball(comp.deporte) and not ve_pickleball():
+            return "Elegí si el torneo es de tenis o de pádel."
         if dep.es_pickleball(comp.deporte) and tipo not in (TIPO_CUADRO, TIPO_POPCORN):
             return "En pickleball el formato es torneo con cuadro o round robin con compañeros que rotan."
         if tipo == TIPO_POPCORN and not dep.es_pickleball(comp.deporte):
