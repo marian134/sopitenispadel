@@ -324,32 +324,35 @@ r = c2.get(f"/torneos/panel/{cid2}")
 ok(r.status_code == 200 and "Sortear" not in r.get_data(as_text=True), "panel terminado sin botón de sortear")
 
 # =====================================================================
-print("\nC. Pickleball en prueba: solo con la palabra secreta (como en la web: Torneos público)")
+print("\nC. Pickleball para cualquier club con cuenta (como en la web: Torneos público y palabra cargada)")
 os.environ["TORNEOS_LLAVE"] = "pelotita"
 try:
     org3 = nuevo_org("club-sin-llave", "pago")
+    r = cliente(org3).get("/torneos/panel/nueva")
+    ok('value="Pickleball"' in r.get_data(as_text=True), "un club logueado ve pickleball sin la palabra secreta")
+    r = a.test_client().get(f"/torneos/{slug}")
+    ok(r.status_code == 200, "la página de un torneo de pickleball se ve para los jugadores")
+    os.environ["TORNEOS_PICKLEBALL"] = "0"
     c3 = cliente(org3)
     r = c3.get("/torneos/panel/nueva")
-    h = r.get_data(as_text=True)
-    ok(r.status_code == 200 and 'value="Tenis"' in h and 'value="Pickleball"' not in h,
-       "sin la palabra: el formulario muestra tenis y pádel, pero no pickleball")
+    ok('value="Pickleball"' not in r.get_data(as_text=True), "con TORNEOS_PICKLEBALL=0 se esconde")
     r = c3.post("/torneos/panel/nueva", data={"deporte": "Pickleball", "tipo": "cuadro", "nombre": "Pickle colado",
                                               "cat_elegida_0": "Libre", "cat_modalidad_0": "dobles", "cat_cupo_0": "sin"})
     with a.app_context():
-        ok(r.status_code == 200 and not Competencia.query.filter_by(nombre="Pickle colado").first(),
-           f"sin la palabra no se puede crear uno a mano ({errores(r)})")
-    r = c3.get("/torneos/llave/pelotita?ir=/torneos/panel/nueva")
-    ok(r.status_code == 302 and "torneos_llave=" in r.headers.get("Set-Cookie", ""), "entra con /torneos/llave/<palabra>")
-    r = c3.get("/torneos/panel/nueva")
-    ok('value="Pickleball"' in r.get_data(as_text=True), "con la palabra: aparece pickleball")
-    r = a.test_client().get(f"/torneos/{slug}")
-    ok(r.status_code == 200, "la página de un torneo de pickleball se ve sin la palabra (para los jugadores)")
-    os.environ["TORNEOS_PICKLEBALL"] = "1"
-    r = cliente(org3).get("/torneos/panel/nueva")
-    ok('value="Pickleball"' in r.get_data(as_text=True), "con TORNEOS_PICKLEBALL=1 lo ven todos")
+        ok(not Competencia.query.filter_by(nombre="Pickle colado").first(), "escondido, no se puede crear a mano")
 finally:
     os.environ.pop("TORNEOS_LLAVE", None)
     os.environ.pop("TORNEOS_PICKLEBALL", None)
+
+print("\nD. Cuenta nueva: aviso a SOPI")
+cn = a.test_client()
+r = cn.post("/torneos/organizar", data={"nombre": "Club Aviso", "email": "aviso@example.test", "whatsapp": "1155558888",
+                                        "clave": "clave-larga-1", "clave2": "clave-larga-1"})
+r = cn.get("/torneos/panel?bienvenida=1")
+h = r.get_data(as_text=True)
+ok(r.status_code == 200 and "Cuenta en revisión" in h and "Avisale a SOPI por WhatsApp" in h and "wa.me/5491128321531" in h,
+   "la cuenta nueva ve el botón para avisarle a SOPI por WhatsApp")
+ok('value="Pickleball"' in cn.get("/torneos/panel/nueva").get_data(as_text=True), "la cuenta nueva ya ve pickleball")
 
 print("\nRESUMEN:", "todo bien" if not FALLAS else f"{len(FALLAS)} fallas")
 for f in FALLAS:

@@ -14,7 +14,10 @@
   {% endif %}
   {% if not org.aprobado %}
     <p class="tn-espera" style="margin-bottom:14px;">⏳ <strong>Cuenta en revisión.</strong> Ya podés armar tu torneo.
-      Cuando lo publiques, SOPI revisa la cuenta y lo habilita (te avisamos por mail).</p>
+      Cuando lo publiques, SOPI revisa la cuenta y lo habilita (te avisamos por mail).
+      {% set texto_wa = "Hola SOPI! Creé mi cuenta de torneos: " ~ org.nombre ~ " (" ~ org.email ~ "). ¿Me la aprobás?" %}
+      <br><a class="tn-boton tn-wa tn-boton-chico" style="margin-top:8px;" target="_blank" rel="noopener"
+             href="https://wa.me/{{ whatsapp_sopi_panel }}?text={{ texto_wa|urlencode }}"><i class="fab fa-whatsapp"></i> Avisale a SOPI por WhatsApp</a></p>
   {% endif %}
   {% if org.plan == "gratis" %}
     <p class="tn-suave" style="margin:0 0 12px;">Plan gratis: 1 torneo de hasta {{ tope_gratis }} jugadores. Para más, pedile a SOPI el plan pago.</p>
