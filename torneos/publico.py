@@ -10,7 +10,7 @@ from . import cuadro as cdr
 from . import zonas as zns
 from . import control
 from . import escalera as esc
-from .deporte import es_padel
+from .deporte import es_padel, es_pickleball
 from .bp import bp, contexto, WHATSAPP_SOPI
 from .models import PRECIO_POR_INSCRIPTO
 from .models import (
@@ -56,13 +56,13 @@ def calendario():
             continue
         cats = sorted(c.categorias, key=lambda x: x.orden)
         libres = [lugares_libres(x) for x in cats]
-        abiertos.append({"c": c, "padel": es_padel(c), "categorias": [x.nombre for x in cats],
+        abiertos.append({"c": c, "padel": es_padel(c), "pickleball": es_pickleball(c), "categorias": [x.nombre for x in cats],
                          "libres": None if any(x is None for x in libres) else sum(libres)})
     deporte = (request.args.get("deporte") or "").lower()
     return render_template(
         "torneos/organizar.html",
         **contexto(error=None, datos={}, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
-                   deporte_landing="tenis" if deporte == "tenis" else "padel",
+                   deporte_landing=deporte if deporte in ("tenis", "pickleball") else "padel",
                    portada=True, torneos_abiertos=abiertos),
     )
 

@@ -25,6 +25,12 @@ def _siguiente_seguro(valor):
     return url_for("torneos.panel")
 
 
+def _deporte_landing():
+    """Qué versión de la página de clubes se muestra: tenis, pádel o pickleball."""
+    d = (request.values.get("deporte") or "").lower()
+    return d if d in ("tenis", "pickleball") else "padel"
+
+
 @bp.route("/organizar", methods=["GET", "POST"])
 def organizar():
     """Página de venta + alta de organizador."""
@@ -76,7 +82,7 @@ def organizar():
     return render_template(
         "torneos/organizar.html",
         **contexto(error=error, datos=datos, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
-                   deporte_landing="tenis" if (request.values.get("deporte") or "").lower() == "tenis" else "padel",
+                   deporte_landing=_deporte_landing(),
                    # sin esto la plantilla toma la función global torneos_abiertos y da error 500
                    torneos_abiertos=[]),
     )

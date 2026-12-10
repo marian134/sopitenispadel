@@ -87,6 +87,18 @@ r = a.test_client().post("/torneos/organizar", data={"nombre": "Club Alta Integr
                                                     "whatsapp": "1155559999", "clave": "clave-larga-1", "clave2": "clave-larga-1"})
 ok(r.status_code == 302 and "/torneos/panel" in loc(r), f"un club crea su cuenta ({r.status_code} {errores(r)})")
 
+for u in ("/torneos/?deporte=pickleball", "/torneos/organizar?deporte=pickleball"):
+    h = a.test_client().get(u).get_data(as_text=True)
+    ok('data-elegido="pickleball"' in h and 'data-elegir="pickleball"' in h and "round robin social" in h,
+       f"{u}: la página para clubes muestra la versión pickleball")
+h = a.test_client().get("/torneos/").get_data(as_text=True)
+ok('data-elegir="pickleball"' in h and 'data-elegido="padel"' in h, "la portada ofrece pickleball en el selector")
+cp = a.test_client()
+r = cp.post("/torneos/organizar", data={"nombre": "Club Pickle Alta", "email": "pickle-alta@example.test", "deporte": "pickleball",
+                                       "whatsapp": "1155557777", "clave": "clave-larga-1", "clave2": "clave-larga-1"})
+h = cp.get("/torneos/panel/nueva").get_data(as_text=True)
+ok(re.search(r'value="Pickleball"\s+checked', h) is not None, "alta desde la versión pickleball: el primer torneo ya viene en Pickleball")
+
 print("\nA1. Crear el torneo desde el formulario")
 org = nuevo_org("club-pickle-integral", "pago")
 c = cliente(org)
