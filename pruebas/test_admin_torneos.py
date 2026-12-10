@@ -131,6 +131,30 @@ h = adm.get(r.headers["Location"]).get_data(as_text=True)
 ok("le cobrás $1.500 por jugador" in h and re.search(rf'id="org-{ids["paga"]}"[^>]*\sopen', h) is not None,
    "guardar el precio deja abierta la ficha de ese club con el aviso")
 
+print("\n4. Borrar una cuenta de prueba")
+r = adm.post(f"/admin/torneos/organizador/{ids['cero']}/borrar", data={"confirmar": "otro nombre"})
+h = adm.get(r.headers["Location"]).get_data(as_text=True)
+with a.app_context():
+    ok(db.session.get(Organizador, ids["cero"]) is not None and "escribí el nombre del club tal cual" in h,
+       "con el nombre mal escrito no borra y avisa")
+r = adm.post(f"/admin/torneos/organizador/{ids['paga']}/borrar", data={"confirmar": "Club Paga Admin"})
+h = adm.get(r.headers["Location"]).get_data(as_text=True)
+with a.app_context():
+    ok(db.session.get(Organizador, ids["paga"]) is not None and "ya te pagó torneos" in h, "un club que ya pagó no se puede borrar")
+r = adm.post(f"/admin/torneos/organizador/{ids['cero']}/borrar", data={"confirmar": "  club cero admin "})
+h = adm.get(r.headers["Location"]).get_data(as_text=True)
+with a.app_context():
+    ok(db.session.get(Organizador, ids["cero"]) is None and "Borraste la cuenta de Club Cero Admin" in h,
+       "con el nombre bien escrito borra la cuenta")
+    ok(not Competencia.query.filter(Competencia.nombre.in_(["Torneo sin cargo adm", "Otro sin cargo adm"])).first()
+       and not Cobro.query.filter_by(organizador_id=ids["cero"]).first(), "se borraron sus torneos y sus cobros")
+    ok(Jugador.query.filter(Jugador.apellido.like("N%")).count() >= 30, "los jugadores no se borran")
+r = a.test_client().post("/torneos/organizar", data={"nombre": "Club Cero De Nuevo", "email": "club-cero-adm@example.test",
+                                                    "whatsapp": "1155553333", "clave": "clave-larga-1", "clave2": "clave-larga-1"})
+ok(r.status_code == 302, "el mismo mail y WhatsApp sirven para crear la cuenta de nuevo")
+ok(a.test_client().get("/torneos/").status_code == 200 and adm.get("/admin/torneos/").status_code == 200,
+   "después de borrar, la portada y el admin siguen andando")
+
 if os.environ.get("DEJAR"):
     print("BASE", tmp)
 print("\nRESUMEN:", "todo bien" if not FALLAS else f"{len(FALLAS)} fallas")

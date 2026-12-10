@@ -212,6 +212,17 @@
               </form>
               <a class="ad-link" href="{{ url_for('torneos_admin.inscriptos', organizador=o.id) }}">Ver sus inscriptos</a>
             </div>
+            <details class="ad-borrar">
+              <summary>Borrar la cuenta</summary>
+              <form method="post" action="{{ url_for('torneos_admin.borrar_organizador', org_id=o.id) }}"
+                    onsubmit="return confirm('¿Borrar para siempre la cuenta de {{ o.nombre }} con todos sus torneos e inscripciones? No se puede deshacer.');">
+                <p class="tn-dato">Se borran la cuenta{% if f.competencias == 1 %}, su torneo{% elif f.competencias %}, sus {{ f.competencias }} torneos{% endif %}{% if f.competencias %}, las inscripciones y los partidos{% endif %}, y quedan libres su mail y su WhatsApp. <strong>No se puede deshacer.</strong> Sirve para cuentas de prueba; a un club real conviene desactivarlo.</p>
+                <label class="tn-dato"><span>Para confirmar, escribí el nombre del club: <strong>{{ o.nombre }}</strong></span>
+                  <input name="confirmar" autocomplete="off" required>
+                </label>
+                <button class="tn-boton tn-boton-chico ad-boton-rojo">Borrar para siempre</button>
+              </form>
+            </details>
           </div>
         </details>
       {% endfor %}
@@ -308,6 +319,12 @@
   .ad-torneos .ad-link { min-height: 32px; padding: 2px 0; font-size: 13px; }
   .ad-torneos form { margin: 0; }
   .ad-extra { margin-top: 16px; }
+  .ad-borrar { margin-top: 14px; border-top: 1px solid var(--line, #1c2b4a); padding-top: 10px; }
+  .ad-borrar summary { cursor: pointer; color: #ffb3b9; font-size: 14px; min-height: 32px; }
+  .ad-borrar form { display: grid; gap: 10px; margin-top: 8px; }
+  .ad-borrar label { display: grid; gap: 6px; }
+  .ad-borrar input { min-height: 44px; font-size: 16px; padding: 8px 12px; border-radius: 10px; background: var(--bg, #060d1c); border: 1px solid var(--line-2, #2a3d63); color: inherit; }
+  .ad-boton-rojo { background: #c0392b !important; border-color: #c0392b !important; color: #fff !important; justify-self: start; }
   .ad-extra summary { cursor: pointer; font-weight: 700; min-height: 24px; }
   @media (max-width: 520px) {
     .ad-botones .tn-boton { flex: 1 1 auto; justify-content: center; text-align: center; }

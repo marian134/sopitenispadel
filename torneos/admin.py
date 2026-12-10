@@ -185,6 +185,50 @@ def organizador(org_id):
                     + f"#org-{org.id}")
 
 
+def _borrar_cuenta(org):
+    """Borra la cuenta y todo lo suyo: torneos, categorías, inscripciones, partidos, cobros y colaboradores.
+    Los jugadores quedan (pueden estar anotados en torneos de otros clubes)."""
+    from .models import Colaborador, Movimiento, Partido, RankingSemana, Resultado
+    comp_ids = [c.id for c in org.competencias]
+    if comp_ids:
+        cat_ids = [x.id for x in Categoria.query.filter(Categoria.competencia_id.in_(comp_ids))]
+        partido_ids = [x.id for x in Partido.query.filter(Partido.competencia_id.in_(comp_ids))]
+        Movimiento.query.filter(Movimiento.competencia_id.in_(comp_ids)).delete(synchronize_session=False)
+        RankingSemana.query.filter(RankingSemana.competencia_id.in_(comp_ids)).delete(synchronize_session=False)
+        if partido_ids:
+            Resultado.query.filter(Resultado.partido_id.in_(partido_ids)).delete(synchronize_session=False)
+            Partido.query.filter(Partido.id.in_(partido_ids)).delete(synchronize_session=False)
+        if cat_ids:
+            Inscripcion.query.filter(Inscripcion.categoria_id.in_(cat_ids)).delete(synchronize_session=False)
+            Categoria.query.filter(Categoria.id.in_(cat_ids)).delete(synchronize_session=False)
+        Cobro.query.filter(Cobro.competencia_id.in_(comp_ids)).delete(synchronize_session=False)
+        Competencia.query.filter(Competencia.id.in_(comp_ids)).delete(synchronize_session=False)
+    Cobro.query.filter_by(organizador_id=org.id).delete(synchronize_session=False)
+    Colaborador.query.filter_by(organizador_id=org.id).delete(synchronize_session=False)
+    Organizador.query.filter_by(id=org.id).delete(synchronize_session=False)
+    db.session.commit()
+    db.session.expire_all()
+
+
+@admin_bp.route("/organizador/<int:org_id>/borrar", methods=["POST"])
+@admin_requerido
+def borrar_organizador(org_id):
+    """Borra una cuenta de club (por ejemplo, una de prueba). Hay que escribir el nombre para confirmar,
+    y no se puede si el club ya le pagó algo a Sopi (para no perder ese registro)."""
+    org = db.session.get(Organizador, org_id)
+    if not org:
+        abort(404)
+    def volver(texto):
+        return redirect(url_for("torneos_admin.inicio", org=org.id, error=1, hecho=texto) + f"#org-{org.id}")
+    if (request.form.get("confirmar") or "").strip().lower() != org.nombre.strip().lower():
+        return volver("Para borrar la cuenta escribí el nombre del club tal cual.")
+    if any(c.pagado and c.monto for c in Cobro.query.filter_by(organizador_id=org.id)):
+        return volver("Este club ya te pagó torneos: no se puede borrar. Desactivalo.")
+    nombre = org.nombre
+    _borrar_cuenta(org)
+    return redirect(url_for("torneos_admin.inicio", hecho_cobro=f"Borraste la cuenta de {nombre}. Su mail y su WhatsApp quedan libres.") + "#hoy")
+
+
 @admin_bp.route("/probar-archivos", methods=["POST"])
 @admin_requerido
 def probar_archivos():
