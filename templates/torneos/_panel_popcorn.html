@@ -1,0 +1,75 @@
+{# Round robin popcorn en el panel del organizador: sortear rondas, cargar games y tabla #}
+{% macro nombres(lado) %}{% for i in lado %}{{ i.jugador1.nombre_completo if i else "?" }}{% if not loop.last %} y {% endif %}{% endfor %}{% endmacro %}
+{% set cerrado = comp.estado in ("finalizada", "cancelada") %}
+{% for P in popcorn %}
+<div class="tn-caja" id="popcorn-{{ P.cat.id }}" style="scroll-margin-top:140px;">
+  <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
+    <h2 style="margin:0;">Round robin · {{ P.cat.nombre }}</h2>
+    {% if loop.first and not cerrado and comp.estado != "borrador" %}
+      <form method="post" action="{{ url_for('torneos.competencia_estado', comp_id=comp.id) }}"
+            onsubmit="return confirm('¿Terminar el round robin? Queda la tabla final.');">
+        <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="finalizar">Terminar</button>
+      </form>
+    {% endif %}
+  </div>
+  <p class="tn-suave" style="margin-bottom:0;">{{ P.jugadores }} jugador{{ "es" if P.jugadores != 1 }} en juego{% if comp.precio %} (con el pago confirmado){% endif %}. Los que se anotan tarde entran en la ronda siguiente. En cada ronda se sortean compañero y rivales sin repetir; si sobran, descansan por turno. Cada partido es un game a 11.</p>
+  {% if error and request.args.get("error_cat", type=int) == P.cat.id %}<p class="tn-error">{{ error }}</p>{% endif %}
+
+  {% set R = P.actual %}
+  {% if R %}
+    <h3 style="margin:14px 0 6px;">Ronda {{ R.numero }}{% if R.completa %} <span class="tn-estado tn-est-confirmado">Terminada</span>{% endif %}</h3>
+    {% for c in R.canchas %}
+      <div style="padding:10px 0; border-top:1px dashed var(--line);">
+        <p style="margin:0 0 6px;"><span class="tn-suave">Cancha {{ c.numero }}:</span>
+          <strong>{{ nombres(c.a) }}</strong> vs <strong>{{ nombres(c.b) }}</strong></p>
+        {% if not cerrado %}
+        <form method="post" action="{{ url_for('torneos.popcorn_resultado', comp_id=comp.id, cat_id=P.cat.id) }}" class="tn-resultado-fila">
+          <input type="hidden" name="ronda" value="{{ R.numero }}"><input type="hidden" name="cancha" value="{{ c.numero }}">
+          <label><span>Puntos de {{ nombres(c.a) }} primero</span>
+            <input name="res" value="{{ '%d-%d'|format(c.res[0], c.res[1]) if c.res else '' }}" placeholder="11-7"
+                   inputmode="numeric" autocomplete="off" aria-label="Resultado de la cancha {{ c.numero }}"></label>
+          <button class="tn-boton tn-boton-chico">{{ "Corregir" if c.res else "Cargar" }}</button>
+        </form>
+        {% elif c.res %}<p class="tn-dato" style="margin:0;">{{ c.res[0] }}-{{ c.res[1] }}</p>{% endif %}
+      </div>
+    {% endfor %}
+    {% if R.descansan %}<p class="tn-dato">Descansan: {{ R.descansan|map(attribute="jugador1.nombre_completo")|join(", ") }}</p>{% endif %}
+  {% endif %}
+
+  {% if not cerrado and comp.estado != "borrador" %}
+    <div class="tn-acciones" style="margin-top:12px; align-items:flex-end;">
+      {% if P.puede_sortear %}
+        <form method="post" action="{{ url_for('torneos.popcorn_sortear', comp_id=comp.id, cat_id=P.cat.id) }}" class="tn-acciones" style="align-items:flex-end;">
+          <label style="max-width:110px;">Canchas <input name="canchas" type="number" min="1" max="20" inputmode="numeric" value="{{ canchas_popcorn }}"></label>
+          <button class="tn-boton">{{ "Sortear la ronda " ~ (R.numero + 1) if R else "Sortear la primera ronda" }}</button>
+        </form>
+      {% elif R %}
+        <p class="tn-dato" style="margin:0;">Cargá todos los games para sortear la ronda {{ R.numero + 1 }}.</p>
+      {% endif %}
+      {% if P.puede_mezclar %}
+        <form method="post" action="{{ url_for('torneos.popcorn_sortear', comp_id=comp.id, cat_id=P.cat.id) }}">
+          <input type="hidden" name="mezclar" value="1"><input type="hidden" name="canchas" value="{{ canchas_popcorn }}">
+          <button class="tn-boton tn-boton-sec tn-boton-chico">Volver a sortear esta ronda</button>
+        </form>
+      {% endif %}
+    </div>
+  {% endif %}
+
+  {% if P.tabla %}
+    <h3 style="margin:16px 0 0;">Tabla</h3>
+    {% with t = P.tabla %}{% include "torneos/_popcorn_tabla.html" %}{% endwith %}
+  {% endif %}
+
+  {% if P.rondas|length > 1 %}
+    <details style="margin-top:12px;">
+      <summary style="cursor:pointer; font-weight:700;">Rondas anteriores</summary>
+      {% for r in P.rondas[:-1]|reverse %}
+        <p style="margin:10px 0 4px; font-weight:700;">Ronda {{ r.numero }}</p>
+        {% for c in r.canchas %}
+          <p class="tn-dato" style="margin:2px 0;">{{ nombres(c.a) }} {{ "%d-%d"|format(c.res[0], c.res[1]) if c.res else "vs" }} {{ nombres(c.b) }}</p>
+        {% endfor %}
+      {% endfor %}
+    </details>
+  {% endif %}
+</div>
+{% endfor %}

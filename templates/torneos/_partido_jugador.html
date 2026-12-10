@@ -41,7 +41,7 @@
     {% if f.mio %}
       <p class="tn-dato">Cargaste {{ f.mio_txt }}. Falta que {{ f.rival.jugador1.nombre }} lo confirme.</p>
     {% elif f.suyo %}
-      <p>{{ f.rival.jugador1.nombre }} cargó: <strong>{{ f.suyo_txt }}</strong> (tus games primero)
+      <p>{{ f.rival.jugador1.nombre }} cargó: <strong>{{ f.suyo_txt }}</strong> (tus {{ 'puntos' if es_pickleball(comp) else 'games' }} primero)
         {% if f.suyo.selfie %} · <a href="{{ url_for('torneos.ver_selfie', res_id=f.suyo.id, e=j.enlace) }}" target="_blank" rel="noopener">ver selfie</a>{% endif %}</p>
       <div class="tn-acciones">
         <form method="post" action="{{ url_for('torneos.confirmar_resultado', enlace=j.enlace) }}">
@@ -65,11 +65,17 @@
           <input type="hidden" name="partido" value="{{ p.id }}">
           <div class="tn-sets">
             <span></span><small>{{ "Ustedes" if f.rival.jugador2 else "Vos" }}</small><small>{{ f.rival.jugador1.nombre }}{% if f.rival.jugador2 %} y {{ f.rival.jugador2.nombre }}{% endif %}</small>
+            {% if es_pickleball(comp) %}
+            <span>Game 1</span><input name="s1a" inputmode="numeric" required><input name="s1b" inputmode="numeric" required>
+            <span>Game 2</span><input name="s2a" inputmode="numeric"><input name="s2b" inputmode="numeric">
+            <span>Game 3</span><input name="s3a" inputmode="numeric"><input name="s3b" inputmode="numeric">
+            {% else %}
             <span>Set 1</span><input name="s1a" inputmode="numeric" required><input name="s1b" inputmode="numeric" required>
             <span>Set 2</span><input name="s2a" inputmode="numeric" required><input name="s2b" inputmode="numeric" required>
             <span>Súper TB</span><input name="s3a" inputmode="numeric"><input name="s3b" inputmode="numeric">
+            {% endif %}
           </div>
-          <small>Si se definió en súper tie-break, cargá los puntos (ej. 10-7).</small>
+          <small>{% if es_pickleball(comp) %}Cargá los puntos de cada game (ej. 11-7). Si jugaron un solo game, dejá vacíos el 2 y el 3.{% else %}Si se definió en súper tie-break, cargá los puntos (ej. 10-7).{% endif %}</small>
           <label>Selfie de los dos {% if comp.reglas.get('selfie_obligatoria', comp.tipo == 'escalera') %}<small>(obligatoria)</small>{% endif %}
             <input type="file" name="selfie" accept="image/*" {% if comp.reglas.get('selfie_obligatoria', comp.tipo == 'escalera') %}required{% endif %}>
           </label>

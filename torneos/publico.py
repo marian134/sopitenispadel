@@ -122,6 +122,8 @@ def torneo(slug):
         por_dia[-1][1].append(p)
     proximos = por_dia
     lp = _datos_liga_publica(comp) if comp.tipo == "liga" else None
+    from . import popcorn
+    pop = popcorn.datos(comp) if comp.tipo == "popcorn" else None
     if comp.tipo == "cuadro" and es_padel(comp):
         return render_template(
             "torneos/torneo_padel.html",
@@ -135,7 +137,7 @@ def torneo(slug):
     return render_template(
         "torneos/torneo.html",
         **contexto(comp=comp, categorias=categorias, abierta=inscripcion_abierta(comp),
-                   escalera=escalera, proximos=proximos, nombre_ronda=cdr.nombre_ronda, lp=lp,
+                   escalera=escalera, proximos=proximos, nombre_ronda=cdr.nombre_ronda, lp=lp, pop=pop,
                    ediciones=_otras_ediciones(comp),
                    plazos=[(nombre, (comp.reglas.get("plazos") or {})[clave]) for clave, nombre in cdr.ETAPAS
                            if (comp.reglas.get("plazos") or {}).get(clave)] if comp.tipo == "cuadro" else [],

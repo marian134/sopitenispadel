@@ -25,6 +25,7 @@ from types import SimpleNamespace
 
 from models import db
 from . import cuadro as cdr
+from .deporte import es_pickleball
 from .models import Partido, PAR_AGENDADO, PAR_ANULADO, PAR_JUGADO, PAR_WO
 
 ZONA = cdr.ZONA
@@ -172,7 +173,10 @@ def _sets_de(p):
     except ValueError:
         return []
     if "ret" in res[-1].sets:
-        sets = [s for s in sets if max(s) >= 6 and abs(s[0] - s[1]) >= 2 or max(s) == 7]
+        if es_pickleball(p.lado_a.categoria.competencia):
+            sets = [s for s in sets if max(s) >= 11 and abs(s[0] - s[1]) >= 2]
+        else:
+            sets = [s for s in sets if max(s) >= 6 and abs(s[0] - s[1]) >= 2 or max(s) == 7]
     return sets
 
 
@@ -181,11 +185,12 @@ def es_super_tiebreak(indice, ga, gb):
     return indice == 2 and max(ga, gb) >= 10
 
 
-def games_tabla(sets, stb_games):
-    """Games que cuentan para la tabla: el súper tie-break vale stb_games al que lo gana."""
+def games_tabla(sets, stb_games, pickleball=False):
+    """Games que cuentan para la tabla: el súper tie-break vale stb_games al que lo gana.
+    En pickleball no hay súper tie-break: cuentan los puntos de cada game."""
     salida = []
     for k, (ga, gb) in enumerate(sets):
-        if es_super_tiebreak(k, ga, gb):
+        if not pickleball and es_super_tiebreak(k, ga, gb):
             ga, gb = (stb_games, 0) if ga > gb else (0, stb_games)
         salida.append((ga, gb))
     return salida
@@ -196,9 +201,9 @@ def resultado_wo(comp):
     texto = (reglas(comp).get("wo_resultado") or "").strip()
     if not texto:
         return []
-    from .escalera import leer_sets
+    from .escalera import leer_resultado
     try:
-        return leer_sets(texto)
+        return leer_resultado(texto, comp)
     except ValueError:
         return []
 
@@ -237,7 +242,7 @@ def _filas(comp, lista_partidos, miembros):
         ganador["puntos"] += float(pts["gana"])
         perdedor["puntos"] += float(pts["pierde"])
         sets = _sets_de(p)
-        for ga, gb in games_tabla(sets, stb):
+        for ga, gb in games_tabla(sets, stb, es_pickleball(comp)):
             _sumar(a, ga, gb, int(ga > gb), int(gb > ga))
             _sumar(b, gb, ga, int(gb > ga), int(ga > gb))
         # bonus: el que pierde suma por cada set que ganó

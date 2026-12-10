@@ -29,6 +29,8 @@
               <span><strong>Tenis</strong><br><small>Categorías de singles o de dobles.</small></span></label>
             <label class="tn-check"><input type="radio" name="deporte" value="Pádel" {% if dep_elegido == 'Pádel' %}checked{% endif %}>
               <span><strong>Pádel</strong><br><small>Siempre de parejas.</small></span></label>
+            <label class="tn-check"><input type="radio" name="deporte" value="Pickleball" {% if dep_elegido == 'Pickleball' %}checked{% endif %}>
+              <span><strong>Pickleball</strong><br><small>Dobles o singles, games a 11.</small></span></label>
           </div>
         </div>
         <div class="tn-caja" id="formatos" {% if not dep_elegido %}hidden{% endif %}>
@@ -38,16 +40,25 @@
             <input type="radio" name="tipo" value="cuadro" {% if dep_elegido != 'Pádel' %}disabled{% else %}checked{% endif %}>
             <span><strong>Torneo de pádel: zonas + cuadro</strong><br><small>Zonas de 3 parejas (todos contra todos) y pasan 1ro y 2do a un cuadro de eliminación hasta la final. Partidos a 2 sets con súper tie-break. Después podés cambiar el tamaño de las zonas, cuántos pasan, o sumar una Copa de Plata para los que no clasifican.</small></span>
           </label>
+          {# Pickleball: por ahora round robin (zonas) + llave #}
+          <label class="tn-check" data-solo-pickle {% if dep_elegido != 'Pickleball' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="cuadro" {% if dep_elegido != 'Pickleball' %}disabled{% elif tipo_elegido != 'popcorn' %}checked{% endif %}>
+            <span><strong>Torneo de pickleball: zonas + llave</strong><br><small>Como los torneos de club de Estados Unidos: zonas de 4 todos contra todos, a un game a 11. Pasan 1ro y 2do a una llave al mejor de 3 games. La tabla va por partidos ganados y después diferencia de puntos. Turnos de cancha de 45 minutos. Si querés, después cambiás el tamaño de las zonas o cuántos pasan.</small></span>
+          </label>
+          <label class="tn-check" data-solo-pickle {% if dep_elegido != 'Pickleball' %}hidden{% endif %}>
+            <input type="radio" name="tipo" value="popcorn" {% if dep_elegido != 'Pickleball' %}disabled{% endif %} {% if tipo_elegido == 'popcorn' %}checked{% endif %}>
+            <span><strong>Round robin social (compañeros que rotan)</strong><br><small>Lo más jugado en los clubes de Estados Unidos ("popcorn"). Cada uno se anota solo, sin pareja. En cada ronda el sistema sortea compañero y rivales sin repetir, y los que sobran descansan por turno. Cada partido es un game a 11. Gana el que más partidos ganó; si empatan, la diferencia de puntos.</small></span>
+          </label>
           <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
-            <input type="radio" name="tipo" value="cuadro" required {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if dep_elegido == 'Tenis' and tipo_elegido == 'cuadro' %}checked{% endif %}>
+            <input type="radio" name="tipo" value="cuadro" required {% if dep_elegido in ('Pádel', 'Pickleball') %}disabled{% endif %} {% if dep_elegido == 'Tenis' and tipo_elegido == 'cuadro' %}checked{% endif %}>
             <span><strong>Torneo con cuadro</strong><br><small>Llave de eliminación, de un fin de semana o de varias semanas. En "Opciones del cuadro" podés sumar zonas o cargar el formato Open (grupos + llave) de un clic.</small></span>
           </label>
           <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
-            <input type="radio" name="tipo" value="escalera" {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if tipo_elegido == 'escalera' %}checked{% endif %}>
+            <input type="radio" name="tipo" value="escalera" {% if dep_elegido in ('Pádel', 'Pickleball') %}disabled{% endif %} {% if tipo_elegido == 'escalera' %}checked{% endif %}>
             <span><strong>Escalera de desafíos</strong><br><small>Ranking que dura semanas: los jugadores se desafían y suman puntos. Arranca con reglas ya cargadas (puntos, plazos, divisiones) y después las podés cambiar.</small></span>
           </label>
           <label class="tn-check" data-solo-tenis {% if dep_elegido != 'Tenis' %}hidden{% endif %}>
-            <input type="radio" name="tipo" value="liga" {% if dep_elegido == 'Pádel' %}disabled{% endif %} {% if tipo_elegido == 'liga' %}checked{% endif %}>
+            <input type="radio" name="tipo" value="liga" {% if dep_elegido in ('Pádel', 'Pickleball') %}disabled{% endif %} {% if tipo_elegido == 'liga' %}checked{% endif %}>
             <span><strong>Liga por fechas</strong><br><small>Una fecha por semana y no hace falta jugarlas todas: cada partido suma puntos por games ganados. Vos armás los partidos de cada fecha o pedís una propuesta.</small></span>
           </label>
         </div>
@@ -132,12 +143,14 @@
     var proximo = cont.querySelectorAll('[data-fila]').length;
     var SUGERIDAS = {{ sugeridas|tojson }};
     var deporte = {{ deporte|tojson }};
-    // Tenis o pádel: cambia las categorías sugeridas y si se elige singles/dobles
+    // Tenis, pádel o pickleball: cambia las categorías sugeridas y si se elige singles/dobles
+    // (pádel siempre dobles; pickleball arranca en dobles, que es lo más jugado)
     function aplicarDeporte(fila) {
-      var padel = deporte === 'Pádel';
+      var padel = deporte === 'Pádel', pickle = deporte === 'Pickleball';
       var mod = fila.querySelector('[data-modalidad]');
       fila.querySelector('[data-solo-tenis]').hidden = padel;
-      mod.value = padel ? 'dobles' : (mod.value === 'dobles' && !fila.dataset.tocada ? '' : mod.value);
+      if (padel || (pickle && !fila.dataset.tocada)) mod.value = 'dobles';
+      else if (mod.value === 'dobles' && !fila.dataset.tocada) mod.value = '';
       var eleg = fila.querySelector('[data-elegida]');
       var actual = eleg.value, lista = SUGERIDAS[deporte];
       if (actual && actual !== 'otra' && lista.indexOf(actual) < 0) actual = '';
@@ -179,21 +192,25 @@
       act();
     }
     cont.querySelectorAll('[data-fila]').forEach(preparar);
+    if (document.querySelector('input[name="tipo"][value="popcorn"]:checked')) aplicarTipo();
     var formatos = document.getElementById('formatos');
     document.querySelectorAll('input[name="deporte"]').forEach(function (r) {
       r.addEventListener('change', function () {
         if (!r.checked) return;
         deporte = r.value;
-        var padel = deporte === 'Pádel';
+        var padel = deporte === 'Pádel', pickle = deporte === 'Pickleball', tenis = deporte === 'Tenis';
         formatos.hidden = false;
         formatos.querySelectorAll('[data-solo-tenis]').forEach(function (el) {
-          el.hidden = padel;
-          var inp = el.querySelector('input'); inp.disabled = padel; if (padel) inp.checked = false;
+          el.hidden = !tenis;
+          var inp = el.querySelector('input'); inp.disabled = !tenis; if (!tenis) inp.checked = false;
         });
-        formatos.querySelectorAll('[data-solo-padel]').forEach(function (el) {
-          el.hidden = !padel;
-          var inp = el.querySelector('input'); inp.disabled = !padel; inp.checked = padel;
+        [['[data-solo-padel]', padel], ['[data-solo-pickle]', pickle]].forEach(function (par) {
+          formatos.querySelectorAll(par[0]).forEach(function (el, k) {
+            el.hidden = !par[1];
+            var inp = el.querySelector('input'); inp.disabled = !par[1]; inp.checked = par[1] && k === 0;
+          });
         });
+        aplicarTipo();
         var q = document.querySelector('[data-quien]');
         if (q) q.textContent = padel ? 'parejas' : 'jugadores (o parejas, en dobles)';
         cont.querySelectorAll('[data-fila]').forEach(aplicarDeporte);
@@ -201,8 +218,24 @@
     });
     var canchas = document.getElementById('canchas');
     document.querySelectorAll('input[name="tipo"]').forEach(function (r) {
-      r.addEventListener('change', function () { if (canchas) canchas.hidden = r.value === 'escalera' && r.checked; });
+      r.addEventListener('change', function () {
+        if (canchas) canchas.hidden = r.value === 'escalera' && r.checked;
+        aplicarTipo();
+      });
     });
+    // Popcorn: cada uno se anota solo, así que la modalidad queda fija en singles
+    function aplicarTipo() {
+      var pop = document.querySelector('input[name="tipo"][value="popcorn"]:checked');
+      cont.querySelectorAll('[data-fila]').forEach(function (fila) {
+        var mod = fila.querySelector('[data-modalidad]');
+        var caja = fila.querySelector('[data-solo-tenis]');
+        if (pop) { mod.value = 'singles'; caja.hidden = true; }
+        else if (deporte !== 'Pádel') { caja.hidden = false; }
+        mod.dispatchEvent(new Event('change'));
+      });
+      var q = document.querySelector('[data-quien]');
+      if (q && pop) q.textContent = 'jugadores (cada uno se anota solo)';
+    }
     document.getElementById('agregar-categoria').addEventListener('click', function () {
       var html = plantilla.innerHTML.replace(/__N__/g, String(proximo++));
       var caja = document.createElement('div');
@@ -211,6 +244,7 @@
       cont.appendChild(fila);
       preparar(fila);
       aplicarDeporte(fila);
+      aplicarTipo();
       fila.querySelector('[data-elegida]').focus();
     });
   })();

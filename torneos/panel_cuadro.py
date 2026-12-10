@@ -8,6 +8,7 @@ from models import db
 from . import avisos
 from . import cuadro as cdr
 from . import zonas as zns
+from .deporte import es_pickleball
 from .bp import bp, contexto
 from .models import Categoria, Partido, TIPO_CUADRO, PAR_AGENDADO, PAR_BYE, PAR_EN_DISPUTA, PAR_PENDIENTE
 from .panel import _mi_competencia
@@ -151,11 +152,12 @@ def opciones_cuadro(comp_id):
         try:
             wo_texto = " ".join((f.get("wo_resultado") or "").replace(",", " ").split())[:20]
             if wo_texto:
-                from .escalera import leer_sets
+                from .escalera import leer_resultado
                 try:
-                    leer_sets(wo_texto)
+                    leer_resultado(wo_texto, comp)
                 except ValueError:
-                    raise ValueError("El resultado del W.O. tiene que ser un partido completo, ej. 6-2 6-2.")
+                    raise ValueError("El resultado del W.O. tiene que ser un partido completo, ej. "
+                                     + ("11-0." if es_pickleball(comp) else "6-2 6-2."))
             cierres = {}
             for n in range(1, 6):
                 v = (f.get(f"cierre_{n}") or "").strip()

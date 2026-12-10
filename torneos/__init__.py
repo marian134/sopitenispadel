@@ -30,10 +30,10 @@ import unicodedata
 from flask import abort, current_app, has_request_context, redirect, render_template, request, session, url_for
 from werkzeug.exceptions import HTTPException
 
-from .deporte import es_padel, quien  # noqa: E402
+from .deporte import es_padel, es_pickleball, quien  # noqa: E402
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
-from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, desafios  # noqa: F401  (registran sus rutas en bp)
+from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, panel_popcorn, desafios  # noqa: F401  (registran sus rutas en bp)
 from .acceso import (  # noqa: F401  (es_privado y tiene_acceso también se usan desde afuera)
     PARAM_ACCESO, destino_seguro, es_privado, firma_valida, guardar_cookie, sin_acceso, tiene_acceso,
 )
@@ -148,14 +148,18 @@ def init_app(app, contexto_base):
         """"Torneo de pádel" / "Torneo de tenis" (con la competencia) o el formato."""
         comp = None if isinstance(tipo_o_comp, str) else tipo_o_comp
         tipo = comp.tipo if comp is not None else tipo_o_comp
-        if tipo in ("escalera", "liga"):
-            return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas"}[tipo]
+        if tipo in ("escalera", "liga", "popcorn"):
+            return {"escalera": "Escalera de desafíos", "liga": "Liga por fechas",
+                    "popcorn": "Round robin de pickleball (compañeros que rotan)"}[tipo]
+        if comp is not None and es_pickleball(comp):
+            return "Torneo de pickleball"
         if comp is not None and not es_padel(comp):
             return "Torneo de tenis"
         return "Torneo de pádel"
 
     app.add_template_global(quien, "quien")
     app.add_template_global(es_padel, "es_padel")
+    app.add_template_global(es_pickleball, "es_pickleball")
 
     @app.cli.command("torneos-recordatorios")
     def _recordatorios():
@@ -176,6 +180,8 @@ def init_app(app, contexto_base):
         sin repetir la modalidad si el nombre ya la dice."""
         nombre = cat.nombre or ""
         bajo = nombre.lower()
+        if cat.competencia.tipo == "popcorn":
+            return nombre      # cada uno se anota solo, pero se juega en dobles
         if es_padel(cat.competencia):
             if cat.modalidad == "singles" and "single" not in bajo:
                 return f"{nombre} · singles"

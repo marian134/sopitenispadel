@@ -152,17 +152,18 @@ def responder(enlace):
     return _volver(enlace, msj=msj, ancla=f"insc-{mia.id}")
 
 
-def _sets_del_form(form, un_set=False):
-    """Lee los sets que cargó el jugador (desde su lado) y devuelve el texto."""
+def _sets_del_form(form, un_set=False, comp=None):
+    """Lee los sets (o games, en pickleball) que cargó el jugador (desde su lado) y devuelve el texto."""
     partes = []
     for n in (1, 2, 3):
         mio, suyo = (form.get(f"s{n}a") or "").strip(), (form.get(f"s{n}b") or "").strip()
         if mio == "" and suyo == "":
             continue
         if not (mio.isdigit() and suyo.isdigit()):
-            raise ValueError("Completá los games de cada set con números.")
+            raise ValueError("Completá los puntos de cada game con números." if esc.es_pickleball(comp)
+                             else "Completá los games de cada set con números.")
         partes.append(f"{int(mio)}-{int(suyo)}")
-    return esc.sets_texto(esc.leer_sets(" ".join(partes), un_set=un_set))
+    return esc.sets_texto(esc.leer_resultado(" ".join(partes), comp, un_set=un_set))
 
 
 @bp.route("/jugador/<enlace>/resultado", methods=["POST"])
@@ -177,7 +178,7 @@ def cargar_resultado(enlace):
                                 error_texto="Vas a poder cargar el resultado cuando el organizador fije día, hora y cancha.")
                         + f"#partido-{p.id}")
     try:
-        desde_mi_lado = _sets_del_form(request.form, un_set=comp.tipo == "cuadro")
+        desde_mi_lado = _sets_del_form(request.form, un_set=comp.tipo == "cuadro", comp=comp)
     except ValueError as e:
         return redirect(url_for("torneos.jugador", enlace=enlace, error_texto=str(e)) + f"#partido-{p.id}")
     selfie = None

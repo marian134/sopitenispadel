@@ -4,12 +4,13 @@
   <summary style="cursor:pointer;">{{ "Resultado" if abierto else "Cargar resultado, W.O. o abandono" }}</summary>
   <form method="post" action="{{ url_for('torneos.partido_resolver', partido_id=p.id) }}" class="tn-resultado-fila">
     <input type="hidden" name="accion" value="resultado">
-    <label><span>Resultado (games de {{ p.lado_a.jugador1.nombre }} primero)</span>
-      <input name="sets" placeholder="6-4 3-6 10-8" required inputmode="numeric" autocomplete="off"
-             aria-label="Resultado, games de {{ p.lado_a.jugador1.nombre }} primero"></label>
+    {% set pk = es_pickleball(comp) %}
+    <label><span>Resultado ({{ "puntos" if pk else "games" }} de {{ p.lado_a.jugador1.nombre }} primero)</span>
+      <input name="sets" placeholder="{{ '11-7 9-11 11-5' if pk else '6-4 3-6 10-8' }}" required inputmode="numeric" autocomplete="off"
+             aria-label="Resultado, {{ 'puntos' if pk else 'games' }} de {{ p.lado_a.jugador1.nombre }} primero"></label>
     <button class="tn-boton tn-boton-chico">Cargar resultado</button>
   </form>
-  <small class="tn-suave">Ej. 6-4 3-6 10-8. El súper tie-break se puede escribir 10-7 o 10/7.</small>
+  <small class="tn-suave">{% if es_pickleball(comp) %}En zonas, un game: 11-8. En la llave, al mejor de 3: 11-7 9-11 11-5.{% else %}Ej. 6-4 3-6 10-8. El súper tie-break se puede escribir 10-7 o 10/7.{% endif %}</small>
 
   <details class="tn-otros-casos">
     <summary>¿No se jugó o alguien se retiró?</summary>
@@ -30,7 +31,7 @@
     {% if comp.tipo == "cuadro" %}
       <form method="post" action="{{ url_for('torneos.partido_resolver', partido_id=p.id) }}" class="tn-resultado-fila" style="margin-top:10px;">
         <label><span>Se retiró a mitad de partido: score hasta el retiro</span>
-          <input name="parcial" placeholder="6-1 2-0" inputmode="numeric" autocomplete="off" aria-label="Score parcial hasta el abandono"></label>
+          <input name="parcial" placeholder="{{ '11-4 5-2' if es_pickleball(comp) else '6-1 2-0' }}" inputmode="numeric" autocomplete="off" aria-label="Score parcial hasta el abandono"></label>
         <div class="tn-acciones">
           <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="abandono_a">Se retiró {{ p.lado_a.jugador1.nombre }}</button>
           <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="abandono_b">Se retiró {{ p.lado_b.jugador1.nombre }}</button>

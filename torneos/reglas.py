@@ -88,7 +88,38 @@ LIGA = {
 }
 
 
+# Torneo de pickleball como los torneos de club de EE. UU.: zonas de 4 todos
+# contra todos a un game a 11, pasan 1ro y 2do a una llave al mejor de 3.
+# La tabla va por partidos ganados y después diferencia de puntos (sin bonus).
+# Partidos cortos: la grilla arranca con turnos de 45'.
+CUADRO_PICKLEBALL = {
+    "formato_partido": "zonas a 1 game a 11; llave al mejor de 3 games a 11; siempre con 2 de diferencia",
+    "zonas": {
+        "activo": True, "tamano": 4, "clasifican": 2, "wo_resultado": "11-0",
+        "puntos": {"gana": 1, "pierde": 0, "bonus_set": 0, "gana_wo": 1, "pierde_wo": 0},
+        "desempate": ["puntos", "directo", "dif_games"],
+    },
+    "consuelo": False,
+    "tercer_puesto": False,
+    "cabezas_de_serie": "ranking",
+    "grilla": {"turno": 45, "descanso": 15},
+}
+
+
+# Round robin "popcorn" de pickleball: cada uno se anota solo y en cada ronda
+# se sortean compañero y rivales. Un game a 11 por partido.
+POPCORN = {
+    "formato_partido": "un game a 11 con 2 de diferencia; compañero y rivales nuevos en cada ronda",
+    "canchas": 2,
+}
+
+
 def por_defecto(tipo, deporte="Pádel"):
-    if tipo not in ("escalera", "liga") and (deporte or "").lower().replace("á", "a") == "tenis":
+    if tipo == "popcorn":
+        return copy.deepcopy(POPCORN)
+    d = (deporte or "").lower().replace("á", "a")
+    if tipo not in ("escalera", "liga") and d == "tenis":
         return copy.deepcopy(CUADRO_TENIS)
+    if tipo not in ("escalera", "liga") and d == "pickleball":
+        return copy.deepcopy(CUADRO_PICKLEBALL)
     return copy.deepcopy({"escalera": ESCALERA, "liga": LIGA}.get(tipo, CUADRO))

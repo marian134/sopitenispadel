@@ -174,7 +174,7 @@
       {% if f.etapa == "disputa" %}
         <p class="tn-dato" style="margin:6px 0 0;">Los jugadores cargaron resultados distintos:
           {% for r in p.resultados if r.cargado_por == "jugador" %}{{ (r.cargado_por_id == p.lado_a_id) and p.lado_a.jugador1.nombre or p.lado_b.jugador1.nombre }} cargó {{ r.sets }}{{ "; " if not loop.last }}{% endfor %}
-          (games de {{ p.lado_a.jugador1.nombre }} primero). Cargá el resultado correcto.</p>
+          ({{ 'puntos' if es_pickleball(comp) else 'games' }} de {{ p.lado_a.jugador1.nombre }} primero). Cargá el resultado correcto.</p>
         {% with abierto = true %}{% include "torneos/_resolver_partido.html" %}{% endwith %}
       {% elif p.estado == 'agendado' and f.etapa == "resultado" %}
         {% with abierto = es_siguiente %}{% include "torneos/_resolver_partido.html" %}{% endwith %}

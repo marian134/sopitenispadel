@@ -1,0 +1,15 @@
+{# Tabla individual del round robin popcorn. Recibe t (filas de popcorn.tabla) #}
+{% if t %}
+<div class="tn-scroll">
+  <table class="tn-tabla" style="margin-top:8px;">
+    <thead><tr><th>#</th><th>Jugador</th><th title="Partidos jugados">PJ</th><th title="Partidos ganados">PG</th><th title="Diferencia de puntos">±P</th></tr></thead>
+    <tbody>
+      {% for f in t %}
+        <tr><td>{{ f.pos }}</td><td>{{ f.insc.jugador1.nombre_completo }}</td><td>{{ f.pj }}</td><td><strong>{{ f.pg }}</strong></td>
+          <td>{{ "+" if f.dif > 0 }}{{ f.dif }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<p class="tn-suave" style="margin:6px 0 0; font-size:13px;">Ordena por partidos ganados y, si empatan, por diferencia de puntos.</p>
+{% endif %}

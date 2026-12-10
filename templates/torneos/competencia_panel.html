@@ -158,6 +158,7 @@
   {% if escalera %}{% include "torneos/_panel_escalera.html" %}{% endif %}
   {% if cuadro %}{% include "torneos/_panel_cuadro.html" %}{% endif %}
   {% if liga %}{% include "torneos/_panel_liga.html" %}{% endif %}
+  {% if popcorn %}{% include "torneos/_panel_popcorn.html" %}{% endif %}
 
   {% set total_insc = categorias|map(attribute="filas")|map("length")|sum %}
   {% if total_insc >= 10 %}
@@ -174,7 +175,7 @@
   {% for c in categorias %}
     <div class="tn-caja tn-cat-insc" id="cat-{{ c.cat.id }}">
       <h2>{{ c.cat.nombre }} <span class="tn-suave" style="font-size:14px; font-family:inherit;">
-        · {{ c.cat.modalidad|capitalize }} · {{ c.activos }}{% if c.cat.cupo %}/{{ c.cat.cupo }}{% endif %} inscripto{{ 's' if c.activos != 1 }} · {{ c.confirmados }} con pago confirmado</span></h2>
+        {% if comp.tipo != "popcorn" %}· {{ c.cat.modalidad|capitalize }} {% endif %}· {{ c.activos }}{% if c.cat.cupo %}/{{ c.cat.cupo }}{% endif %} inscripto{{ 's' if c.activos != 1 }} · {{ c.confirmados }} con pago confirmado</span></h2>
       {% if c.filas %}
         <div class="tn-scroll">
           <table class="tn-tabla tn-tabla-tarjetas">

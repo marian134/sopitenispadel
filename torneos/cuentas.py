@@ -69,7 +69,7 @@ def organizar():
             control.avisar_alta(org)
             # no se borra el resto de la sesión (carrito de la tienda)
             session["torneo_org_id"] = org.id
-            if request.form.get("deporte") in ("tenis", "padel"):
+            if request.form.get("deporte") in ("tenis", "padel", "pickleball"):
                 session["torneo_deporte"] = request.form.get("deporte")   # para el formulario del primer torneo
             return control.guardar_cookie_equipo(redirect(url_for("torneos.panel", bienvenida=1)), equipo)
 

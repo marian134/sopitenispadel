@@ -17,6 +17,7 @@ PLAN_PAGO = "pago"
 TIPO_CUADRO = "cuadro"
 TIPO_ESCALERA = "escalera"
 TIPO_LIGA = "liga"                 # liga por fechas (puntos por games)
+TIPO_POPCORN = "popcorn"           # pickleball: round robin con compañeros que rotan
 
 # Estados de una competencia (en el orden en que avanza)
 EST_BORRADOR = "borrador"          # la está armando el organizador, no se ve

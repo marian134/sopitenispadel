@@ -24,7 +24,7 @@
       </div>
       <div class="tn-scroll">
         <table class="tn-tabla tn-tabla-zona" style="margin-top:8px;">
-          <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>PJ</th><th>PG</th><th>PP</th><th title="Diferencia de sets">±S</th><th title="Diferencia de games">±G</th>{% if con_bonus %}<th title="Bonus por set ganado">B</th>{% endif %}<th>Pts</th></tr></thead>
+          <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>PJ</th><th>PG</th><th>PP</th>{% if es_pickleball(comp) %}<th title="Diferencia de games">±G</th><th title="Diferencia de puntos">±P</th>{% if con_bonus %}<th title="Bonus por game ganado">B</th>{% endif %}{% else %}<th title="Diferencia de sets">±S</th><th title="Diferencia de games">±G</th>{% if con_bonus %}<th title="Bonus por set ganado">B</th>{% endif %}{% endif %}<th>Pts</th></tr></thead>
           <tbody>
             {% for f in z.tabla %}
               {% set es_mejor = mejores and f.insc.id in (mejores.filas|selectattr("entra")|map(attribute="insc")|map(attribute="id")|list) %}
@@ -67,7 +67,7 @@
     <p class="tn-suave" style="margin:6px 0 0; font-size:13px;">{{ "Entra el mejor" if mejores.cuantos == 1 else "Entran los " ~ mejores.cuantos ~ " mejores" }} al cuadro. Como no todas las zonas juegan la misma cantidad de partidos, se compara el promedio por partido jugado.</p>
     <div class="tn-scroll">
       <table class="tn-tabla" style="margin-top:8px;">
-        <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>Pts</th><th>±S</th><th>±G</th></tr></thead>
+        <thead><tr><th>#</th><th>{{ quien(comp, mayuscula=true) }}</th><th>Pts</th>{% if es_pickleball(comp) %}<th title="Diferencia de games">±G</th><th title="Diferencia de puntos">±P</th>{% else %}<th>±S</th><th>±G</th>{% endif %}</tr></thead>
         <tbody>
           {% for f in mejores.filas %}
             <tr{% if f.entra %} style="font-weight:700;"{% endif %}>

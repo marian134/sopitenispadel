@@ -15,6 +15,7 @@ Cómo funciona (con las reglas por defecto):
 from datetime import date, datetime, timedelta
 
 from models import db
+from .deporte import PICKLE_A, es_pickleball
 from .models import (
     Movimiento, Partido, RankingSemana,
     EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION, PAGO_CONFIRMADO,
@@ -222,6 +223,36 @@ def leer_sets(texto, un_set=False):
     return sets
 
 
+def leer_games_pickleball(texto):
+    """'11-7 9-11 11-5' -> [(11, 7), (9, 11), (11, 5)] desde el lado A. Cada game
+    termina en 11 (o 15/21) con 2 de diferencia; si se pasan de 11, se gana por 2
+    justos (ej. 13-11). Al mejor de 1 o de 3 games."""
+    try:
+        games = _partir_sets(texto)
+    except ValueError:
+        raise ValueError("Escribí cada game como 11-7, separados por espacios.")
+    if len(games) not in (1, 2, 3):
+        raise ValueError("El resultado tiene que tener 1, 2 o 3 games (ej. 11-7 9-11 11-5).")
+    for a, b in games:
+        gana, pierde = max(a, b), min(a, b)
+        if gana < PICKLE_A[0] or gana - pierde < 2 or (gana - pierde > 2 and gana not in PICKLE_A):
+            raise ValueError(f"El game {a}-{b} no cierra: se gana a 11 (o 15 o 21) con 2 de diferencia.")
+    if len(games) > 1:
+        ganados_a = sum(1 for a, b in games if a > b)
+        if max(ganados_a, len(games) - ganados_a) != 2:
+            raise ValueError("Al mejor de 3, alguien tiene que ganar 2 games.")
+        if len(games) == 3 and (games[0][0] > games[0][1]) == (games[1][0] > games[1][1]):
+            raise ValueError("Si alguien ganó los dos primeros games, no hay tercero.")
+    return games
+
+
+def leer_resultado(texto, comp, un_set=False):
+    """Resultado según el deporte: games a 11 en pickleball, sets en tenis y pádel."""
+    if es_pickleball(comp):
+        return leer_games_pickleball(texto)
+    return leer_sets(texto, un_set=un_set)
+
+
 def sets_texto(sets):
     return " ".join(f"{a}-{b}" for a, b in sets)
 
@@ -251,7 +282,7 @@ def aplicar_resultado(partido, sets_lado_a):
         return
     if comp.tipo != TIPO_ESCALERA:
         from . import cuadro
-        sets = leer_sets(sets_lado_a, un_set=True)
+        sets = leer_resultado(sets_lado_a, comp, un_set=True)
         gana_a = sum(1 for a, b in sets if a > b) > len(sets) / 2
         partido.estado = PAR_JUGADO
         partido.ganador_id = partido.lado_a_id if gana_a else partido.lado_b_id

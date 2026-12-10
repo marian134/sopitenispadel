@@ -17,7 +17,7 @@ from .models import (
     PAR_AGENDADO, PAR_ANULADO, PAR_DESAFIO, PAR_EN_DISPUTA, PAR_JUGADO, PAR_WO,
     EST_BORRADOR, EST_CANCELADA, EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION,
     PAGO_CONFIRMADO, PAGO_PENDIENTE, PAGO_RECHAZADO, PLAN_GRATIS,
-    TIPO_CUADRO, TIPO_ESCALERA, TIPO_LIGA,
+    TIPO_CUADRO, TIPO_ESCALERA, TIPO_LIGA, TIPO_POPCORN,
 )
 from .util import (
     CARPETA_ARCHIVOS, link_whatsapp, organizador_actual, organizador_requerido, pesos, slug_unico,
@@ -94,9 +94,10 @@ def _primeros_pasos(org, competencias):
     ]
 
 
-def leer_filas_categoria(form, deporte=dep.PADEL):
+def leer_filas_categoria(form, deporte=dep.PADEL, modalidad_fija=None):
     """Lee las filas de categorías del formulario (desplegables o texto).
     En pádel todas son de dobles (parejas); en tenis se elige singles o dobles.
+    En el round robin popcorn cada uno se anota solo (modalidad_fija="singles").
     Devuelve (filas, error)."""
     padel = dep.es_padel(deporte)
     indices = set()
@@ -112,7 +113,8 @@ def leer_filas_categoria(form, deporte=dep.PADEL):
         borrar = form.get(f"cat_borrar_{n}") == "1"
         cat_id = form.get(f"cat_id_{n}") or None
         fila = {"id": cat_id, "nombre": nombre, "borrar": borrar, "orden": n,
-                "modalidad": "dobles" if padel else (form.get(f"cat_modalidad_{n}") or ""), "cupo": None}
+                "modalidad": "dobles" if padel else (modalidad_fija or form.get(f"cat_modalidad_{n}") or ""),
+                "cupo": None}
         filas.append(fila)
         if borrar or (not nombre and not cat_id and not elegida):
             continue
@@ -140,7 +142,7 @@ def leer_filas_categoria(form, deporte=dep.PADEL):
 
 def filas_para_form(form, comp):
     """Filas para volver a mostrar el formulario después de un error."""
-    filas, _e = leer_filas_categoria(form, deporte_del_form(form, comp))
+    filas, _e = leer_filas_categoria(form, deporte_del_form(form, comp), _modalidad_fija(form, comp))
     inscriptos = {str(c.id): len(c.inscripciones) for c in comp.categorias} if comp.id else {}
     salida = []
     for f in filas:
@@ -165,6 +167,12 @@ def mezcla_modalidades(comp):
     return None
 
 
+def _modalidad_fija(form, comp):
+    """Popcorn: cada jugador se anota solo, aunque se juegue en dobles."""
+    tipo = comp.tipo if comp.id is not None else (form or {}).get("tipo")
+    return "singles" if tipo == TIPO_POPCORN else None
+
+
 def deporte_del_form(form, comp):
     """El deporte se elige al crear el torneo; después queda fijo."""
     if comp.id is not None:
@@ -179,13 +187,17 @@ def _guardar_competencia(comp, form):
         return "Poné un nombre."
     if comp.id is None:
         tipo = form.get("tipo")
-        if tipo not in (TIPO_CUADRO, TIPO_ESCALERA, TIPO_LIGA):
+        if tipo not in (TIPO_CUADRO, TIPO_ESCALERA, TIPO_LIGA, TIPO_POPCORN):
             return "Elegí si es un torneo con cuadro o una escalera."
         if "deporte" in form and not dep.normal(form.get("deporte")):
-            return "Elegí si el torneo es de tenis o de pádel."
+            return "Elegí si el torneo es de tenis, pádel o pickleball."
         comp.deporte = deporte_del_form(form, comp)
         if dep.es_padel(comp.deporte) and tipo != TIPO_CUADRO:
             return "En pádel por ahora el formato es zonas + cuadro."
+        if dep.es_pickleball(comp.deporte) and tipo not in (TIPO_CUADRO, TIPO_POPCORN):
+            return "En pickleball el formato es torneo con cuadro o round robin con compañeros que rotan."
+        if tipo == TIPO_POPCORN and not dep.es_pickleball(comp.deporte):
+            return "El round robin con compañeros que rotan es solo para pickleball."
         comp.tipo = tipo
         comp.reglas = reglas_mod.por_defecto(tipo, comp.deporte)
     try:
@@ -196,7 +208,7 @@ def _guardar_competencia(comp, form):
     if inicio and fin and fin < inicio:
         return "La fecha de fin es anterior a la de inicio."
 
-    filas, error = leer_filas_categoria(form, deporte_del_form(form, comp))
+    filas, error = leer_filas_categoria(form, deporte_del_form(form, comp), _modalidad_fija(form, comp))
     if error:
         return error
     if not any(f["nombre"] and not f["borrar"] for f in filas):
@@ -305,12 +317,15 @@ def competencia_estado(comp_id):
         return redirect(url_for("torneos.competencia_panel", comp_id=comp.id, publicado=1))
     elif accion == "cerrar" and comp.estado == EST_INSCRIPCION:
         comp.estado = EST_EN_CURSO
-        if comp.tipo == TIPO_CUADRO:
+        if comp.tipo in (TIPO_CUADRO, TIPO_POPCORN):
             cobros.crear_cobro(comp)   # plan pago: inscriptos x precio por inscripto
     elif accion == "borrador" and comp.estado == EST_INSCRIPCION and not _hay_inscriptos(comp):
         comp.estado = EST_BORRADOR
     elif accion == "cancelar" and comp.estado in (EST_BORRADOR, EST_INSCRIPCION):
         comp.estado = EST_CANCELADA
+    elif accion == "finalizar" and comp.tipo == TIPO_POPCORN and comp.estado in (EST_INSCRIPCION, EST_EN_CURSO):
+        comp.estado = EST_FINALIZADA
+        cobros.crear_cobro(comp)
     elif accion == "finalizar" and comp.tipo == TIPO_LIGA and comp.estado in (EST_INSCRIPCION, EST_EN_CURSO):
         # La liga la cierra el organizador al terminar la última fecha
         comp.estado = EST_FINALIZADA
@@ -390,12 +405,15 @@ def competencia_panel(comp_id, agregar=None):
     cuadro = datos_cuadro(comp) if comp.tipo == TIPO_CUADRO else None
     from .panel_liga import datos_liga
     liga_datos = datos_liga(comp) if comp.tipo == TIPO_LIGA else None
+    from . import popcorn
+    popcorn_datos = popcorn.datos(comp) if comp.tipo == TIPO_POPCORN else None
     return render_template(
         "torneos/competencia_panel.html",
         **contexto(
             comp=comp, categorias=categorias, url_publica=url_publica,
             niveles=comp.reglas.get("niveles_iniciales", []),
             divisiones=esc.nombres_divisiones(comp), escalera=escalera, cuadro=cuadro, liga=liga_datos,
+            popcorn=popcorn_datos, canchas_popcorn=popcorn.canchas(comp),
             error=request.args.get("error"), aviso_mezcla=mezcla_modalidades(comp),
             publicado=request.args.get("publicado"), guardado=request.args.get("guardado", type=int),
             espera=request.args.get("espera"), plan_libres=control.lugares_plan(comp),
@@ -442,6 +460,8 @@ def _pasos_torneo(comp, categorias, cuadro=None):
                   "Con los inscriptos que tienen el pago confirmado.")
     elif comp.tipo == TIPO_ESCALERA:
         ultimo = ("Asignar nivel inicial y división", "En la lista de inscriptos; el ranking arranca el lunes.")
+    elif comp.tipo == TIPO_POPCORN:
+        ultimo = ("Sortear la primera ronda", "El sistema arma compañeros y rivales; vos cargás cada game.")
     else:
         ultimo = ("Armar los partidos de cada fecha", "Con los que se anotan para jugar esa fecha.")
     pasos = [
@@ -580,7 +600,7 @@ def partido_resolver(partido_id):
     accion = request.form.get("accion")
     if accion == "resultado":
         try:
-            sets = esc.sets_texto(esc.leer_sets(request.form.get("sets"), un_set=comp.tipo == TIPO_CUADRO))
+            sets = esc.sets_texto(esc.leer_resultado(request.form.get("sets"), comp, un_set=comp.tipo == TIPO_CUADRO))
         except ValueError as e:
             if comp.tipo == TIPO_CUADRO:
                 # el aviso aparece en el mismo partido
@@ -600,7 +620,8 @@ def partido_resolver(partido_id):
             esc._partir_sets(parcial, parcial=True)
         except ValueError:
             return redirect(url_for("torneos.competencia_panel", comp_id=comp.id,
-                                    error_resultado="Escribí el score hasta el retiro como 6-1 2-0", partido_error=p.id)
+                                    error_resultado="Escribí el score hasta el retiro como "
+                                    + ("11-4 5-2" if dep.es_pickleball(comp) else "6-1 2-0"), partido_error=p.id)
                             + f"#partido-{p.id}")
         se_retira = p.lado_a_id if accion == "abandono_a" else p.lado_b_id
         db.session.add(Resultado(partido_id=p.id, cargado_por="organizador", cargado_por_id=comp.organizador_id,

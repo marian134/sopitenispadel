@@ -1,6 +1,6 @@
 {# Una fila de categoría del formulario del torneo. Recibe n (índice), f (id, nombre, modalidad, cupo),
    deporte ("Tenis" o "Pádel") y sugeridas (las listas de cada deporte).
-   Pádel: siempre parejas (dobles). Tenis: se elige singles o dobles. #}
+   Pádel: siempre parejas (dobles). Tenis y pickleball: se elige singles o dobles (pickleball arranca en dobles). #}
 {% set padel = es_padel(deporte) %}
 {% set sugeridas = sugeridas[deporte] %}
 {% set cupos = [4, 8, 12, 16, 24, 32, 48, 64] %}
@@ -16,9 +16,9 @@
       {% for s in sugeridas %}<option value="{{ s }}" {% if f.nombre == s %}selected{% endif %}>{{ s }}</option>{% endfor %}
       <option value="otra" {% if es_otra %}selected{% endif %}>Otra (escribila)</option>
     </select>
-    <input name="cat_nombre_{{ n }}" value="{{ f.nombre if es_otra else '' }}" maxlength="80" placeholder="{{ 'Ej. Caballeros 6ta +40' if padel else 'Ej. Caballeros +40 B' }}" data-otra {% if not es_otra %}hidden{% else %}required{% endif %}>
+    <input name="cat_nombre_{{ n }}" value="{{ f.nombre if es_otra else '' }}" maxlength="80" placeholder="{{ 'Ej. Caballeros 6ta +40' if padel else ('Ej. Mixto 3.5 +50' if es_pickleball(deporte) else 'Ej. Caballeros +40 B') }}" data-otra {% if not es_otra %}hidden{% else %}required{% endif %}>
   </label>
-  {% set modalidad = "dobles" if padel else f.modalidad %}
+  {% set modalidad = "dobles" if padel or (es_pickleball(deporte) and not f.modalidad) else f.modalidad %}
   <label data-solo-tenis {% if padel %}hidden{% endif %}>Modalidad
     <select name="cat_modalidad_{{ n }}" required data-modalidad>
       <option value="">Elegí…</option>
