@@ -46,41 +46,76 @@ def _texto_cobro(cobro):
     )
 
 
+def _jugadores(comp):
+    """Jugadores anotados (sin bajas) en un torneo; una pareja son 2."""
+    return sum(2 if i.jugador2_id else 1 for cat in comp.categorias for i in cat.inscripciones if not i.baja)
+
+
 @admin_bp.route("/")
 @admin_requerido
 def inicio():
+    """Tablero de Sopi: qué hay que hacer hoy, cómo va el negocio y la ficha de cada club."""
+    from .deporte import es_padel, es_pickleball
     organizadores = Organizador.query.order_by(Organizador.creado_en.desc()).all()
+    ahora = datetime.now()
+    inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     filas = []
     for org in organizadores:
         deuda = impagos(org)
+        torneos = sorted(org.competencias, key=lambda c: c.creado_en, reverse=True)
         filas.append({
             "org": org, "competencias": len(org.competencias),
             "deuda": sum(c.monto for c in deuda), "cobros_impagos": len(deuda),
             "parecidos": control.parecidos(org, organizadores),
             "pide": [c for c in org.competencias if c.pide_publicar and c.estado == EST_BORRADOR],
             "wa": link_whatsapp(org.whatsapp, f"Hola {org.nombre}! Te escribo de SOPI Torneos."),
-            "torneos": sorted(org.competencias, key=lambda c: c.creado_en, reverse=True),
+            "wa_aprobado": link_whatsapp(org.whatsapp, f"Hola {org.nombre}! Ya aprobamos tu cuenta de SOPI Torneos. "
+                                                        "Ya podés publicar tu torneo. Cualquier cosa, escribime."),
+            "torneos": torneos,
+            "jugadores": sum(_jugadores(c) for c in torneos),
+            "activos": sum(1 for c in torneos if c.estado in (EST_INSCRIPCION, "en_curso")),
         })
     por_aprobar = [f for f in filas if not f["org"].aprobado and f["org"].activo]
-    pendientes = Cobro.query.filter_by(pagado=False).order_by(Cobro.creado_en).all()
+    pendientes = (Cobro.query.filter(Cobro.pagado.is_(False), Cobro.precio_unitario > 0)
+                  .order_by(Cobro.creado_en).all())
     pagados = Cobro.query.filter_by(pagado=True).order_by(Cobro.pagado_en.desc()).limit(30).all()
     nombres = {o.id: o for o in organizadores}
     comps = {c.id: c for c in Competencia.query.filter(
         Competencia.id.in_([c.competencia_id for c in pendientes + pagados] or [0])).all()}
     cobros_pend = [{
         "c": c, "org": nombres.get(c.organizador_id), "comp": comps.get(c.competencia_id),
+        "dias": (ahora - c.creado_en).days,
         "wa": link_whatsapp(nombres[c.organizador_id].whatsapp, _texto_cobro(c)) if nombres.get(c.organizador_id) else None,
     } for c in pendientes]
+    cobrados = [c for c in Cobro.query.filter_by(pagado=True).all() if c.monto]
+    en_marcha = []
+    for c in (Competencia.query.filter(Competencia.estado.in_([EST_INSCRIPCION, "en_curso"]))
+              .order_by(Competencia.fecha_inicio.asc().nullslast()).all()):
+        en_marcha.append({"c": c, "jugadores": _jugadores(c),
+                          "deporte": "Pickleball" if es_pickleball(c) else ("Pádel" if es_padel(c) else "Tenis")})
+    inscriptos_mes = (Inscripcion.query.filter(Inscripcion.creado_en >= inicio_mes, Inscripcion.baja.is_(False)).all())
+    numeros = {
+        "por_cobrar": sum(c.monto for c in pendientes),
+        "cobrado_mes": sum(c.monto for c in cobrados if c.pagado_en and c.pagado_en >= inicio_mes),
+        "cobrado_total": sum(c.monto for c in cobrados),
+        "clubes_aprobados": sum(1 for o in organizadores if o.aprobado and o.activo),
+        "clubes_pago": sum(1 for o in organizadores if o.plan == PLAN_PAGO and o.activo),
+        "clubes_nuevos_mes": sum(1 for o in organizadores if o.creado_en >= inicio_mes),
+        "torneos_abiertos": sum(1 for t in en_marcha if t["c"].estado == EST_INSCRIPCION),
+        "torneos_en_juego": sum(1 for t in en_marcha if t["c"].estado == "en_curso"),
+        "jugadores_mes": sum(2 if i.jugador2_id else 1 for i in inscriptos_mes),
+    }
     return render_template(
         "torneos/admin_torneos.html",
         **contexto(
-            filas=filas, cobros_pend=cobros_pend, por_aprobar=por_aprobar,
+            filas=filas, cobros_pend=cobros_pend, por_aprobar=por_aprobar, en_marcha=en_marcha, numeros=numeros,
+            mes=["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
+                 "octubre", "noviembre", "diciembre"][ahora.month - 1],
             aprobado_ok=request.args.get("aprobado"),
             hecho=request.args.get("hecho"), hecho_org=request.args.get("org", type=int),
             hecho_error=request.args.get("error"), hecho_cobro=request.args.get("hecho_cobro"),
             pagados=[{"c": c, "org": nombres.get(c.organizador_id), "comp": comps.get(c.competencia_id)} for c in pagados],
-            total_pendiente=sum(c.monto for c in pendientes),
-            total_cobrado=sum(c.monto for c in Cobro.query.filter_by(pagado=True).all()),
+            total_pendiente=numeros["por_cobrar"], total_cobrado=numeros["cobrado_total"],
         ),
     )
 
@@ -135,7 +170,7 @@ def organizador(org_id):
         db.session.commit()
         control.avisar_aprobado(org, publicados)
         hecho = "Listo: cuenta aprobada" + (f" y publicado {', '.join(c.nombre for c in publicados)}" if publicados else "") + ". Le avisamos por mail."
-        return redirect(url_for("torneos_admin.inicio", aprobado=org.nombre, hecho=hecho, org=org.id) + f"#org-{org.id}")
+        return redirect(url_for("torneos_admin.inicio", aprobado=org.nombre, hecho=hecho, org=org.id) + "#hoy")
     elif accion == "cartelera":
         comp = Competencia.query.filter_by(id=request.form.get("comp", type=int), organizador_id=org.id).first()
         if comp:
@@ -172,7 +207,7 @@ def cobro(cobro_id):
         c.pagado, c.pagado_en = False, None
         hecho = f"Listo: el cobro de {pesos(c.monto)} volvió a pendientes."
     db.session.commit()
-    return redirect(url_for("torneos_admin.inicio", hecho_cobro=hecho) + "#cobros")
+    return redirect(url_for("torneos_admin.inicio", hecho_cobro=hecho) + "#hoy")
 
 
 ESTADOS_PAGO = {"pendiente": "Pago a revisar", "confirmado": "Pago confirmado", "rechazado": "Pago rechazado"}

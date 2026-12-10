@@ -4,144 +4,178 @@
 {% block robots %}noindex,nofollow{% endblock %}
 
 {% block content %}
+{# Tablero de Sopi (solo lo ve el admin): 1) qué hacer hoy, 2) cómo va el negocio,
+   3) torneos en marcha, 4) la ficha de cada club. #}
 {% set nombres_estado = {"borrador": "borrador", "inscripcion": "inscripción abierta", "en_curso": "en juego", "finalizada": "terminado", "cancelada": "cancelado"} %}
 {% include "torneos/_estilos.html" %}
-<style>.tn-link-boton { background: none; border: 0; padding: 0 2px; color: var(--muted, #9fb0cc); font-size: 12px; text-decoration: underline; cursor: pointer; min-height: 32px; }</style>
-<section class="tn-wrap tn-seccion">
+{% set tareas = por_aprobar|length + cobros_pend|length %}
+<section class="tn-wrap tn-seccion ad">
   <div class="tn-barra">
     <nav aria-label="Administración">
       <a href="{{ url_for('admin_pedidos') }}">← Admin de la tienda</a>
-      <a href="{{ url_for('torneos.calendario') }}">Ver torneos</a>
       <a href="{{ url_for('torneos_admin.inscriptos') }}">Todos los inscriptos</a>
+      <a href="{{ url_for('torneos.calendario') }}" target="_blank" rel="noopener">Ver la página de torneos</a>
     </nav>
   </div>
-  <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;">
-    <h1 class="tn-titulo">Torneos: organizadores y cobros</h1>
-    <a class="tn-boton tn-boton-chico" href="{{ url_for('torneos_admin.inscriptos') }}">Ver todos los inscriptos</a>
-  </div>
+  <h1 class="tn-titulo" style="margin-bottom:6px;">Torneos · tu tablero</h1>
+  <p class="tn-suave" style="margin-top:0;">Solo lo ves vos. Los clubes no ven esta página.</p>
 
-  <div class="tn-grilla">
-    <div class="tn-tarjeta"><span class="tn-tipo">Por cobrar</span><h3>{{ pesos(total_pendiente) }}</h3><p class="tn-dato">{{ cobros_pend|length }} cobro{{ "s" if cobros_pend|length != 1 }}</p></div>
-    <div class="tn-tarjeta"><span class="tn-tipo">Cobrado</span><h3>{{ pesos(total_cobrado) }}</h3></div>
-    <div class="tn-tarjeta"><span class="tn-tipo">Organizadores</span><h3>{{ filas|length }}</h3><p class="tn-dato">{{ filas|selectattr("org.plan", "equalto", "pago")|list|length }} en plan pago</p></div>
-  </div>
+  {# ---------- Avisos de lo que acabás de hacer ---------- #}
+  {% if aprobado_ok %}
+    {% set recien = filas|selectattr("org.id", "equalto", hecho_org)|first %}
+    <div class="tn-ok ad-aviso" role="status">✓ Aprobaste a <strong>{{ aprobado_ok }}</strong>{% if hecho and "publicado" in hecho %} y se publicó su torneo{% endif %}. Le llegó un mail.
+      {% if recien and recien.wa_aprobado %}<a class="tn-boton tn-wa tn-boton-chico" href="{{ recien.wa_aprobado }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Avisale también por WhatsApp</a>{% endif %}
+    </div>
+  {% endif %}
+  {% if hecho_cobro %}<p class="tn-ok ad-aviso" role="status">✓ {{ hecho_cobro }}</p>{% endif %}
 
-  {% if aprobado_ok %}<p class="tn-ok" style="margin-top:16px;">Aprobaste a {{ aprobado_ok }}. Le avisamos por mail.</p>{% endif %}
-  <div class="tn-caja" id="aprobar" style="margin-top:20px;{% if por_aprobar %} border-color:var(--naranja, #E57E3C);{% endif %}">
-    <h2 style="margin-top:0;">Cuentas para aprobar{% if por_aprobar %} ({{ por_aprobar|length }}){% endif %}</h2>
-    {% if por_aprobar %}
-      <p class="tn-suave" style="margin-top:0;">Las cuentas nuevas pueden armar su torneo, pero no publicarlo hasta que las apruebes. Al aprobar, el torneo que pidieron publicar sale solo y les llega un mail.</p>
-      {% for f in por_aprobar %}{% set o = f.org %}
-        <div class="tn-tarjeta" style="margin-bottom:12px;">
-          <div class="tn-org-ficha">
-            <strong>{{ o.nombre }}</strong>
-            <span class="tn-dato">{{ o.email }} · {{ o.whatsapp or "sin WhatsApp" }} · se anotó el {{ o.creado_en.strftime("%d/%m/%Y %H:%M") }}</span>
-            {% if f.pide %}<span class="tn-chip-espera">Pide publicar: {{ f.pide|map(attribute="nombre")|join(", ") }}</span>{% endif %}
-            {% for otro, motivos in f.parecidos %}
-              <span class="tn-alerta-rep">⚠️ Posible repetido de <strong>{{ otro.nombre }}</strong> ({{ otro.email }}{% if otro.plan == "pago" %}, plan pago{% endif %}): {{ motivos|join(", ") }}</span>
-            {% endfor %}
-          </div>
-          <div class="tn-acciones" style="margin-top:10px;">
-            <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}">
-              <button class="tn-boton tn-boton-chico" name="accion" value="aprobar">✓ Aprobar{% if f.pide %} y publicar{% endif %}</button>
-            </form>
-            <a class="tn-boton tn-wa tn-boton-chico" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>
-            <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}"
-                  onsubmit="return confirm('¿Desactivar la cuenta de {{ o.nombre }}? No va a poder ingresar.');">
-              <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="activo">Desactivar</button>
-            </form>
-          </div>
+  {# ---------- 1. Para hacer hoy ---------- #}
+  <div class="tn-caja ad-hoy{% if tareas %} ad-hoy-pendiente{% endif %}" id="hoy">
+    <h2 class="ad-h2">Para hacer hoy {% if tareas %}<span class="ad-cuenta">{{ tareas }}</span>{% endif %}</h2>
+    {% if not tareas %}
+      <p class="ad-al-dia">✓ Todo al día: no hay clubes esperando ni cobros pendientes.</p>
+    {% endif %}
+
+    <div id="aprobar">
+    {% for f in por_aprobar %}{% set o = f.org %}
+      <article class="ad-tarea">
+        <div class="ad-tarea-tipo">Club para aprobar</div>
+        <h3>{{ o.nombre }}</h3>
+        <p class="tn-dato">{{ o.email }} · {{ o.whatsapp or "sin WhatsApp" }}</p>
+        <p class="tn-dato">Se anotó el {{ o.creado_en.strftime("%d/%m a las %H:%M") }}{% if f.competencias %} · ya armó {{ f.competencias }} torneo{{ "s" if f.competencias != 1 }}{% endif %}</p>
+        {% if f.pide %}<p class="tn-chip-espera">Quiere publicar: {{ f.pide|map(attribute="nombre")|join(", ") }}</p>{% endif %}
+        {% for otro, motivos in f.parecidos %}
+          <p class="tn-alerta-rep">⚠️ Puede ser el mismo que <strong>{{ otro.nombre }}</strong> ({{ otro.email }}{% if otro.plan == "pago" %}, plan pago{% endif %}): {{ motivos|join(", ") }}. Revisalo antes de aprobar.</p>
+        {% endfor %}
+        <div class="ad-botones">
+          <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}">
+            <button class="tn-boton" name="accion" value="aprobar">✓ Aprobar{% if f.pide %} y publicar{% endif %}</button>
+          </form>
+          {% if f.wa %}<a class="tn-boton tn-wa tn-boton-sec" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>{% endif %}
+          <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}"
+                onsubmit="return confirm('¿Rechazar la cuenta de {{ o.nombre }}? Queda desactivada y no puede ingresar. Lo podés deshacer desde su ficha.');">
+            <button class="ad-link" name="accion" value="activo">Rechazar</button>
+          </form>
         </div>
+      </article>
+    {% endfor %}
+    </div>
+
+    <div id="cobros">
+    {% for f in cobros_pend %}
+      <article class="ad-tarea ad-tarea-cobro">
+        <div class="ad-tarea-tipo">Cobro pendiente{% if f.dias >= 7 %} · <span class="ad-tarde">hace {{ f.dias }} días</span>{% endif %}</div>
+        <div class="ad-cobro-linea">
+          <div>
+            <h3>{{ f.org.nombre if f.org else "?" }}</h3>
+            <p class="tn-dato">{{ f.comp.nombre if f.comp else "?" }} · {{ f.c.inscriptos }} jugadores × {{ pesos(f.c.precio_unitario) }}</p>
+          </div>
+          <strong class="ad-monto">{{ pesos(f.c.monto) }}</strong>
+        </div>
+        <div class="ad-botones">
+          {% if f.wa %}<a class="tn-boton tn-wa" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Pedirle el pago</a>{% endif %}
+          <form method="post" action="{{ url_for('torneos_admin.cobro', cobro_id=f.c.id) }}"
+                onsubmit="return confirm('¿Ya te pagó {{ pesos(f.c.monto) }} {{ f.org.nombre if f.org else '' }}?');">
+            <button class="tn-boton tn-boton-sec" name="accion" value="pagado">✓ Ya me pagó</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+    </div>
+  </div>
+
+  {# ---------- 2. Cómo va el negocio ---------- #}
+  <h2 class="ad-h2 ad-sep">Cómo va el negocio</h2>
+  <div class="ad-numeros">
+    <div class="ad-numero ad-numero-fuerte"><span>Cobrado en {{ mes }}</span><strong>{{ pesos(numeros.cobrado_mes) }}</strong></div>
+    <div class="ad-numero"><span>Por cobrar</span><strong{% if numeros.por_cobrar %} class="ad-rojo"{% endif %}>{{ pesos(numeros.por_cobrar) }}</strong></div>
+    <div class="ad-numero"><span>Cobrado en total</span><strong>{{ pesos(numeros.cobrado_total) }}</strong></div>
+    <div class="ad-numero"><span>Clubes aprobados</span><strong>{{ numeros.clubes_aprobados }}</strong><small>{{ numeros.clubes_pago }} en plan pago</small></div>
+    <div class="ad-numero"><span>Clubes nuevos en {{ mes }}</span><strong>{{ numeros.clubes_nuevos_mes }}</strong></div>
+    <div class="ad-numero"><span>Jugadores anotados en {{ mes }}</span><strong>{{ numeros.jugadores_mes }}</strong></div>
+    <div class="ad-numero"><span>Torneos con inscripción abierta</span><strong>{{ numeros.torneos_abiertos }}</strong></div>
+    <div class="ad-numero"><span>Torneos en juego</span><strong>{{ numeros.torneos_en_juego }}</strong></div>
+  </div>
+
+  {# ---------- 3. Torneos en marcha ---------- #}
+  <h2 class="ad-h2 ad-sep">Torneos en marcha</h2>
+  {% if en_marcha %}
+    <div class="ad-lista">
+      {% for t in en_marcha %}{% set c = t.c %}
+        <a class="ad-fila" href="{{ url_for('torneos.torneo', slug=c.slug) }}" target="_blank" rel="noopener">
+          <span class="ad-fila-nombre"><strong>{{ c.nombre }}</strong>
+            <small class="tn-suave">{{ c.organizador.nombre }} · {{ t.deporte }}{% if c.fecha_inicio %} · {{ c.fecha_inicio.strftime("%d/%m") }}{% endif %}{% if not c.en_cartelera %} · oculto de la página{% endif %}</small></span>
+          <span class="ad-fila-dato"><span class="tn-sello{% if c.estado == 'en_curso' %} tn-sello-verde{% endif %}">{{ nombres_estado.get(c.estado, c.estado) }}</span>
+            <small>{{ t.jugadores }} jugador{{ "es" if t.jugadores != 1 }}</small></span>
+        </a>
       {% endfor %}
-    {% else %}
-      <p class="tn-suave" style="margin:0;">No hay cuentas nuevas esperando.</p>
-    {% endif %}
-  </div>
+    </div>
+  {% else %}
+    <p class="tn-suave">No hay torneos con inscripción abierta ni en juego.</p>
+  {% endif %}
 
-  <div class="tn-caja" id="cobros" style="margin-top:20px;">
-    <h2>Cobros pendientes</h2>
-    {% if hecho_cobro %}<p class="tn-ok tn-aviso-hecho" role="status">✓ {{ hecho_cobro }}</p>{% endif %}
-    {% if cobros_pend %}
-      <div class="tn-scroll">
-        <table class="tn-tabla">
-          <thead><tr><th>Organizador</th><th>Torneo</th><th>Jugadores</th><th>Monto</th><th>Desde</th><th></th></tr></thead>
-          <tbody>
-            {% for f in cobros_pend %}
-              <tr>
-                <td>{{ f.org.nombre if f.org else "?" }}</td>
-                <td>{{ f.comp.nombre if f.comp else "?" }}</td>
-                <td>{{ f.c.inscriptos }} × {{ pesos(f.c.precio_unitario) }}</td>
-                <td><strong>{{ pesos(f.c.monto) }}</strong></td>
-                <td>{{ f.c.creado_en.strftime("%d/%m/%Y") }}</td>
-                <td><div class="tn-acciones">
-                  {% if f.wa %}<a class="tn-boton tn-wa tn-boton-chico" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Cobrar</a>{% endif %}
-                  <form method="post" action="{{ url_for('torneos_admin.cobro', cobro_id=f.c.id) }}"><button class="tn-boton tn-boton-chico" name="accion" value="pagado">Marcar pagado</button></form>
-                </div></td>
-              </tr>
-            {% endfor %}
-          </tbody>
-        </table>
+  {# ---------- 4. Clubes ---------- #}
+  <h2 class="ad-h2 ad-sep" id="organizadores">Clubes <small class="tn-suave">({{ filas|length }})</small></h2>
+  {% if filas %}
+    <div class="ad-filtros">
+      <input type="search" id="ad-buscar" placeholder="Buscar por nombre, mail o WhatsApp" aria-label="Buscar club">
+      <div class="ad-chips" role="group" aria-label="Filtrar clubes">
+        <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+        <button type="button" data-filtro="sin-aprobar" aria-pressed="false">Sin aprobar</button>
+        <button type="button" data-filtro="pago" aria-pressed="false">Plan pago</button>
+        <button type="button" data-filtro="deuda" aria-pressed="false">Te deben</button>
+        <button type="button" data-filtro="desactivada" aria-pressed="false">Desactivados</button>
       </div>
-    {% else %}
-      <p class="tn-suave" style="margin:0;">No hay cobros pendientes.</p>
-    {% endif %}
-  </div>
+    </div>
+    <p class="tn-suave" id="ad-sin-resultados" hidden>Ningún club coincide.</p>
+    <div class="ad-clubes">
+      {% for f in filas %}{% set o = f.org %}
+        {% set etiquetas = ("pago " if o.plan == "pago" else "") ~ ("deuda " if f.deuda else "") ~ ("desactivada" if not o.activo else ("" if o.aprobado else "sin-aprobar")) %}
+        <details class="ad-club{% if not o.activo %} ad-club-apagado{% endif %}" id="org-{{ o.id }}"
+                 data-etiquetas="{{ etiquetas }}" data-texto="{{ (o.nombre ~ ' ' ~ o.email ~ ' ' ~ (o.whatsapp or ''))|lower }}"
+                 {% if hecho and hecho_org == o.id and not aprobado_ok %}open{% endif %}>
+          <summary>
+            <span class="ad-club-nombre"><strong>{{ o.nombre }}</strong>
+              <small class="tn-suave">{{ f.competencias }} torneo{{ "s" if f.competencias != 1 }}{% if f.activos %} ({{ f.activos }} en marcha){% endif %} · {{ f.jugadores }} jugadores</small></span>
+            <span class="ad-club-sellos">
+              {% if not o.activo %}<span class="tn-sello tn-sello-rojo">Desactivado</span>
+              {% elif not o.aprobado %}<span class="tn-sello tn-sello-naranja">Sin aprobar</span>{% endif %}
+              <span class="tn-sello">{{ "Pago" if o.plan == "pago" else "Gratis" }}</span>
+              {% if f.deuda %}<span class="tn-sello tn-sello-rojo">Debe {{ pesos(f.deuda) }}</span>{% endif %}
+            </span>
+          </summary>
 
-  <div class="tn-caja" id="organizadores">
-    <h2 style="margin-top:0;">Organizadores</h2>
-    <details class="tn-ayuda-admin">
-      <summary>¿Cómo funciona? (planes, aprobación y cobros)</summary>
-      <ul>
-        <li><strong>Plan gratis:</strong> 1 torneo de hasta {{ tope_gratis }} jugadores. No le cobrás nada. Todos arrancan acá.</li>
-        <li><strong>Plan pago:</strong> torneos sin límite. Al cerrar la inscripción de cada torneo se calcula lo que te debe: jugadores × el precio que pongas. Si ponés $0, no le cobrás.</li>
-        <li><strong>Aprobado:</strong> puede publicar sus torneos. Las cuentas nuevas esperan tu aprobación.</li>
-        <li><strong>Desactivar:</strong> la cuenta deja de poder ingresar. Sus torneos no se borran.</li>
-      </ul>
-    </details>
-    {% if filas %}
-      <div class="tn-fichas">
-        {% for f in filas %}
-          {% set o = f.org %}
-          <article class="tn-ficha{% if not o.activo %} tn-ficha-apagada{% endif %}" id="org-{{ o.id }}">
-            {% if hecho and hecho_org == o.id %}
+          <div class="ad-club-cuerpo">
+            {% if hecho and hecho_org == o.id and not aprobado_ok %}
               <p class="{{ 'tn-error' if hecho_error else 'tn-ok' }} tn-aviso-hecho" role="status">{{ "" if hecho_error else "✓ " }}{{ hecho }}</p>
             {% endif %}
-
-            <header class="tn-ficha-cabeza">
-              <div>
-                <h3>{{ o.nombre }}</h3>
-                <small class="tn-suave">Cuenta creada el {{ o.creado_en.strftime("%d/%m/%Y") }}</small>
-              </div>
-              <div class="tn-sellos">
-                {% if not o.activo %}<span class="tn-sello tn-sello-rojo">Desactivada</span>
-                {% elif o.aprobado %}<span class="tn-sello tn-sello-verde">✓ Aprobada</span>
-                {% else %}<span class="tn-sello tn-sello-naranja">⏳ Sin aprobar</span>{% endif %}
-                {% if o.plan == "pago" %}<span class="tn-sello">Plan pago</span>{% else %}<span class="tn-sello">Plan gratis</span>{% endif %}
-              </div>
-            </header>
-
             {% for otro, motivos in f.parecidos %}
-              <p class="tn-alerta-rep">⚠️ Puede ser la misma persona que <a href="#org-{{ otro.id }}" style="color:inherit;"><strong>{{ otro.nombre }}</strong></a>: {{ motivos|join(", ") }}.</p>
+              <p class="tn-alerta-rep">⚠️ Puede ser el mismo que <a href="#org-{{ otro.id }}" style="color:inherit;"><strong>{{ otro.nombre }}</strong></a>: {{ motivos|join(", ") }}.</p>
             {% endfor %}
 
             <div class="tn-ficha-datos">
               <div><span class="tn-etq">Mail</span>{{ o.email }}</div>
               <div><span class="tn-etq">WhatsApp</span>{{ o.whatsapp or "—" }}
-                {% if o.whatsapp %}<a class="tn-boton tn-wa tn-boton-chico" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>{% endif %}</div>
-              <div><span class="tn-etq">Torneos</span>
-                {% if f.torneos %}
-                  {% for c in f.torneos %}{% if c.estado in ("inscripcion", "en_curso", "finalizada") %}<a href="{{ url_for('torneos.torneo', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.nombre }}</a>{% else %}{{ c.nombre }}{% endif %} <small class="tn-suave">({{ nombres_estado.get(c.estado, c.estado) }})</small>
-                    <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}" style="display:inline;">
-                      <input type="hidden" name="accion" value="cartelera"><input type="hidden" name="comp" value="{{ c.id }}">
-                      <button class="tn-link-boton" type="submit" title="{{ 'Sacarlo de la página pública de torneos (por ejemplo, si es de prueba)' if c.en_cartelera else 'Mostrarlo en la página pública de torneos' }}">{{ "En la página de torneos · ocultar" if c.en_cartelera else "Oculto de la página de torneos · mostrar" }}</button>
-                    </form>{% if not loop.last %} · {% endif %}{% endfor %}
-                {% else %}<span class="tn-suave">Todavía no armó ninguno.</span>{% endif %}
-              </div>
-              <div><span class="tn-etq">Te debe</span>
-                {% if f.deuda %}<strong style="color:#ffb3b9;">{{ pesos(f.deuda) }}</strong>{% if f.cobros_impagos > 1 %} <small>(no puede crear torneos nuevos hasta pagar)</small>{% endif %} · <a href="#cobros">ver cobros</a>
-                {% else %}Nada{% endif %}
-              </div>
+                {% if f.wa %}<a class="tn-boton tn-wa tn-boton-chico" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>{% endif %}</div>
+              <div><span class="tn-etq">Cuenta creada</span>{{ o.creado_en.strftime("%d/%m/%Y") }}</div>
+              <div><span class="tn-etq">Te debe</span>{% if f.deuda %}<strong class="ad-rojo">{{ pesos(f.deuda) }}</strong>{% if f.cobros_impagos > 1 %} <small>(no puede crear torneos nuevos hasta pagar)</small>{% endif %}{% else %}Nada{% endif %}</div>
             </div>
+
+            <p class="tn-ficha-titulo">Torneos</p>
+            {% if f.torneos %}
+              <ul class="ad-torneos">
+                {% for c in f.torneos %}
+                  <li>
+                    <span>{% if c.estado in ("inscripcion", "en_curso", "finalizada") %}<a href="{{ url_for('torneos.torneo', slug=c.slug) }}" target="_blank" rel="noopener">{{ c.nombre }}</a>{% else %}{{ c.nombre }}{% endif %}
+                      <small class="tn-suave">· {{ nombres_estado.get(c.estado, c.estado) }}{% if c.pide_publicar and c.estado == "borrador" %} · quiere publicar{% endif %}</small></span>
+                    <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}">
+                      <input type="hidden" name="accion" value="cartelera"><input type="hidden" name="comp" value="{{ c.id }}">
+                      <button class="ad-link" type="submit" title="{{ 'Sacarlo de la página pública de torneos (por ejemplo, si es de prueba)' if c.en_cartelera else 'Mostrarlo en la página pública de torneos' }}">{{ "Ocultar de la página" if c.en_cartelera else "Oculto · mostrar en la página" }}</button>
+                    </form>
+                  </li>
+                {% endfor %}
+              </ul>
+            {% else %}<p class="tn-suave" style="margin-top:0;">Todavía no armó ninguno.</p>{% endif %}
 
             <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}" class="tn-ficha-cobro">
               <input type="hidden" name="accion" value="cobro">
@@ -163,7 +197,7 @@
                 {% else %}pago, sin tope y no le cobrás nada.{% endif %}</p>
             </form>
 
-            <div class="tn-ficha-acciones">
+            <div class="ad-botones">
               <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}"
                     {% if o.aprobado %}onsubmit="return confirm('¿Quitarle la aprobación a {{ o.nombre }}? Sus próximos torneos van a esperar que los apruebes.');"{% endif %}>
                 {% if o.aprobado %}
@@ -173,36 +207,143 @@
                 {% endif %}
               </form>
               <form method="post" action="{{ url_for('torneos_admin.organizador', org_id=o.id) }}"
-                    onsubmit="return confirm('{{ '¿Desactivar la cuenta de ' ~ o.nombre ~ '? No va a poder ingresar.' if o.activo else '¿Volver a activar la cuenta de ' ~ o.nombre ~ '?' }}');">
+                    onsubmit="return confirm('{{ '¿Desactivar la cuenta de ' ~ o.nombre ~ '? No va a poder ingresar. Sus torneos no se borran.' if o.activo else '¿Volver a activar la cuenta de ' ~ o.nombre ~ '?' }}');">
                 <button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="activo">{{ "Desactivar cuenta" if o.activo else "Volver a activar" }}</button>
               </form>
+              <a class="ad-link" href="{{ url_for('torneos_admin.inscriptos', organizador=o.id) }}">Ver sus inscriptos</a>
             </div>
-          </article>
-        {% endfor %}
-      </div>
-    {% else %}
-      <p class="tn-suave" style="margin:0;">Todavía no se registró ningún organizador.</p>
-    {% endif %}
-  </div>
+          </div>
+        </details>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="tn-suave">Todavía no se registró ningún club.</p>
+  {% endif %}
 
-  <details class="tn-caja" id="archivos">
-    <summary style="cursor:pointer; font-weight:700;">Fotos y comprobantes (Cloudinary)</summary>
+  {# ---------- Al final: historial, ayuda y archivos ---------- #}
+  {% if pagados %}
+    <details class="tn-caja ad-extra">
+      <summary>Últimos cobros pagados</summary>
+      <ul class="ad-torneos">
+        {% for f in pagados %}
+          <li><span>{{ f.c.pagado_en.strftime("%d/%m/%Y") if f.c.pagado_en else "—" }} · {{ f.org.nombre if f.org else "?" }} · {{ f.comp.nombre if f.comp else "?" }} · <strong>{{ pesos(f.c.monto) }}</strong>{% if not f.c.monto %} <small class="tn-suave">(sin cargo)</small>{% endif %}</span>
+            {% if f.c.monto %}<form method="post" action="{{ url_for('torneos_admin.cobro', cobro_id=f.c.id) }}"><button class="ad-link" name="accion" value="impago">Deshacer</button></form>{% endif %}</li>
+        {% endfor %}
+      </ul>
+    </details>
+  {% endif %}
+  <details class="tn-caja ad-extra">
+    <summary>¿Cómo funciona? Planes, aprobación y cobros</summary>
+    <ul class="tn-dato" style="padding-left:18px;">
+      <li><strong>Aprobar:</strong> las cuentas nuevas pueden armar su torneo, pero no publicarlo hasta que las apruebes. Al aprobar, el torneo que pidieron publicar sale solo y les llega un mail.</li>
+      <li><strong>Plan gratis:</strong> 1 torneo de hasta {{ tope_gratis }} jugadores. No le cobrás nada. Todos arrancan acá.</li>
+      <li><strong>Plan pago:</strong> torneos sin límite. Al cerrar la inscripción de cada torneo se calcula lo que te debe: jugadores × el precio que pongas. Con $0 no se genera nada para cobrar.</li>
+      <li><strong>Deuda:</strong> si un club debe más de un torneo, no puede crear torneos nuevos hasta pagar.</li>
+      <li><strong>Desactivar o rechazar:</strong> la cuenta deja de poder ingresar. Sus torneos no se borran y lo podés deshacer.</li>
+    </ul>
+  </details>
+  <details class="tn-caja ad-extra" id="archivos">
+    <summary>Fotos y comprobantes (Cloudinary)</summary>
     <p class="tn-suave">Los comprobantes de pago, las fotos y los logos se guardan en Cloudinary. Si algo no se sube, tocá el botón: prueba la conexión y te dice qué está mal.</p>
     <form method="post" action="{{ url_for('torneos_admin.probar_archivos') }}">
       <button class="tn-boton tn-boton-chico">Probar Cloudinary</button>
     </form>
   </details>
-
-  {% if pagados %}
-    <details class="tn-caja">
-      <summary style="cursor:pointer; font-weight:700;">Últimos cobros pagados</summary>
-      <ul class="tn-dato" style="padding-left:18px;">
-        {% for f in pagados %}
-          <li>{{ f.c.pagado_en.strftime("%d/%m/%Y") }} · {{ f.org.nombre if f.org else "?" }} · {{ f.comp.nombre if f.comp else "?" }} · {{ pesos(f.c.monto) }}
-            <form method="post" action="{{ url_for('torneos_admin.cobro', cobro_id=f.c.id) }}" style="display:inline;"><button class="tn-boton tn-boton-sec tn-boton-chico" name="accion" value="impago">Deshacer</button></form></li>
-        {% endfor %}
-      </ul>
-    </details>
-  {% endif %}
 </section>
+
+<style>
+  .ad-h2 { font-family: var(--f-titulo, inherit); font-size: clamp(19px, 3vw, 24px) !important; margin: 0 0 14px !important; display: flex; align-items: center; gap: 10px; }
+  .ad-sep { margin-top: 34px !important; }
+  .ad-aviso { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 14px; }
+  .ad-hoy { margin-top: 8px; }
+  .ad-hoy-pendiente { border-color: var(--lime, #E57E3C); }
+  .ad-cuenta { display: inline-grid; place-items: center; min-width: 28px; height: 28px; padding: 0 8px; border-radius: 999px; background: var(--lime, #E57E3C); color: #fff; font-size: 15px; }
+  .ad-al-dia { margin: 0; color: #9be3b0; font-weight: 600; }
+  .ad-tarea { padding: 16px 0; border-top: 1px solid var(--line, #1c2b4a); }
+  .ad-tarea:first-child, #aprobar:empty + #cobros .ad-tarea:first-child { border-top: 0; padding-top: 4px; }
+  .ad-tarea h3 { margin: 2px 0 4px; font-size: 18px; }
+  .ad-tarea .tn-dato { margin: 2px 0; }
+  .ad-tarea-tipo { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--amarillo, #EAE339); }
+  .ad-tarde { color: #ffb3b9; }
+  .ad-cobro-linea { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .ad-monto { font-family: var(--f-titulo, inherit); font-size: 24px; white-space: nowrap; }
+  .ad-botones { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
+  .ad-botones form { margin: 0; }
+  .ad-link { background: none; border: 0; padding: 6px 2px; color: var(--muted, #9fb0cc); font-size: 14px; text-decoration: underline; cursor: pointer; min-height: 40px; }
+  .ad-numeros { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 860px) { .ad-numeros { grid-template-columns: repeat(2, 1fr); } }
+  .ad-numero { display: grid; gap: 4px; align-content: start; padding: 14px; border-radius: 14px; background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); }
+  .ad-numero span { font-size: 13px; color: var(--muted, #9fb0cc); }
+  .ad-numero strong { font-family: var(--f-titulo, inherit); font-size: clamp(17px, 4.8vw, 26px); line-height: 1.1; white-space: nowrap; }
+  .ad-numero small { font-size: 12px; color: var(--muted, #9fb0cc); }
+  .ad-numero-fuerte { border-color: var(--lime, #E57E3C); }
+  .ad-numero-fuerte strong { color: var(--amarillo, #EAE339); }
+  .ad-rojo { color: #ffb3b9 !important; }
+  .ad-lista, .ad-clubes { display: grid; gap: 8px; }
+  .ad-fila { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); color: inherit; text-decoration: none; }
+  .ad-fila:hover { border-color: var(--line-2, #2a3d63); }
+  .ad-fila-nombre, .ad-club-nombre { display: grid; gap: 2px; min-width: 0; }
+  .ad-fila-dato { display: grid; justify-items: end; gap: 4px; text-align: right; flex-shrink: 0; }
+  .ad-fila-dato small { font-size: 12px; color: var(--muted, #9fb0cc); }
+  .ad-filtros { display: grid; gap: 10px; margin-bottom: 12px; }
+  .ad-filtros input { width: 100%; min-height: 46px; font-size: 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface, #0d1830); border: 1px solid var(--line-2, #2a3d63); color: inherit; box-sizing: border-box; }
+  .ad-filtros input:focus { outline: 2px solid var(--lime, #E57E3C); outline-offset: 1px; }
+  .ad-chips { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .ad-chips::-webkit-scrollbar { display: none; }
+  .ad-chips button { flex-shrink: 0; min-height: 38px; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line-2, #2a3d63); background: none; color: var(--muted, #9fb0cc); font-weight: 600; cursor: pointer; }
+  .ad-chips button[aria-pressed="true"] { background: var(--lime, #E57E3C); border-color: var(--lime, #E57E3C); color: #fff; }
+  .ad-club { border-radius: 14px; background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); }
+  .ad-club[open] { border-color: var(--line-2, #2a3d63); }
+  .ad-club-apagado { opacity: .65; }
+  .ad-club summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; padding: 14px; cursor: pointer; list-style: none; }
+  .ad-club summary::-webkit-details-marker { display: none; }
+  .ad-club summary::after { content: "›"; font-size: 22px; color: var(--muted, #9fb0cc); transition: transform .15s; margin-left: auto; }
+  .ad-club[open] summary::after { transform: rotate(90deg); }
+  .ad-club-sellos { display: flex; flex-wrap: wrap; gap: 6px; }
+  .ad-club-cuerpo { padding: 0 14px 16px; border-top: 1px solid var(--line, #1c2b4a); }
+  .ad-club-cuerpo > :first-child { margin-top: 14px; }
+  .ad-club-cuerpo .tn-ficha-titulo { margin: 18px 0 6px; }
+  .ad-torneos { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 0; }
+  .ad-torneos li { display: flex; justify-content: space-between; align-items: center; gap: 2px 10px; flex-wrap: wrap; padding: 6px 0; border-bottom: 1px solid var(--line, #1c2b4a); }
+  .ad-torneos .ad-link { min-height: 32px; padding: 2px 0; font-size: 13px; }
+  .ad-torneos form { margin: 0; }
+  .ad-extra { margin-top: 16px; }
+  .ad-extra summary { cursor: pointer; font-weight: 700; min-height: 24px; }
+  @media (max-width: 520px) {
+    .ad-botones .tn-boton { flex: 1 1 auto; justify-content: center; text-align: center; }
+    .ad-fila { align-items: flex-start; }
+  }
+</style>
+<script>
+  (function () {
+    var clubes = [].slice.call(document.querySelectorAll('.ad-club'));
+    var buscar = document.getElementById('ad-buscar');
+    var nada = document.getElementById('ad-sin-resultados');
+    var filtro = 'todos';
+    function aplicar() {
+      var q = (buscar && buscar.value || '').trim().toLowerCase(), visibles = 0;
+      clubes.forEach(function (c) {
+        var ok = (filtro === 'todos' || (' ' + c.dataset.etiquetas + ' ').indexOf(' ' + filtro + ' ') >= 0)
+                 && (!q || c.dataset.texto.indexOf(q) >= 0);
+        c.hidden = !ok; if (ok) visibles++;
+      });
+      if (nada) nada.hidden = visibles > 0;
+    }
+    if (buscar) buscar.addEventListener('input', aplicar);
+    document.querySelectorAll('[data-filtro]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filtro = b.dataset.filtro;
+        document.querySelectorAll('[data-filtro]').forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+        aplicar();
+      });
+    });
+    // Un link a #org-N (avisos, "puede ser el mismo que…") abre esa ficha
+    function abrirDesdeHash() {
+      var el = location.hash && document.getElementById(location.hash.slice(1));
+      if (el && el.tagName === 'DETAILS') { el.hidden = false; el.open = true; el.scrollIntoView({ block: 'start' }); }
+    }
+    window.addEventListener('hashchange', abrirDesdeHash);
+    abrirDesdeHash();
+  })();
+</script>
 {% endblock %}

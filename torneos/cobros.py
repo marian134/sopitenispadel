@@ -7,6 +7,8 @@
   inscripción tiene precio). Una pareja de dobles son 2 jugadores.
 - Un organizador que debe más de un cobro no puede crear torneos nuevos.
 """
+from datetime import datetime
+
 from models import db
 from .models import Cobro, PAGO_CONFIRMADO, PLAN_PAGO
 
@@ -36,12 +38,16 @@ def crear_cobro(comp):
         return None
     cobro = Cobro(organizador_id=org.id, competencia_id=comp.id, inscriptos=jugadores,
                   precio_unitario=org.precio_por_inscripto)
+    if not cobro.precio_unitario:   # plan pago a $0: queda registrado, pero no hay nada que cobrar
+        cobro.pagado, cobro.pagado_en = True, datetime.now()
     db.session.add(cobro)
     return cobro
 
 
 def impagos(org):
-    return Cobro.query.filter_by(organizador_id=org.id, pagado=False).order_by(Cobro.creado_en).all()
+    """Cobros que el organizador todavía le debe a Sopi (los de $0 no cuentan)."""
+    return (Cobro.query.filter(Cobro.organizador_id == org.id, Cobro.pagado.is_(False), Cobro.precio_unitario > 0)
+            .order_by(Cobro.creado_en).all())
 
 
 def bloqueado_por_deuda(org):
