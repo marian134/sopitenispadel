@@ -80,6 +80,13 @@ def resultado(c, pid, sets):
 
 
 # =====================================================================
+print("\nA0. Alta del club")
+for u in ("/torneos/", "/torneos/organizar", "/torneos/organizar?deporte=tenis"):
+    ok(a.test_client().get(u).status_code == 200, f"{u} abre")
+r = a.test_client().post("/torneos/organizar", data={"nombre": "Club Alta Integral", "email": "alta-integral@example.test",
+                                                    "whatsapp": "1155559999", "clave": "clave-larga-1", "clave2": "clave-larga-1"})
+ok(r.status_code == 302 and "/torneos/panel" in loc(r), f"un club crea su cuenta ({r.status_code} {errores(r)})")
+
 print("\nA1. Crear el torneo desde el formulario")
 org = nuevo_org("club-pickle-integral", "pago")
 c = cliente(org)

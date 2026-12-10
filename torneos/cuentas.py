@@ -76,7 +76,9 @@ def organizar():
     return render_template(
         "torneos/organizar.html",
         **contexto(error=error, datos=datos, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
-                   deporte_landing="tenis" if (request.values.get("deporte") or "").lower() == "tenis" else "padel"),
+                   deporte_landing="tenis" if (request.values.get("deporte") or "").lower() == "tenis" else "padel",
+                   # sin esto la plantilla toma la función global torneos_abiertos y da error 500
+                   torneos_abiertos=[]),
     )
 
 
