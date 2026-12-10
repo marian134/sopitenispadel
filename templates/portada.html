@@ -175,6 +175,9 @@
 </section>
 
 
+<!-- NUEVO: SOPI TORNEOS (se ve cuando Torneos está abierto a todos) -->
+{% if torneos_visible %}{% include "torneos/_promo_portada.html" %}{% endif %}
+
 <!-- BLACK FRIDAY (solo en las fechas de BLACK_FRIDAY, app.py) -->
 
 {% if black_friday and paletas_bf %}
@@ -303,7 +306,6 @@
 {% endfor %}
 
 
-{% if torneos_visible %}{% include "torneos/_promo_portada.html" %}{% endif %}
 
 <!-- SOBRE SOPI (ayuda a Google a entender qué vendemos) -->
 

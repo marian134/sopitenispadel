@@ -3,17 +3,17 @@
 <section class="tn-promo" aria-labelledby="tn-promo-titulo">
   <div class="tn-promo-inner">
     <div class="tn-promo-texto">
-      <span class="tn-promo-etiqueta">Nuevo · SOPI Torneos</span>
-      <h2 id="tn-promo-titulo">Anotate a torneos de pádel con tu pareja</h2>
-      <p>Inscripción online de parejas, zonas, cuadros y horarios desde el celular. ¿Organizás en tu club? Tu primer torneo es gratis.</p>
+      <span class="tn-promo-etiqueta"><b>Nuevo</b> SOPI Torneos</span>
+      <h2 id="tn-promo-titulo">Organizá tus torneos de pádel y tenis online</h2>
+      <p>Para clubes y profes: inscripción desde el celular, zonas y cuadro que se arman solos, y resultados al instante. Tu primer torneo es gratis.</p>
       <div class="tn-promo-botones">
-        <a class="tn-promo-boton" href="{{ url_for('torneos.calendario') }}">Ver torneos</a>
-        <a class="tn-promo-boton tn-promo-sec" href="{{ url_for('torneos.organizar') }}">Organizar un torneo</a>
+        <a class="tn-promo-boton" href="{{ url_for('torneos.calendario') }}">Conocé SOPI Torneos</a>
       </div>
     </div>
     {% if abiertos %}
       <ul class="tn-promo-lista">
         {% for c in abiertos %}
+          {% if loop.first %}<li class="tn-promo-sub">¿Querés jugar? Inscripción abierta:</li>{% endif %}
           <li><a href="{{ url_for('torneos.torneo', slug=c.slug) }}">
             <strong>{{ c.nombre }}</strong>
             <span>{{ c|tipo_torneo }} · {{ c.organizador.nombre }}{% if c.localidad %} · {{ c.localidad }}{% endif %}</span>
@@ -29,6 +29,8 @@
     background: var(--surface, #0d1830); border: 1px solid var(--line, #1c2b4a); border-radius: var(--radio, 14px); padding: 28px; }
   @media (max-width: 760px) { .tn-promo-inner { grid-template-columns: 1fr; padding: 20px; } }
   .tn-promo-etiqueta { color: var(--amarillo, #EAE339); font-weight: 700; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+  .tn-promo-etiqueta b { background: var(--amarillo, #EAE339); color: #060d1c; padding: 3px 9px; border-radius: 999px; margin-right: 6px; }
+  .tn-promo-sub { color: var(--muted, #9fb0cc); font-size: 13px; font-weight: 700; }
   .tn-promo h2 { font-family: var(--f-titulo, inherit); font-size: clamp(20px, 3vw, 28px); margin: 8px 0 10px; line-height: 1.2; }
   .tn-promo p { color: var(--muted, #9fb0cc); margin: 0 0 16px; }
   .tn-promo-botones { display: flex; flex-wrap: wrap; gap: 10px; }

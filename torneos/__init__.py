@@ -74,7 +74,7 @@ def torneos_abiertos(cantidad=3):
     """Competencias con inscripción abierta, para la promo de la portada."""
     from .models import Competencia, EST_INSCRIPCION
     try:
-        return (Competencia.query.filter_by(estado=EST_INSCRIPCION)
+        return (Competencia.query.filter_by(estado=EST_INSCRIPCION, en_cartelera=True)
                 .order_by(Competencia.fecha_inicio.asc().nullslast(), Competencia.id.desc())
                 .limit(cantidad).all())
     except Exception:
