@@ -1875,10 +1875,63 @@ def catalogo_padel():
 # DETALLE DE PRODUCTO
 # =========================================================
 
+# Palabras de una dirección vieja que dicen a qué categoría va, si no hay un producto parecido
+CATEGORIA_POR_PALABRA = [
+    ("raqueta", "tenis", "Raquetas"),
+    ("paleta", "padel", "Paletas"),
+    ("crown", "padel", "Paletas"),          # Black Crown: paletas
+    ("vertex", "padel", "Paletas"),
+    ("metalbone", "padel", "Paletas"),
+    ("overgrip", "padel", "Overgrips"),
+    ("munequera", "padel", "Accesorios Textil"),
+    ("munequeras", "padel", "Accesorios Textil"),
+    ("pelotas", "padel", "Pelotas"),
+]
+PALABRAS_GENERICAS = {"raqueta", "paleta", "pala", "pelotas", "pack", "tubo", "x3", "de", "con", "y"}
+
+
+def destino_producto_perdido(slug):
+    """Adónde mandar una dirección de producto que ya no se muestra (para no dar error):
+    el mismo producto si sigue pero oculto -> su categoría; si no, el producto más parecido;
+    si no, la categoría que dicen sus palabras. None = no hay nada razonable (404)."""
+    slug = (slug or "").lower()
+    if not re.fullmatch(r"[a-z0-9-]{3,160}", slug):
+        return None
+    slug_por_deporte = {nombre: s for s, nombre in NAV_DEPORTES.items()}
+
+    oculto = Producto.query.filter_by(slug=slug).first()
+    if oculto and slug_por_deporte.get(oculto.deporte) and oculto.categoria:
+        return url_for("catalogo", deporte_slug=slug_por_deporte[oculto.deporte], categoria=oculto.categoria)
+
+    palabras = [p for p in slug.split("-") if p]
+    clave = set(palabras)
+    primera = next((p for p in palabras if p not in PALABRAS_GENERICAS), "")
+    mejor, puntos = None, 0
+    for (otro,) in db.session.query(Producto.slug).filter(Producto.slug != None, con_foto()):   # noqa: E711
+        suyas = set(otro.split("-"))
+        if primera and primera not in suyas:
+            continue                           # otra marca: no se parece
+        comunes = len(clave & suyas)
+        if comunes > puntos:
+            mejor, puntos = otro, comunes
+    if mejor and puntos >= 2 and puntos / len(clave) >= 0.6:
+        return url_for("producto_detalle", slug=mejor)
+
+    for palabra, deporte, categoria in CATEGORIA_POR_PALABRA:
+        if palabra in clave:
+            return url_for("catalogo", deporte_slug=deporte, categoria=categoria)
+    return None
+
+
 @app.route("/producto/<slug>")
 def producto_detalle(slug):
 
-    producto = Producto.query.filter_by(slug=slug).filter(con_foto()).first_or_404()
+    producto = Producto.query.filter_by(slug=slug).filter(con_foto()).first()
+    if not producto:
+        destino = destino_producto_perdido(slug)
+        if destino:
+            return redirect(destino, 301)
+        abort(404)
 
     contexto = obtener_contexto_base()
 
