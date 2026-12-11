@@ -92,6 +92,46 @@
         <p class="shop-intro">{{ seo.intro }}</p>
         {% endif %}
 
+        <!-- SECCIONES POR NECESIDAD (fichas.py: COLECCIONES) -->
+        {% if colecciones and (not filtros.categoria or filtros.categoria|lower in ['paletas', 'palas']) and not filtros.marca and not filtros.q %}
+        <nav class="shop-necesidad" aria-label="Paletas según lo que buscás">
+            <span class="shop-necesidad-titulo">{% if coleccion %}Otras secciones{% else %}Elegí tu paleta por lo que buscás{% endif %}</span>
+            <div class="shop-necesidad-grid">
+                {% for c in colecciones %}
+                <a class="shop-necesidad-item{% if coleccion and coleccion.slug == c.slug %} activo{% endif %}"
+                   href="{{ url_for('catalogo', deporte_slug='padel', coleccion=c.slug) }}"
+                   {% if coleccion and coleccion.slug == c.slug %}aria-current="page"{% endif %}>
+                    <strong>{{ c.titulo }}</strong>
+                    <span>{{ c.cantidad }} paleta{{ 's' if c.cantidad != 1 }}</span>
+                </a>
+                {% endfor %}
+                {% if coleccion %}
+                <a class="shop-necesidad-item shop-necesidad-todas" href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">
+                    <strong>Todas las paletas</strong>
+                    <span>Con filtros por forma y nivel</span>
+                </a>
+                {% endif %}
+            </div>
+        </nav>
+        <style>
+            .shop-necesidad { margin: 0 0 22px; }
+            .shop-necesidad-titulo { display: block; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; margin-bottom: 10px; }
+            .shop-necesidad-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+            .shop-necesidad-item { display: flex; flex-direction: column; gap: 3px; padding: 14px 16px; border-radius: 14px;
+                text-decoration: none; color: inherit; border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); }
+            .shop-necesidad-item strong { font-size: 16px; }
+            .shop-necesidad-item span { font-size: 13px; opacity: .75; }
+            .shop-necesidad-item.activo { border-color: var(--accent, #E57E3C); background: rgba(229,126,60,.12); }
+            .shop-necesidad-todas strong { color: var(--amarillo, #EAE339); }
+            @media (hover: hover) and (pointer: fine) { .shop-necesidad-item:hover { border-color: var(--accent, #E57E3C); } }
+            @media (max-width: 520px) {
+                .shop-necesidad-grid { grid-template-columns: 1fr 1fr; gap: 8px; }
+                .shop-necesidad-item { padding: 12px; }
+                .shop-necesidad-item strong { font-size: 15px; }
+            }
+        </style>
+        {% endif %}
+
 
         <!-- BARRA DE FILTROS -->
         <div class="shop-toolbar">

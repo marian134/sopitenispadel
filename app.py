@@ -10,7 +10,8 @@ import mercadopago
 import correo_argentino as micorreo
 from descripciones import descripcion_producto, descripcion_corta
 from fichas import (ficha_tecnica, ficha_rapida, filtros_de_pedido, filtrar_paletas,
-                    opciones_con_cantidad)
+                    opciones_con_cantidad, COLECCIONES, coleccion_valida, filtrar_coleccion,
+                    resumen_colecciones)
 from templates import legales
 import torneos  # módulo de torneos (registra sus tablas antes de db.create_all)
 from datetime import timedelta, datetime, date, timezone
@@ -1797,6 +1798,19 @@ def catalogo(deporte_slug):
     else:
         filtros["sub"] = ""
 
+    # Secciones por necesidad (Livianas y cómodas, Para empezar, Cuidá tu codo): solo pádel.
+    # Se arman con la ficha de cada paleta (fichas.py).
+    coleccion, colecciones = "", []
+    if deporte_slug == "padel":
+        paletas_todas = [p for p in Producto.query.filter_by(deporte=NAV_DEPORTES[deporte_slug]).filter(con_foto()).all()
+                         if (p.categoria or "").lower() in ("paletas", "palas")]
+        colecciones = resumen_colecciones(paletas_todas)
+        coleccion = coleccion_valida(request.args.get("coleccion", ""))
+        if coleccion:
+            productos = filtrar_coleccion([p for p in productos if (p.categoria or "").lower() in ("paletas", "palas")],
+                                          coleccion)
+    filtros["coleccion"] = coleccion
+
     # Filtros por ficha técnica (forma, nivel, balance, juego): solo en paletas
     filtros_ficha, opciones_ficha, total_paletas = {}, [], 0
     if (filtros["categoria"] or "").lower() in ("paletas", "palas"):
@@ -1837,6 +1851,8 @@ def catalogo(deporte_slug):
 
         "filtros_ficha": filtros_ficha,
         "opciones_ficha": opciones_ficha,
+        "colecciones": colecciones,
+        "coleccion": COLECCIONES.get(coleccion) and {"slug": coleccion, **{k: v for k, v in COLECCIONES[coleccion].items() if k != "regla"}},
         "total_paletas": total_paletas,
 
         "seo": seo_catalogo(
@@ -1848,6 +1864,11 @@ def catalogo(deporte_slug):
             filtros["sub"],
         ),
     })
+
+    if coleccion:
+        c = COLECCIONES[coleccion]
+        contexto["seo"] = dict(contexto["seo"], title=f"{c['seo']} | SOPI Sports", h1=c["h1"],
+                               desc=f"{c['seo']}. {c['bajada']}", intro=c["bajada"])
 
     return render_template(
         "index.html",

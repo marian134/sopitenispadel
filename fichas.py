@@ -173,3 +173,97 @@ def frase_ficha(producto):
     if d.get("jugador"):
         frase += f" Es la paleta de {d['jugador']}."
     return frase.strip() or None
+
+
+# ---------------------------------------------------------
+# SECCIONES POR NECESIDAD ("Livianas y cómodas", "Para empezar", "Cuidá tu codo")
+# Se arman solas con la ficha de cada paleta. Le hablan a quien busca comodidad
+# (sobre todo jugadoras y principiantes) sin separar por género.
+# ---------------------------------------------------------
+def _gramos(d):
+    n = [int(v) for v in re.findall(r"\d{3}", d.get("peso") or "")]
+    return (min(n), max(n)) if n else None
+
+
+def es_liviana(producto, d=None):
+    """Hasta ~360 g (rango que termina en 365 g o menos, o que arranca en 345 g o menos),
+    o que la marca la llame Light/Lite."""
+    d = datos_ficha(producto) if d is None else d
+    if not d:
+        return False
+    g = _gramos(d)
+    if g and (g[1] <= 365 or g[0] <= 345):
+        return True
+    return bool(re.search(r"\b(light|lite|ligera|superlight)\b", producto.nombre or "", re.I))
+
+
+def _goma_blanda(d):
+    n = d.get("nucleo") or ""
+    return bool(re.search(r"soft|foam|memory|comfort|flex", n, re.I)) and not re.search(r"hard|power", n, re.I)
+
+
+def es_para_empezar(producto, d=None):
+    d = datos_ficha(producto) if d is None else d
+    if not d:
+        return False
+    nivel = (d.get("nivel") or "").lower()
+    return "principiante" in nivel or (nivel == "intermedio" and _clave(d.get("forma")) == "redonda")
+
+
+def cuida_el_codo(producto, d=None):
+    """Liviana, de goma blanda y con balance bajo o medio: absorbe más la vibración
+    y carga menos el brazo. (No promete curar nada: lo aclara la página.)"""
+    d = datos_ficha(producto) if d is None else d
+    if not d or not _goma_blanda(d):
+        return False
+    balance = _clave(d.get("balance"))
+    return balance in ("bajo", "medio", "bajo / medio") and es_liviana(producto, d)
+
+
+COLECCIONES = {
+    "livianas": {
+        "titulo": "Livianas y cómodas",
+        "h1": "Paletas livianas y cómodas",
+        "seo": "Paletas de pádel livianas y cómodas",
+        "corto": "Livianas",
+        "bajada": "Paletas de hasta unos 360 g: se mueven fácil, llegás mejor a la volea y el brazo se cansa menos.",
+        "regla": es_liviana,
+    },
+    "para-empezar": {
+        "titulo": "Para empezar",
+        "h1": "Paletas para empezar",
+        "seo": "Paletas de pádel para empezar",
+        "corto": "Para empezar",
+        "bajada": "Fáciles de manejar y con punto dulce amplio: perdonan los errores mientras le agarrás la mano.",
+        "regla": es_para_empezar,
+    },
+    "cuida-tu-codo": {
+        "titulo": "Cuidá tu codo",
+        "h1": "Paletas que cuidan tu codo",
+        "seo": "Paletas de pádel que cuidan el codo",
+        "corto": "Cuidá tu codo",
+        "bajada": "Livianas, de goma blanda y balance bajo o medio: absorben más la vibración y cargan menos el brazo. "
+                  "Si ya tenés dolor, consultá también con un profesional.",
+        "regla": cuida_el_codo,
+    },
+}
+
+
+def coleccion_valida(slug):
+    return slug if slug in COLECCIONES else ""
+
+
+def filtrar_coleccion(productos, slug):
+    """Las paletas de la sección (solo paletas con ficha)."""
+    regla = COLECCIONES[slug]["regla"]
+    return [p for p in productos if (d := datos_ficha(p)) and regla(p, d)]
+
+
+def resumen_colecciones(productos):
+    """Para mostrar los accesos: [{'slug','titulo','bajada','cantidad'}], solo las que tienen paletas."""
+    salida = []
+    for slug, c in COLECCIONES.items():
+        n = len(filtrar_coleccion(productos, slug))
+        if n:
+            salida.append({"slug": slug, "titulo": c["titulo"], "corto": c["corto"], "bajada": c["bajada"], "cantidad": n})
+    return salida
