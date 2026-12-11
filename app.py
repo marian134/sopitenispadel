@@ -11,7 +11,7 @@ import correo_argentino as micorreo
 from descripciones import descripcion_producto, descripcion_corta
 from fichas import (ficha_tecnica, ficha_rapida, filtros_de_pedido, filtrar_paletas,
                     opciones_con_cantidad, COLECCIONES, coleccion_valida, filtrar_coleccion,
-                    resumen_colecciones)
+                    resumen_colecciones, datos_ficha, es_liviana, es_para_empezar)
 from templates import legales
 import torneos  # módulo de torneos (registra sus tablas antes de db.create_all)
 from datetime import timedelta, datetime, date, timezone
@@ -3232,6 +3232,33 @@ def feed_titulo(p):
     elif cat == "pelotas" and "pelota" not in t.lower():
         deporte = "pádel" if (p.deporte or "").lower().startswith("p") else "tenis"
         t = f"Pelotas de {deporte} {t}"
+    elif cat == "overgrips" and not re.search(r"grip", t, re.I):
+        t = f"Overgrip {t}"
+
+    # Paletas: sumar forma, peso y para quién es, que es lo que la gente busca
+    # ("paleta de pádel liviana", "paleta lágrima", "paleta para principiantes")
+    d = datos_ficha(p)
+    if d:
+        extras = []
+        forma = (d.get("forma") or "").split("/")[0].strip()
+        if forma and forma.lower() not in t.lower():
+            extras.append(forma.lower())
+        peso = (d.get("peso") or "").strip()
+        if re.fullmatch(r"\d{3}(\s*-\s*\d{3})?\s*g", peso):
+            extras.append(re.sub(r"\s*-\s*", "-", peso))
+        if es_liviana(p, d) and not re.search(r"light|lite|liviana", t, re.I):
+            extras.append("liviana")
+        if es_para_empezar(p, d):
+            extras.append("para principiantes")
+        if extras:
+            t = f"{t}, " + ", ".join(extras)
+
+    # Que el título diga el deporte (la gente busca "bolso de pádel", "calza de tenis")
+    elif not re.search(r"\bp[aá]del\b|\btenis\b", t, re.I):
+        if cat.startswith("indumentaria"):
+            t = f"{t} para tenis y pádel"
+        elif p.deporte:
+            t = f"{t} para {p.deporte.lower()}"
 
     return t[:150]
 
