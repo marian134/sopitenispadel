@@ -91,6 +91,9 @@
               {% endfor %}
             </div>
             <p class="talle-aviso" id="talle-aviso" data-palabra="{{ palabra_talle(producto=producto) }}">Elegí {{ 'un grip' if palabra_talle(producto=producto) == 'Grip' else 'un talle' }}</p>
+            {% if palabra_talle(producto=producto) != 'Grip' %}
+            <p class="talle-cambio">¿No te queda? Lo cambiás dentro de 30 días. <a href="{{ url_for('legales.devoluciones') }}#cambio-de-talle">Cómo es el cambio</a></p>
+            {% endif %}
           </fieldset>
           {% endif %}
           <div class="pf-comprar">
@@ -293,6 +296,8 @@
   .talle-opcion input:checked + span { border-color: var(--sopi-red, #e63946); background: var(--sopi-red, #e63946); color: #fff; }
   .talle-opcion input:focus-visible + span { outline: 2px solid var(--sopi-red, #e63946); outline-offset: 2px; }
   .talle-aviso { margin: 8px 0 0; font-size: 13px; color: #6b7280; }
+  .talle-cambio { margin: 6px 0 0; font-size: 13px; color: #6b7280; }
+  .talle-cambio a { color: inherit; text-decoration: underline; }
 </style>
 <script>
   (function () {
