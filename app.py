@@ -92,8 +92,8 @@ def quienes_somos():
 
 @app.route("/clubes")
 def torneos_clubes():
-    """Página de SOPI Torneos para clubes y organizadores (destino de anuncios y visitas)."""
-    return render_template("torneos_clubes.html", **obtener_contexto_base())
+    """Enlace corto para clubes (anuncios, QR, WhatsApp): lleva a la página de SOPI Torneos."""
+    return redirect(url_for("torneos.calendario", **request.args), code=301)
 
 
 @app.route("/padel-tenis-quilmes-zona-sur")
@@ -3417,7 +3417,7 @@ def robots():
 
 @app.route("/sitemap.xml")
 def sitemap():
-    rutas = ["/", "/catalogo/tenis", "/catalogo/padel", url_for("quienes_somos"), url_for("zona_sur"), url_for("torneos_clubes")]
+    rutas = ["/", "/catalogo/tenis", "/catalogo/padel", url_for("quienes_somos"), url_for("zona_sur")]
 
     # Una URL por categoría que tenga productos (ej: /catalogo/padel?categoria=Palas)
     slug_por_deporte = {nombre: slug for slug, nombre in NAV_DEPORTES.items()}
