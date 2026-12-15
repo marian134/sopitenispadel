@@ -143,6 +143,14 @@
           content_type: 'product', search_string: datos.search_term});
       } catch (e) {}
     };
+    {% if not sin_medir_vista %}
+    /* Página vista: la anota el navegador (los robots que no ejecutan JavaScript no cuentan) */
+    try {
+      navigator.sendBeacon('/evento', new Blob([JSON.stringify({nombre: 'vista', datos: {
+        pagina: location.pathname, ref: document.referrer,
+        utm: new URLSearchParams(location.search).get('utm_source') || ''}})], {type: 'application/json'}));
+    } catch (e) {}
+    {% endif %}
   </script>
 
   {# Tema oscuro: va último para pisar al resto #}

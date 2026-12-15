@@ -40,30 +40,34 @@ POPUP = {
 }
 ES_PRODUCCION = os.environ.get("URL_BASE", "").startswith("https://")
 BANNERS = [
+    # Los banners "Ya trabajamos con HEAD" (sopi-head) y "Paletas 2026" (sopi-paletas) se sacaron
+    # del carrusel el 15/12/2026; las imágenes quedan en static/img/banners por si se quieren volver a poner.
     {
-        "titulo": "Ya trabajamos con HEAD",
-        "cta": "Ver productos",
-        "url": "/catalogo/tenis?marca=Head",
-        "imagen": "sopi-head.jpg",
-        "imagen_movil": "sopi-head-movil.jpg",
-        "ancho": 1600, "alto": 500,
-        "fondo": "#060d1c",
-    },
-    # El banner de cajas x24 (sopi-cajas.jpg / sopi-cajas-movil.jpg) se sacó del
-    # carrusel el 19/11/2026; las imágenes quedan en static/img/banners y en Figma
-    # ("SOPI · Banners del carrusel") por si se quiere volver a poner.
-    {
-        "etiqueta": "Pádel",
-        "titulo": "Paletas 2026",
-        "subtitulo": "Bullpadel, Nox, Adidas, Head y más.",
-        "cta": "Comprar",
-        "url": "/catalogo/padel",
-        "imagen": "sopi-paletas.jpg",
-        "imagen_movil": "sopi-paletas-movil.jpg",
+        "etiqueta": "Para vos y tus amigas",
+        "titulo": "Paletas livianas que no cansan",
+        "subtitulo": "De hasta unos 360 g. Te asesoramos por WhatsApp.",
+        "cta": "Encontrá la tuya",
+        "url": "/catalogo/padel?categoria=Paletas&coleccion=livianas",
+        "imagen": "sopi-ellas.jpg",
+        "imagen_movil": "sopi-ellas-movil.jpg",
         "ancho": 1600, "alto": 500,
         "fondo": "#060d1c",
     },
 ]
+
+# Va primero en el carrusel solo mientras dura NAVIDAD (navidad_activa()).
+# El overgrip de regalo se agrega a mano al armar cada pedido que tenga una paleta.
+BANNER_NAVIDAD = {
+    "etiqueta": "Navidad",
+    "titulo": "Tu paleta con overgrip de regalo",
+    "subtitulo": "Llega antes de Navidad. Gratis en Quilmes y Zona Sur.",
+    "cta": "Ver paletas",
+    "url": "/catalogo/padel?categoria=Paletas",
+    "imagen": "sopi-navidad.jpg",
+    "imagen_movil": "sopi-navidad-movil.jpg",
+    "ancho": 1600, "alto": 500,
+    "fondo": "#060d1c",
+}
 
 TILES = [
     {"titulo": "Pelotas de tenis", "subtitulo": "Head y Penn", "url": "/catalogo/tenis?categoria=Pelotas", "imagen": "tile-pelotas.jpg"},
@@ -1671,7 +1675,8 @@ def portada():
     return render_template(
         "portada.html",
         popup=None if estado_black_friday() else POPUP,  # en Black Friday no tapamos la promo
-        banners=([BANNER_BLACK_FRIDAY] + BANNERS) if estado_black_friday() else BANNERS,
+        banners=(([BANNER_BLACK_FRIDAY] if estado_black_friday() else [])
+                 + ([BANNER_NAVIDAD] if navidad_activa() else []) + BANNERS),
         tiles=TILES,
         bloques=bloques_portada(),
         paletas_bf=paletas_black_friday(8) if estado_black_friday() else [],
@@ -3367,14 +3372,14 @@ def verificacion_search_console():
 
 @app.errorhandler(404)
 def pagina_no_encontrada(error):
-    return render_template("404.html", **obtener_contexto_base()), 404
+    return render_template("404.html", sin_medir_vista=True, **obtener_contexto_base()), 404
 
 
 @app.errorhandler(500)
 def error_interno(error):
     app.logger.exception("Error 500")
     try:
-        return render_template("500.html", **obtener_contexto_base()), 500
+        return render_template("500.html", sin_medir_vista=True, **obtener_contexto_base()), 500
     except Exception:
         return "Tuvimos un problema. Probá de nuevo en un momento.", 500
 
