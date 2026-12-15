@@ -10,6 +10,9 @@
 {# Página de SOPI Torneos para clubes (también es la portada de /torneos).
    Sin precios del plan pago: en la página solo va "tu primer torneo es gratis". #}
 {% set dep = deporte_landing %}
+{% set wa_padel = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de pádel con SOPI Torneos"|urlencode %}
+{% set wa_tenis = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de tenis con SOPI Torneos"|urlencode %}
+{% set wa_pickleball = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de pickleball con SOPI Torneos"|urlencode %}
 {% set wa_torneo = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ ("Hola! Quiero organizar mi primer torneo gratis de " ~ {"tenis": "tenis", "pickleball": "pickleball"}.get(dep, "pádel") ~ " con SOPI Torneos")|urlencode %}
 
 {% if not portada %}<div class="tn-wrap">{% with migas = [("Organizar torneos", none)] %}{% include "torneos/_migas.html" %}{% endwith %}</div>{% endif %}
@@ -110,7 +113,7 @@
 
   /* Acompañamos */
  .tc .acomp{display:grid;grid-template-columns:auto 1fr;gap:20px;align-items:center;background:var(--sup);border:1px solid var(--linea);border-radius:22px;padding:26px}
- .tc .burbuja{width:64px;height:64px;border-radius:50%;background:var(--wa);display:grid;place-items:center;font-size:30px}
+ .tc .burbuja{width:64px;height:64px;border-radius:50%;background:var(--wa);display:grid;place-items:center;font-size:38px;color:#fff}
  .tc .acomp p{margin:6px 0 0}
   @media (max-width:520px){ .tc .acomp{grid-template-columns:1fr}}
 
@@ -134,25 +137,45 @@
   }
 
 
+  /* Selector de deporte: se ve solo lo del deporte elegido */
+ .tc:not([data-elegido="padel"]) [data-dep="padel"], .tc:not([data-elegido="tenis"]) [data-dep="tenis"], .tc:not([data-elegido="pickleball"]) [data-dep="pickleball"]{display:none !important}
+ .tc .elige{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+ .tc .elige .suave{font-size:14px}
+ .tc .selector{display:inline-flex;gap:4px;padding:5px;border-radius:999px;background:var(--sup);border:1px solid #2a3d63}
+ .tc .opcion{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:var(--suave);-webkit-tap-highlight-color:transparent}
+ .tc .opcion[aria-pressed="true"]{background:var(--nar);color:#fff}
+ .tc .b-wa i{font-size:20px}
+  @media (max-width:520px){ .tc .elige{flex-direction:column;align-items:stretch;gap:8px} .tc .selector{display:flex} .tc .opcion{flex:1 1 0;padding:0 8px}}
 </style>
-<div class="tc">
+<div class="tc" id="landing" data-elegido="{{ dep }}">
 <div class="envol">
 
   <!-- Portada -->
   <div class="portada">
     <div>
-      <div class="deportes"><span>🎾 Pádel</span><span>🎾 Tenis</span><span>🏓 Pickleball</span></div>
-      <h1>El torneo de tu club, sin planillas ni 200 mensajes de WhatsApp</h1>
-      <p class="baj">Los jugadores se anotan desde el celular y mandan el comprobante. Vos armás las zonas y el cuadro con un botón. Cada uno ve a qué hora juega y cómo va.</p>
+      <div class="elige">
+        <span class="suave" id="elige-txt">Mi club es de</span>
+        <div class="selector" role="group" aria-labelledby="elige-txt">
+          <a href="?deporte=padel" class="opcion" data-elegir="padel" aria-pressed="{{ 'true' if dep == 'padel' else 'false' }}">Pádel</a>
+          <a href="?deporte=tenis" class="opcion" data-elegir="tenis" aria-pressed="{{ 'true' if dep == 'tenis' else 'false' }}">Tenis</a>
+          <a href="?deporte=pickleball" class="opcion" data-elegir="pickleball" aria-pressed="{{ 'true' if dep == 'pickleball' else 'false' }}">Pickleball</a>
+        </div>
+      </div>
+      <h1>El torneo de <span data-dep="padel">pádel</span><span data-dep="tenis">tenis</span><span data-dep="pickleball">pickleball</span> de tu club, sin planillas ni 200 mensajes de WhatsApp</h1>
+      <p class="baj" data-dep="padel">Las parejas se anotan desde el celular y mandan el comprobante. Vos armás las zonas y el cuadro con un botón, y cada pareja ve su zona, a qué hora juega y en qué cancha.</p>
+      <p class="baj" data-dep="tenis">Los jugadores se anotan desde el celular y mandan el comprobante. Vos armás el cuadro o los grupos con un botón, y cada uno ve sus partidos, sus horarios y sus resultados.</p>
+      <p class="baj" data-dep="pickleball">Zonas y llave, o un round robin social donde cada ronda cambian compañero y rivales. Los jugadores se anotan desde el celular y siguen todo en vivo. Ideal si tu club recién arranca con pickleball.</p>
       <div class="botones">
-        <a class="boton b-wa" href="{{ wa_torneo }}" target="_blank" rel="noopener" data-wa-origen="clubes torneos">Quiero mi primer torneo gratis</a>
+        <a class="boton b-wa" data-dep="padel" href="{{ wa_padel }}" target="_blank" rel="noopener" data-wa-origen="torneos padel"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Quiero mi primer torneo gratis</a>
+        <a class="boton b-wa" data-dep="tenis" href="{{ wa_tenis }}" target="_blank" rel="noopener" data-wa-origen="torneos tenis"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Quiero mi primer torneo gratis</a>
+        <a class="boton b-wa" data-dep="pickleball" href="{{ wa_pickleball }}" target="_blank" rel="noopener" data-wa-origen="torneos pickleball"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Quiero mi primer torneo gratis</a>
         {% if organizador %}<a class="boton b-sec" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a>{% else %}<a class="boton b-sec" href="#como">Ver cómo funciona</a>{% endif %}
       </div>
-      <p class="nota"><b>Tu primer torneo es gratis</b>, de hasta {{ tope_gratis // 2 }} parejas o {{ tope_gratis }} jugadores, y lo armamos con vos. Sin tarjeta.</p>
+      <p class="nota"><b>Tu primer torneo es gratis</b>, de hasta <span data-dep="padel">{{ tope_gratis // 2 }} parejas</span><span data-dep="tenis">{{ tope_gratis }} jugadores</span><span data-dep="pickleball">{{ tope_gratis }} jugadores</span>, y lo armamos con vos. Sin tarjeta.</p>
       {% if torneos_abiertos %}<p class="nota">¿Querés jugar? <a href="#jugar">Mirá los torneos con inscripción abierta</a>.</p>{% endif %}
     </div>
 
-    <div class="tel" aria-label="Así ve el torneo un jugador desde el celular">
+    <div class="tel" data-dep="padel" aria-label="Así ve el torneo una jugadora desde el celular">
       <div class="tel-cab"><b>Copa de Verano</b><span>Damas 6ta</span></div>
       <div class="tarjeta">
         <div class="pago"><span>Tu inscripción</span><span class="ok">PAGO CONFIRMADO</span></div>
@@ -172,13 +195,55 @@
         <span class="hora">Sábado 18:30 · Cancha 2</span>
       </div>
     </div>
+    <div class="tel" data-dep="tenis" aria-label="Así ve el torneo una jugadora desde el celular">
+      <div class="tel-cab"><b>Copa de Verano</b><span>Damas B</span></div>
+      <div class="tarjeta">
+        <div class="pago"><span>Tu inscripción</span><span class="ok">PAGO CONFIRMADO</span></div>
+      </div>
+      <div class="tarjeta">
+        <div class="t">Grupo 1 <i>Pasan 1ra y 2da</i></div>
+        <table>
+          <tr><th>Jugadora</th><th class="n">PJ</th><th class="n">PG</th><th class="n">Sets</th></tr>
+          <tr class="yo"><td>Gómez</td><td class="n">3</td><td class="n">3</td><td class="n">6-1</td></tr>
+          <tr><td>Ruiz</td><td class="n">3</td><td class="n">2</td><td class="n">4-3</td></tr>
+          <tr><td>Paz</td><td class="n">3</td><td class="n">1</td><td class="n">3-4</td></tr>
+          <tr><td>Molina</td><td class="n">3</td><td class="n">0</td><td class="n">1-6</td></tr>
+        </table>
+      </div>
+      <div class="tarjeta prox">
+        <span class="suave">Tu próximo partido · Cuartos</span>
+        <b>Gómez vs. Romero</b>
+        <span class="hora">Jueguen antes del domingo 21</span>
+      </div>
+    </div>
+    <div class="tel" data-dep="pickleball" aria-label="Así ve el torneo una jugadora desde el celular">
+      <div class="tel-cab"><b>Round robin social</b><span>Mixto 3.5</span></div>
+      <div class="tarjeta">
+        <div class="pago"><span>Tu inscripción</span><span class="ok">PAGO CONFIRMADO</span></div>
+      </div>
+      <div class="tarjeta">
+        <div class="t">Ronda 3 <i>Cambiás de compañero</i></div>
+        <table>
+          <tr><th>Jugadora</th><th class="n">PJ</th><th class="n">PG</th><th class="n">±P</th></tr>
+          <tr class="yo"><td>Gómez</td><td class="n">3</td><td class="n">3</td><td class="n">+14</td></tr>
+          <tr><td>Ruiz</td><td class="n">3</td><td class="n">2</td><td class="n">+5</td></tr>
+          <tr><td>Paz</td><td class="n">3</td><td class="n">1</td><td class="n">−3</td></tr>
+          <tr><td>Molina</td><td class="n">3</td><td class="n">0</td><td class="n">−16</td></tr>
+        </table>
+      </div>
+      <div class="tarjeta prox">
+        <span class="suave">Tu próximo partido · Ronda 4</span>
+        <b>Gómez / Vera vs. Paz / Rivas</b>
+        <span class="hora">Sábado 11:15 · Cancha 1</span>
+      </div>
+    </div>
   </div>
 </div>
 
 <!-- El cuadro -->
 <div class="envol cuadro">
   <figure>
-    <picture><source media="(max-width:700px)" srcset="{{ url_for('static', filename='img/torneos-clubes/cuadro-movil.jpg') }}" width="1000" height="809"><img src="{{ url_for('static', filename='img/torneos-clubes/cuadro.jpg') }}" width="2000" height="1125" alt="Cuadro de un torneo de 16 parejas: el camino de una pareja, en naranja, desde octavos hasta la final" loading="lazy"></picture>
+    <picture><img src="{{ url_for('static', filename='img/torneos-clubes/cuadro.jpg') }}" width="2000" height="1125" alt="Cuadro de un torneo de 16 parejas: el camino de una pareja, en naranja, desde octavos hasta la final" loading="lazy"></picture>
     <figcaption><b>De 16 parejas a las campeonas, con un botón.</b><span>Zonas, cuadro, horarios y resultados en vivo.</span></figcaption>
   </figure>
 </div>
@@ -251,7 +316,7 @@
 <section style="padding-top:0">
   <div class="envol">
     <div class="acomp">
-      <div class="burbuja" aria-hidden="true">💬</div>
+      <div class="burbuja" aria-hidden="true"><i class="fa-brands fa-whatsapp"></i></div>
       <div>
         <h2 style="font-size:20px">El primero lo armamos juntos</h2>
         <p class="suave">Nos escribís por WhatsApp, te creamos la cuenta y cargamos con vos las categorías, el formato y las reglas de tu club. Somos de Quilmes: si estás en Zona Sur, también podemos ir al club.</p>
@@ -337,4 +402,20 @@
   </div>
 </section>
 
+<script>
+  (function () {
+    var lp = document.getElementById('landing');
+    if (!lp) return;
+    lp.querySelectorAll('[data-elegir]').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault();
+        var d = a.dataset.elegir;
+        lp.dataset.elegido = d;
+        lp.querySelectorAll('[data-elegir]').forEach(function (b) { b.setAttribute('aria-pressed', b === a ? 'true' : 'false'); });
+        var alta = document.querySelector('[data-deporte-alta]'); if (alta) alta.value = d;
+        if (history.replaceState) history.replaceState(null, '', '?deporte=' + d + location.hash);
+      });
+    });
+  })();
+</script>
 {% endblock %}
