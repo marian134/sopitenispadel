@@ -4,11 +4,13 @@
 {% block meta_description %}{{ seo.desc }}{% endblock %}
 
 {% block content %}
+{% include "_popup.html" %}
 
 <section class="shop-page">
 
     <!-- HERO DEL CATÁLOGO -->
-    <section class="shop-hero {% if deporte_slug == 'padel' %}shop-hero-padel{% else %}shop-hero-tenis{% endif %}">
+    {% set compacto = filtros.categoria or filtros.coleccion %}
+    <section class="shop-hero {% if deporte_slug == 'padel' %}shop-hero-padel{% else %}shop-hero-tenis{% endif %}{% if compacto %} shop-hero-compacto{% endif %}">
         <div class="shop-hero-inner">
 
             <div class="shop-hero-copy">
@@ -29,6 +31,7 @@
                 {% endif %}
             </div>
 
+            {% if not filtros.categoria and not filtros.coleccion %}
             <div class="shop-hero-action">
                 {% if deporte_slug == 'tenis' %}
                     <a href="{{ url_for('catalogo', deporte_slug='padel') }}">
@@ -42,11 +45,14 @@
                     </a>
                 {% endif %}
             </div>
+            {% endif %}
 
         </div>
     </section>
 
-     {% if deporte_slug == 'tenis' %}
+    {% set es_paletas = filtros.coleccion or (filtros.categoria or '')|lower in ['paletas', 'palas'] %}
+    {% if es_paletas %}
+    {% elif deporte_slug == 'tenis' %}
     <section class="banner-promo">
         <a href="https://wa.me/5491128321531?text=Hola!%20Quiero%20consultar%20precios%20de%20pelotas%20Penn%20para%20profes%20y%20clubes" target="_blank" rel="noopener">
             <img src="{{ url_for('static', filename='img/banner_penn.jpg') }}"
@@ -74,8 +80,19 @@
      
     <section class="shop-content">
 
-        <!-- ENCABEZADO -->
-        <div class="shop-heading">
+        <!-- ENCABEZADO (en una categoría ya lo dice el título de arriba) -->
+        <style>
+            .shop-hero.shop-hero-compacto, .shop-hero-compacto .shop-hero-inner { min-height: 0; }
+            .shop-hero-compacto .shop-hero-inner { padding-top: 28px; padding-bottom: 22px; }
+            .shop-hero-compacto h1 { font-size: clamp(32px, 4.4vw, 52px); }
+            .shop-hero-compacto p { margin-bottom: 0; }
+            .shop-heading[hidden] { display: none; }
+            @media (max-width: 700px) {
+                .shop-hero-compacto .shop-hero-inner { padding-top: 20px; padding-bottom: 14px; }
+                .shop-hero-compacto p { display: none; }
+            }
+        </style>
+        <div class="shop-heading"{% if compacto %} hidden{% endif %}>
 
             <div>
                 <span class="shop-kicker">NUESTRA COLECCIÓN</span>

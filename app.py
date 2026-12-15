@@ -730,6 +730,7 @@ def lineas_de(item):
 
 # Envío gratis cuando el subtotal (sin descuentos) llega a este monto
 ENVIO_GRATIS_DESDE = 150000
+app.jinja_env.globals["ENVIO_GRATIS_DESDE"] = ENVIO_GRATIS_DESDE   # franja de arriba (base.html)
 
 # (peso por unidad en g, largo, ancho, alto en cm). Son estimaciones: ajustalas.
 EMBALAJE = {
@@ -1692,7 +1693,8 @@ def portada():
 
     return render_template(
         "portada.html",
-        popup=None if estado_black_friday() else POPUP,  # en Black Friday no tapamos la promo
+        # El cartel de cajas x24 (para profes y clubes) ya no sale en la portada: sale en el catálogo de pelotas.
+        colecciones=colecciones_portada(),
         banners=(([BANNER_BLACK_FRIDAY] if estado_black_friday() else [])
                  + ([BANNER_NAVIDAD] if navidad_activa() else []) + BANNERS),
         tiles=TILES,
@@ -1702,6 +1704,33 @@ def portada():
         navidad=NAVIDAD if navidad_activa() else None,
         **contexto
     )
+
+
+def unir_paletas(secciones, sub="", orden=()):
+    """Junta las pestañas "Paletas · Adidas", "Paletas · Nox"... en una sola "Paletas" (en su lugar),
+    para que la lista no arranque siempre por la misma marca. Si se eligió una marca (sub), no se toca."""
+    if sub:
+        return secciones
+    salida, paletas, lugar = [], [], None
+    for nombre, prods in secciones:
+        if nombre.lower().startswith(("paletas · ", "palas · ")):
+            if lugar is None:
+                lugar = len(salida)
+                salida.append(None)
+            paletas.extend(prods)
+        else:
+            salida.append((nombre, prods))
+    if lugar is not None:
+        posicion = {p.id: i for i, p in enumerate(orden)}   # mismo orden que "Recomendados", sin agrupar por marca
+        salida[lugar] = ("Paletas", sorted(paletas, key=lambda p: posicion.get(p.id, 0)))
+    return salida
+
+
+def colecciones_portada():
+    """Accesos "Elegí tu paleta por lo que buscás" (Livianas, Para empezar, Cuidá tu codo) para la portada."""
+    paletas = [p for p in Producto.query.filter_by(deporte=NAV_DEPORTES["padel"]).filter(con_foto()).all()
+               if (p.categoria or "").lower() in ("paletas", "palas")]
+    return resumen_colecciones(paletas)
 
 
 def combos_para_mostrar():
@@ -1864,7 +1893,11 @@ def catalogo(deporte_slug):
 
         "productos": productos,
 
-        "secciones": agrupar_por_categoria(productos),
+        # En paletas va un solo listado (no una pestaña por marca, que arrancaba siempre por Adidas).
+        "secciones": ([(COLECCIONES[coleccion]["titulo"], productos)] if coleccion and productos
+                      else unir_paletas(agrupar_por_categoria(productos), filtros["sub"], productos)),
+        # El cartel de cajas x24 para profes y clubes, solo en pelotas
+        "popup": POPUP if (filtros["categoria"] or "").lower().startswith("pelota") and not estado_black_friday() else None,
 
         "categorias": categorias,
         "categorias_agrupadas": agrupar_categorias(categorias),

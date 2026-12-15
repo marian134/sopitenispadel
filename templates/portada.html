@@ -70,41 +70,40 @@
 
 <!-- TÍTULO -->
 
-<section class="home-hero home-hero-corto">
-    <div class="home-hero-content">
-        <div class="home-hero-copy">
-            <span class="home-eyebrow">TIENDA DE PÁDEL Y TENIS · QUILMES Y TODO EL PAÍS</span>
-            <h1>PALETAS DE PÁDEL <br>Y TODO PARA TU <span>TENIS.</span></h1>
-            <p>
-                Nox, Adidas, Bullpadel, Head y más. Te lo llevamos gratis a tu casa en Quilmes
-                y Zona Sur, y enviamos a todo el país.
-            </p>
-            <ul class="hero-oferta">
-                <li><a href="{{ url_for('zona_sur') }}"><i class="fas fa-truck"></i> Entrega gratis en Zona Sur</a></li>
-                <li><i class="fas fa-university"></i> 5% OFF por transferencia</li>
-                <li><i class="fas fa-credit-card"></i> Mercado Pago</li>
-            </ul>
-            <div class="hero-botones">
-                <a class="hero-btn hero-btn-1" href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">Ver paletas →</a>
-                <a class="hero-btn hero-btn-2" href="{{ url_for('catalogo', deporte_slug='tenis') }}">Ver tenis →</a>
-            </div>
-        </div>
-    </div>
+<section class="home-intro">
+    <span class="home-eyebrow">TIENDA DE PÁDEL Y TENIS · QUILMES Y ZONA SUR</span>
+    <h1>Paletas de pádel y todo para tu tenis</h1>
+    {% if colecciones %}
+    <p class="home-intro-pregunta">¿Qué paleta buscás?</p>
+    <nav class="home-elegi" aria-label="Paletas según lo que buscás">
+        {% for c in colecciones %}
+        <a href="{{ url_for('catalogo', deporte_slug='padel', coleccion=c.slug) }}">
+            <strong>{{ c.titulo }}</strong><span>{{ c.cantidad }} paleta{{ 's' if c.cantidad != 1 }}</span>
+        </a>
+        {% endfor %}
+        <a class="home-elegi-todas" href="{{ url_for('catalogo', deporte_slug='padel', categoria='Paletas') }}">
+            <strong>Todas las paletas</strong><span>Con filtros por forma y nivel</span>
+        </a>
+    </nav>
+    {% endif %}
 </section>
 <style>
-    .hero-oferta { list-style: none; padding: 0; margin: 18px 0 0; display: flex; flex-wrap: wrap; gap: 8px; }
-    .hero-oferta li, .hero-oferta li a { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border-radius: 999px;
-        background: rgba(255,255,255,.08); color: inherit; text-decoration: none; font-weight: 700; font-size: 14px; }
-    .hero-oferta li:has(a) { padding: 0; background: none; }
-    .hero-oferta li a { background: rgba(229,126,60,.22); border: 1px solid rgba(229,126,60,.6); }
-    .hero-oferta i { color: var(--amarillo, #EAE339); }
-    .hero-botones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
-    .hero-btn { display: inline-flex; align-items: center; padding: 13px 22px; border-radius: 999px; font-weight: 800; text-decoration: none; }
-    .hero-btn-1 { background: var(--accent, #E57E3C); color: #fff; }
-    .hero-btn-2 { border: 1px solid rgba(255,255,255,.35); color: inherit; }
-    @media (max-width: 600px) {
-        .hero-oferta li, .hero-oferta li a { font-size: 13px; padding: 7px 12px; }
-        .hero-btn { flex: 1; justify-content: center; }
+    .home-intro { width: min(1180px, 92%); margin: 40px auto 0; }
+    .home-intro h1 { margin: 8px 0 0; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.1; }
+    .home-intro-pregunta { margin: 22px 0 10px; font-weight: 800; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+    .home-elegi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .home-elegi a { display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: 16px; text-decoration: none; color: inherit;
+        border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); }
+    .home-elegi strong { font-size: 18px; }
+    .home-elegi span { font-size: 14px; opacity: .75; }
+    .home-elegi .home-elegi-todas { border-color: rgba(229,126,60,.7); background: rgba(229,126,60,.12); }
+    @media (hover: hover) and (pointer: fine) { .home-elegi a:hover { border-color: var(--accent, #E57E3C); } }
+    @media (max-width: 700px) {
+        .home-intro { margin-top: 24px; }
+        .home-elegi { grid-template-columns: 1fr 1fr; gap: 8px; }
+        .home-elegi a { padding: 13px 12px; }
+        .home-elegi strong { font-size: 15px; }
+        .home-elegi span { font-size: 12.5px; }
     }
 </style>
 
@@ -166,7 +165,7 @@
     </div>
     <div class="home-benefit">
         <div class="home-benefit-icon"><i class="fas fa-truck"></i></div>
-        <div><strong>ENVÍOS</strong><span>Enviamos a todo el país.</span></div>
+        <div><strong>ENVÍO GRATIS</strong><span>A todo el país desde {{ ENVIO_GRATIS_DESDE|pesos }}.</span></div>
     </div>
     <div class="home-benefit">
         <div class="home-benefit-icon"><i class="fab fa-whatsapp"></i></div>
@@ -328,5 +327,4 @@
 </section>
 
 </div>
-{% include "_popup.html" %}
 {% endblock %}
