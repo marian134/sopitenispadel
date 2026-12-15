@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+
+{% block title %}SOPI Sports | Pádel y tenis en Quilmes y Zona Sur{% endblock %}
+{% block meta_description %}Paletas, pelotas y overgrips con entrega gratis en Quilmes y Zona Sur. Te asesoramos por WhatsApp.{% endblock %}
+{% block robots %}noindex,follow{% endblock %}
+
+{% block content %}
+{% set wa_ig = "https://wa.me/5491128321531?text=" ~ ("¡Hola SOPI! Vengo de Instagram y quiero que me asesoren"|urlencode) %}
+<style>
+  .ig { max-width: 480px; margin: 0 auto; padding: 28px 16px 48px; display: flex; flex-direction: column; gap: 14px; }
+  .ig-cabeza { text-align: center; margin-bottom: 6px; }
+  .ig-cabeza h1 { font-size: clamp(1.35rem, 5.4vw, 1.7rem); line-height: 1.2; margin: 0 0 8px; text-transform: none; text-wrap: balance; }
+  .ig-cabeza p { margin: 0; opacity: .85; line-height: 1.5; font-size: .98rem; }
+  .ig-boton { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 14px 18px; border-radius: 16px;
+              background: #144280; color: #fff; text-decoration: none; border: 2px solid transparent;
+              transition: transform .15s ease, border-color .15s ease; -webkit-tap-highlight-color: transparent; }
+  .ig-boton:active { transform: scale(.98); }
+  .ig-boton:focus-visible { outline: none; border-color: #EAE339; }
+  @media (hover: hover) and (pointer: fine) { .ig-boton:hover { border-color: #E57E3C; } }
+  .ig-boton i { font-size: 22px; width: 28px; text-align: center; flex: none; color: #EAE339; }
+  .ig-boton span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .ig-boton strong { font-size: 1.05rem; line-height: 1.25; }
+  .ig-boton small { font-size: .88rem; opacity: .85; line-height: 1.35; }
+  .ig-destacado { background: #E57E3C; }
+  .ig-destacado i { color: #fff; }
+  .ig-wa { background: #25d366; color: #0b2a14; }
+  .ig-wa i { color: #0b2a14; font-size: 26px; }
+  .ig-pie { text-align: center; font-size: .9rem; opacity: .8; margin-top: 8px; line-height: 1.5; }
+</style>
+
+<div class="ig">
+  <header class="ig-cabeza">
+    <h1>Pádel y tenis en Quilmes y Zona Sur</h1>
+    <p>Entrega gratis en Quilmes y Zona Sur · 5% off pagando por transferencia</p>
+  </header>
+
+  {% if navidad %}
+  <a class="ig-boton ig-destacado" href="/#navidad">
+    <i class="fa-solid fa-gift" aria-hidden="true"></i>
+    <span><strong>Regalos de Navidad</strong>
+      <small>Tu paleta con overgrip de regalo. Pedí hasta el {{ navidad.limite_zona }} y llega antes de Navidad.</small></span>
+  </a>
+  {% endif %}
+
+  <a class="ig-boton{% if not navidad %} ig-destacado{% endif %}" href="/catalogo/padel?categoria=Paletas&coleccion=livianas">
+    <i class="fa-solid fa-feather" aria-hidden="true"></i>
+    <span><strong>Paletas livianas para vos y tus amigas</strong>
+      <small>De hasta unos 360 g, para que no te canse el brazo.</small></span>
+  </a>
+
+  <a class="ig-boton" href="/catalogo/padel?categoria=Paletas">
+    <i class="fa-solid fa-table-tennis-paddle-ball" aria-hidden="true"></i>
+    <span><strong>Todas las paletas</strong>
+      <small>Bullpadel, Nox, Adidas, Siux, Babolat y más.</small></span>
+  </a>
+
+  <a class="ig-boton" href="/catalogo/padel?categoria=Pelotas">
+    <i class="fa-solid fa-baseball" aria-hidden="true"></i>
+    <span><strong>Pelotas y overgrips</strong>
+      <small>Packs de tubos con descuento.</small></span>
+  </a>
+
+  <a class="ig-boton" href="/torneos/">
+    <i class="fa-solid fa-trophy" aria-hidden="true"></i>
+    <span><strong>SOPI Torneos</strong>
+      <small>Para clubes y profes: tu primer torneo es gratis.</small></span>
+  </a>
+
+  <a class="ig-boton ig-wa" href="{{ wa_ig }}" target="_blank" rel="noopener" data-wa-origen="Instagram (página /ig)">
+    <i class="fa-brands fa-whatsapp" aria-hidden="true"></i>
+    <span><strong>Te asesoramos por WhatsApp</strong>
+      <small>Contanos cómo jugás y te ayudamos a elegir.</small></span>
+  </a>
+
+  <p class="ig-pie">Retiro gratis en Quilmes · Envíos a todo el país<br>
+    <a href="/">Ir a la tienda completa</a></p>
+</div>
+{% endblock %}

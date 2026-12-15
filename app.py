@@ -102,6 +102,18 @@ def zona_sur():
     return render_template("zona_sur.html", **obtener_contexto_base())
 
 
+@app.route("/ig")
+def enlaces_instagram():
+    """Página del enlace de la bio de Instagram: botones grandes a lo que más se busca.
+    Las visitas cuentan como llegadas desde Instagram aunque el enlace no traiga utm."""
+    return render_template(
+        "ig.html",
+        navidad=NAVIDAD if navidad_activa() else None,
+        utm_por_defecto="instagram",
+        **obtener_contexto_base()
+    )
+
+
 if not SECRET_KEY:
     if ES_PRODUCCION:
         # La clave por defecto es pública (está en el repo): con ella cualquiera

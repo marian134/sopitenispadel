@@ -148,7 +148,7 @@
     try {
       navigator.sendBeacon('/evento', new Blob([JSON.stringify({nombre: 'vista', datos: {
         pagina: location.pathname, ref: document.referrer,
-        utm: new URLSearchParams(location.search).get('utm_source') || ''}})], {type: 'application/json'}));
+        utm: new URLSearchParams(location.search).get('utm_source') || '{{ utm_por_defecto|default('') }}'}})], {type: 'application/json'}));
     } catch (e) {}
     {% endif %}
   </script>
