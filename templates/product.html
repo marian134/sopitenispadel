@@ -54,7 +54,7 @@
     <!-- COMPRA -->
     <div class="pf-info">
       {% if producto.marca %}<span class="pf-marca">{{ producto.marca }}</span>{% endif %}
-      <h1>{{ producto.nombre }}</h1>
+      <h1>{{ producto.nombre|replace("/", "/\u200b") }}</h1>
       {% if ficha_rapida %}
       <ul class="pf-rapida" aria-label="Características principales">
         {% for etiqueta, valor in ficha_rapida %}<li><span>{{ etiqueta }}:</span> {{ valor }}</li>{% endfor %}
@@ -206,7 +206,7 @@
   .pf-foto:hover img { transform: scale(1.06); }
 }
   .pf-marca { display: block; font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted, #777); margin-bottom: 6px; }
-  .pf-info h1 { margin: 0 0 14px; }
+  .pf-info h1 { margin: 0 0 14px; overflow-wrap: break-word; }
   .pf-precio { font-family: var(--f-texto, inherit); font-size: 40px; font-weight: 800; color: var(--amarillo, #111); line-height: 1; }
   .pf-transfer { margin: 8px 0 14px; font-size: 15px; color: var(--muted, #555); }
   .pf-transfer strong { color: var(--verde, #2e7d32); }
@@ -272,7 +272,7 @@
     body.con-barra { padding-bottom: 76px; }
   }
   @media (max-width: 900px) {
-    .pf-grid { grid-template-columns: 1fr; gap: 20px; }
+    .pf-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; }
     .pf-precio { font-size: 34px; }
     .pf .hb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
   }
