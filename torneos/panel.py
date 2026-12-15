@@ -32,6 +32,11 @@ def _mi_competencia(comp_id):
     return comp
 
 
+def falta_dato_pago(comp):
+    """Un torneo con precio necesita los datos para transferir del organizador."""
+    return bool(comp.precio) and not (comp.organizador.datos_bancarios or "").strip()
+
+
 def _puede_crear(org):
     """El plan gratis permite una sola competencia (sin contar canceladas).
     En el plan pago, no se puede si debe más de un cobro."""
@@ -305,6 +310,9 @@ def competencia_estado(comp_id):
     """Abrir inscripción, cerrarla (empieza el juego), volver a borrador o cancelar."""
     comp = _mi_competencia(comp_id)
     accion = request.form.get("accion")
+    if accion == "abrir" and comp.estado == EST_BORRADOR and falta_dato_pago(comp):
+        # sin alias/CBU el jugador no sabe adónde transferir y se traba al subir el comprobante
+        return redirect(url_for("torneos.competencia_panel", comp_id=comp.id, falta_pago=1))
     if accion == "abrir" and comp.estado == EST_BORRADOR and comp.categorias and not comp.organizador.aprobado:
         # cuenta nueva: Sopi la aprueba y el torneo se publica solo
         if not comp.pide_publicar:
@@ -419,6 +427,8 @@ def competencia_panel(comp_id, agregar=None):
             error=request.args.get("error"), aviso_mezcla=mezcla_modalidades(comp),
             publicado=request.args.get("publicado"), guardado=request.args.get("guardado", type=int),
             espera=request.args.get("espera"), plan_libres=control.lugares_plan(comp),
+            falta_pago=falta_dato_pago(comp) and comp.estado == EST_BORRADOR,
+            puede_copiar=_puede_crear(comp.organizador),
             plan_anotados=control.jugadores_anotados(comp), tope_gratis=control.TOPE_GRATIS,
             cargado=request.args.get("cargado", type=int),
             error_horario=request.args.get("error_horario"), partido_error=request.args.get("partido_error", type=int),

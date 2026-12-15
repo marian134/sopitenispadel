@@ -164,7 +164,8 @@ def organizador(org_id):
         org.aprobado = True
         publicados = []
         for comp in org.competencias:
-            if comp.pide_publicar and comp.estado == EST_BORRADOR and comp.categorias:
+            sin_datos_pago = comp.precio and not (org.datos_bancarios or "").strip()
+            if comp.pide_publicar and comp.estado == EST_BORRADOR and comp.categorias and not sin_datos_pago:
                 comp.estado, comp.pide_publicar = EST_INSCRIPCION, False
                 publicados.append(comp)
         db.session.commit()

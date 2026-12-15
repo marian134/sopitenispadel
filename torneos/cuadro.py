@@ -361,16 +361,24 @@ def avisos_horarios(comp, margen_minutos=90):
         if p.fecha_hora and p.estado not in TERMINADOS
     ]
     avisos = {}
+    margen = f"{margen_minutos // 60} h {margen_minutos % 60:02d}" if margen_minutos % 60 else f"{margen_minutos // 60} h"
+
+    def agregar(partido, texto):
+        lista = avisos.setdefault(partido.id, [])
+        if texto not in lista:
+            lista.append(texto)
+
     for i, p in enumerate(programados):
         for q in programados[i + 1:]:
             minutos = abs((p.fecha_hora - q.fecha_hora).total_seconds()) / 60
             comunes = {p.lado_a_id, p.lado_b_id} & {q.lado_a_id, q.lado_b_id} - {None}
             if comunes and minutos < margen_minutos:
                 for x in (p, q):
-                    avisos.setdefault(x.id, []).append(("Una pareja" if es_padel(comp) else "Un jugador") + " tiene otro partido muy cerca de este horario")
+                    agregar(x, ("Una pareja" if es_padel(comp) else "Un jugador")
+                            + f" tiene otro partido a menos de {margen} de este")
             if p.cancha and q.cancha and p.cancha.strip().lower() == q.cancha.strip().lower() and minutos < margen_minutos:
                 for x in (p, q):
-                    avisos.setdefault(x.id, []).append(f"La cancha {p.cancha} ya tiene otro partido a esa hora")
+                    agregar(x, f"Hay otro partido en la cancha {p.cancha} a menos de {margen} de este")
     # un partido no puede jugarse antes (o casi a la vez) que los partidos de los que salen sus jugadores
     todos = Partido.query.filter_by(competencia_id=comp.id).all()
     for p in programados:
