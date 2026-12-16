@@ -3235,6 +3235,32 @@ def pago_fallido():
 # WEBHOOK MERCADO PAGO
 # =========================================================
 
+# Clave secreta de los avisos: panel de Mercado Pago > Tus integraciones >
+# Webhooks > "Clave secreta". Sin ella cargada en Render no se controla la firma.
+MP_WEBHOOK_SECRET = os.environ.get("MP_WEBHOOK_SECRET", "").strip()
+
+
+def firma_mp_valida(data_id):
+    """Controla la firma x-signature que Mercado Pago pone en cada aviso:
+    HMAC-SHA256 de "id:<data.id>;request-id:<x-request-id>;ts:<ts>;"."""
+    if not MP_WEBHOOK_SECRET:
+        return True
+    partes = {}
+    for trozo in request.headers.get("x-signature", "").split(","):
+        clave, _, valor = trozo.partition("=")
+        partes[clave.strip()] = valor.strip()
+    ts, v1 = partes.get("ts"), partes.get("v1")
+    if not ts or not v1 or not data_id:
+        return False
+    plantilla = f"id:{str(data_id).lower()};"
+    request_id = request.headers.get("x-request-id")
+    if request_id:
+        plantilla += f"request-id:{request_id};"
+    plantilla += f"ts:{ts};"
+    esperada = hmac.new(MP_WEBHOOK_SECRET.encode(), plantilla.encode(), "sha256").hexdigest()
+    return hmac.compare_digest(esperada, v1)
+
+
 @app.route("/mp/webhook", methods=["POST"])
 def mp_webhook():
 
@@ -3249,6 +3275,14 @@ def mp_webhook():
 
     if tipo != "payment" or not payment_id:
         return "", 200
+
+    # El aviso viejo (IPN, con ?topic=) no viene firmado: con la clave cargada se
+    # ignora, porque Mercado Pago manda además el nuevo, que sí viene firmado.
+    if MP_WEBHOOK_SECRET and request.args.get("topic"):
+        return "", 200
+    if not firma_mp_valida(request.args.get("data.id") or payment_id):
+        app.logger.warning("Aviso de Mercado Pago con firma inválida (pago %s)", payment_id)
+        return "", 401
 
     try:
         procesar_pago_mp(payment_id)
