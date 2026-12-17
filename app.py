@@ -156,7 +156,27 @@ def _registrar_error_mail(exc):
     ULTIMO_ERROR_MAIL["error"] = f"{type(exc).__name__}: {exc}"[:300]
 
 
-def enviar_aviso_venta(asunto, cuerpo):
+def mandar_mail(mensaje, en_segundo_plano=False):
+    """Manda el mail. En segundo plano el cliente no espera a Gmail (tarda 1 o 2
+    segundos): se devuelve True enseguida y si falla queda en el registro."""
+    if not en_segundo_plano:
+        mail.send(mensaje)
+        return True
+
+    def mandar():
+        with app.app_context():
+            try:
+                mail.send(mensaje)
+            except Exception as exc:
+                _registrar_error_mail(exc)
+                app.logger.exception("Error enviando mail en segundo plano: %s", mensaje.subject)
+
+    import threading
+    threading.Thread(target=mandar).start()
+    return True
+
+
+def enviar_aviso_venta(asunto, cuerpo, en_segundo_plano=False):
     """Envía un aviso por correo sin interrumpir la compra si falla."""
     if not VENTAS_EMAILS:
         app.logger.warning("Falta configurar VENTAS_EMAIL")
@@ -172,8 +192,7 @@ def enviar_aviso_venta(asunto, cuerpo):
             recipients=VENTAS_EMAILS,
             body=cuerpo,
         )
-        mail.send(mensaje)
-        return True
+        return mandar_mail(mensaje, en_segundo_plano)
     except Exception as exc:
         _registrar_error_mail(exc)
         app.logger.exception("Error enviando aviso de venta")
@@ -181,8 +200,9 @@ def enviar_aviso_venta(asunto, cuerpo):
 
 
 
-def avisar_pedido_nuevo(pedido):
-    """Avisa que se registró un pedido nuevo, con los datos del comprador."""
+def avisar_pedido_nuevo(pedido, en_segundo_plano=False):
+    """Avisa a SOPI de un pedido con los datos del comprador. Con transferencia sale
+    al hacer el pedido; con Mercado Pago, recién cuando se pagó (un solo mail)."""
     detalle = [
         (
             f"- {nombre_con_talle(linea.nombre_producto, linea.talle)} x {linea.cantidad}: "
@@ -212,8 +232,9 @@ def avisar_pedido_nuevo(pedido):
     else:
         datos_entrega = ["Entrega: Retiro en Quilmes"]
 
+    pagado = pedido.estado == ESTADO_PAGADO
     cuerpo = "\n".join([
-        f"Nuevo pedido #{pedido.id} en SOPI Tenis•Pádel",
+        f"{'Venta pagada' if pagado else 'Nuevo pedido'} #{pedido.id} en SOPI Tenis•Pádel",
         "",
         f"Estado: {pedido.estado}",
         f"Cliente: {pedido.nombre_cliente or 'No informado'}",
@@ -224,6 +245,7 @@ def avisar_pedido_nuevo(pedido):
         f"Medio de pago: {pedido.medio_pago}",
         f"Total: ${pedido.total:,.0f}",
         *linea_cupon,
+        *([f"ID de pago de Mercado Pago: {pedido.mp_payment_id}"] if pedido.mp_payment_id else []),
         "",
         "Productos:",
         *detalle,
@@ -231,7 +253,11 @@ def avisar_pedido_nuevo(pedido):
         f"Panel de administración: {URL_PUBLICA}/admin/pedidos",
     ])
 
-    enviar_aviso_venta(f"SOPI: nuevo pedido #{pedido.id}", cuerpo)
+    if pagado:
+        asunto = f"SOPI: venta pagada #{pedido.id} ({pedido.nombre_cliente or 'cliente'})"
+    else:
+        asunto = f"SOPI: nuevo pedido #{pedido.id}"
+    enviar_aviso_venta(asunto, cuerpo, en_segundo_plano)
 
 
 
@@ -290,7 +316,7 @@ def texto_entrega(pedido):
     return "Retiro en Quilmes. Te escribimos para coordinar día y horario."
 
 
-def avisar_cliente(pedido, motivo):
+def avisar_cliente(pedido, motivo, en_segundo_plano=False):
     """Mail al comprador. motivo: 'recibido' (transferencia, con los datos para
     pagar) o 'pagado' (pago confirmado). Si falla, la compra sigue igual."""
     if not pedido.email_cliente:
@@ -330,8 +356,7 @@ def avisar_cliente(pedido, motivo):
             body=render_template("email_pedido.txt", **datos),
             html=render_template("email_pedido.html", **datos),
         )
-        mail.send(mensaje)
-        return True
+        return mandar_mail(mensaje, en_segundo_plano)
     except Exception as exc:
         _registrar_error_mail(exc)
         app.logger.exception("Error enviando mail al cliente del pedido %s", pedido.id)
@@ -2584,7 +2609,10 @@ def crear_pedido(
     session["pedidos"] = pedidos
     session.modified = True
 
-    avisar_pedido_nuevo(pedido)
+    # Con Mercado Pago el aviso sale cuando se paga (registrar_pago): así no llega
+    # un mail por cada persona que entra a pagar y después no paga.
+    if medio_pago != "mercadopago":
+        avisar_pedido_nuevo(pedido, en_segundo_plano=True)
     return pedido
 
 
@@ -2614,8 +2642,11 @@ def registrar_pago(pedido):
     if pedido.estado == ESTADO_PAGADO:
         return False
     confirmar_pago(pedido)
-    avisar_pago_confirmado(pedido)
-    avisar_cliente(pedido, "pagado")
+    if pedido.medio_pago == "mercadopago":
+        avisar_pedido_nuevo(pedido, en_segundo_plano=True)    # un solo mail, con todos los datos
+    else:
+        avisar_pago_confirmado(pedido)
+    avisar_cliente(pedido, "pagado", en_segundo_plano=True)
     return True
 
 
@@ -3011,7 +3042,7 @@ def carrito_pagar():
         servicio_envio=servicio_envio,
     )
     session.pop("cupon", None)
-    avisar_cliente(pedido, "recibido")
+    avisar_cliente(pedido, "recibido", en_segundo_plano=True)
 
     # -----------------------------------------------------
     # GUARDAR DATOS DE ENTREGA
