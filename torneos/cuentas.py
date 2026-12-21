@@ -51,7 +51,8 @@ def organizar():
             error = "El mail no parece válido."
         elif len(clave) < 8:
             error = "La contraseña tiene que tener al menos 8 caracteres."
-        elif clave != request.form.get("clave2"):
+        elif request.form.get("clave2") is not None and clave != request.form.get("clave2"):
+            # el formulario corto pide la contraseña una sola vez (con botón "Mostrar")
             error = "Las dos contraseñas no coinciden."
         elif len(control.normal_whatsapp(datos["whatsapp"])) < 8:
             error = "Revisá el WhatsApp: poné el código de área y el número."

@@ -11,6 +11,7 @@
   {% with migas = [("Mis torneos", none)] %}{% include "torneos/_migas.html" %}{% endwith %}
   {% if bienvenida %}
     <p class="tn-ok">¡Listo, {{ org.nombre }}! Ya tenés tu cuenta. Seguí los primeros pasos de abajo.</p>
+    <script>if (window.sopiEvento) sopiEvento('generate_lead', {origen: 'torneos alta'});</script>
   {% endif %}
   {% if not org.aprobado %}
     <p class="tn-espera" style="margin-bottom:14px;">⏳ <strong>Cuenta en revisión.</strong> Ya podés armar tu torneo.
