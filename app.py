@@ -561,7 +561,7 @@ BLACK_FRIDAY = {
 # Las fechas límite son las sugeridas en el calendario: confirmarlas con el Correo y el reparto.
 NAVIDAD = {
     "desde": datetime(2026, 12, 1, 0, 0, tzinfo=HORA_ARGENTINA),
-    "hasta": datetime(2026, 12, 25, 0, 0, tzinfo=HORA_ARGENTINA),
+    "hasta": datetime(2026, 12, 23, 0, 0, tzinfo=HORA_ARGENTINA),  # se sacó el 23/12
     "limite_zona": "lunes 22 de diciembre",
     "limite_correo": "viernes 18 de diciembre",
 }
