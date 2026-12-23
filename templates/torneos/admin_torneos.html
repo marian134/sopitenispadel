@@ -8,7 +8,7 @@
    3) torneos en marcha, 4) la ficha de cada club. #}
 {% set nombres_estado = {"borrador": "borrador", "inscripcion": "inscripción abierta", "en_curso": "en juego", "finalizada": "terminado", "cancelada": "cancelado"} %}
 {% include "torneos/_estilos.html" %}
-{% set tareas = por_aprobar|length + cobros_pend|length %}
+{% set tareas = contactos|length + por_aprobar|length + cobros_pend|length %}
 <section class="tn-wrap tn-seccion ad">
   <div class="tn-barra">
     <nav aria-label="Administración">
@@ -33,8 +33,24 @@
   <div class="tn-caja ad-hoy{% if tareas %} ad-hoy-pendiente{% endif %}" id="hoy">
     <h2 class="ad-h2">Para hacer hoy {% if tareas %}<span class="ad-cuenta">{{ tareas }}</span>{% endif %}</h2>
     {% if not tareas %}
-      <p class="ad-al-dia">✓ Todo al día: no hay clubes esperando ni cobros pendientes.</p>
+      <p class="ad-al-dia">✓ Todo al día: no hay pedidos, clubes esperando ni cobros pendientes.</p>
     {% endif %}
+
+    <div id="contactos">
+    {% for f in contactos %}
+      <article class="ad-tarea">
+        <div class="ad-tarea-tipo">Quiere un torneo gratis de {{ f.deporte }}</div>
+        <h3>{{ f.c.nombre }}</h3>
+        <p class="tn-dato">{{ f.c.whatsapp }} · {{ f.cuando.strftime("%d/%m a las %H:%M") }}</p>
+        <div class="ad-botones">
+          {% if f.wa %}<a class="tn-boton tn-wa" href="{{ f.wa }}" target="_blank" rel="noopener"><i class="fab fa-whatsapp"></i> Escribirle</a>{% endif %}
+          <form method="post" action="{{ url_for('torneos_admin.contacto_atendido', contacto_id=f.c.id) }}">
+            <button class="tn-boton tn-boton-sec">Ya le escribí</button>
+          </form>
+        </div>
+      </article>
+    {% endfor %}
+    </div>
 
     <div id="aprobar">
     {% for f in por_aprobar %}{% set o = f.org %}

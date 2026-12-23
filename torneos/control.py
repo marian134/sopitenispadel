@@ -186,6 +186,27 @@ def avisar_alta(org):
     return enviar_mail(_destino_sopi(), asunto, cuerpo)
 
 
+DEPORTES = {"padel": "pádel", "tenis": "tenis", "pickleball": "pickleball"}
+
+
+def texto_contacto(c):
+    return (f"Hola {c.nombre}! Soy de SOPI Torneos. Vi que querés armar tu primer torneo gratis de "
+            f"{DEPORTES.get(c.deporte, c.deporte)}. ¿Para qué fecha lo pensás y cuántos jugadores serían?")
+
+
+def avisar_contacto(c):
+    """Mail a Sopi: alguien dejó sus datos en la portada de Torneos."""
+    wa = link_whatsapp(c.whatsapp, texto_contacto(c))
+    deporte = DEPORTES.get(c.deporte, c.deporte)
+    cuerpo = (
+        "Alguien quiere su primer torneo gratis y espera que le escribas.\n\n"
+        f"Nombre: {c.nombre}\nWhatsApp: {c.whatsapp}\nDeporte: {deporte}\n"
+        + (f"\nEscribirle ahora: {wa}\n" if wa else "")
+        + "\nTambién está en el admin: " + url_for("torneos_admin.inicio", _external=True) + "#contactos\n"
+    )
+    return enviar_mail(_destino_sopi(), f"Quiere un torneo gratis de {deporte}: {c.nombre}", cuerpo)
+
+
 def avisar_pide_publicar(org, comp):
     """Mail a Sopi: un organizador sin aprobar quiere publicar su torneo."""
     cuerpo = (

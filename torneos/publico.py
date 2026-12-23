@@ -1,6 +1,6 @@
 """Páginas públicas: calendario, página del torneo, inscripción y panel del jugador."""
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from flask import abort, redirect, render_template, request, session, url_for
 
@@ -14,7 +14,7 @@ from .deporte import es_padel, es_pickleball
 from .bp import bp, contexto, WHATSAPP_SOPI
 from .models import PRECIO_POR_INSCRIPTO
 from .models import (
-    Categoria, Competencia, Inscripcion, Jugador, Partido,
+    Categoria, Competencia, Contacto, Inscripcion, Jugador, Partido,
     ESTADOS_PUBLICOS, EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION,
 )
 from .util import enviar_mail, guardar_archivo, link_whatsapp, nombre_propio, organizador_actual, pesos, solo_digitos
@@ -40,10 +40,49 @@ def lugares_libres(cat):
     return max(0, cat.cupo - ocupados)
 
 
+def _deporte_valido(valor):
+    d = (valor or "").lower()
+    return d if d in ("tenis", "pickleball") else "padel"
+
+
 @bp.route("/")
 def calendario():
     """Portada de Torneos: la página del servicio para clubes. Abajo, solo si hay,
     los torneos reales con inscripción abierta (los de prueba se ocultan desde el admin)."""
+    return _portada(_deporte_valido(request.args.get("deporte")),
+                    # se usa una sola vez: si recarga la página no se cuenta otro contacto
+                    pedido_ok=session.pop("torneo_pedido_ok", None))
+
+
+@bp.route("/contacto", methods=["POST"])
+def contacto_torneo():
+    """Pedido corto (nombre, WhatsApp y deporte), sin cuenta ni contraseña."""
+    deporte = _deporte_valido(request.form.get("deporte"))
+    nombre = " ".join((request.form.get("nombre") or "").split())[:120]
+    whatsapp = (request.form.get("whatsapp") or "").strip()[:40]
+    volver = redirect(url_for("torneos.calendario", deporte=deporte) + "#pedido")
+    if request.form.get("sitio"):   # casillero oculto: solo lo completan los robots
+        return volver
+    numero = control.normal_whatsapp(whatsapp)
+    error = None
+    if not nombre:
+        error = "Decinos tu nombre."
+    elif len(numero) != 10:
+        error = "Revisá el WhatsApp: poné el código de área y el número. Por ejemplo, 11 2345-6789."
+    if error:
+        return _portada(deporte, pedido={"nombre": nombre, "whatsapp": whatsapp}, error_pedido=error)
+    recientes = Contacto.query.filter(Contacto.creado_en >= datetime.utcnow() - timedelta(days=1),
+                                      Contacto.deporte == deporte).all()
+    if not any(control.normal_whatsapp(c.whatsapp) == numero for c in recientes):
+        nuevo = Contacto(nombre=nombre, whatsapp=whatsapp, deporte=deporte)
+        db.session.add(nuevo)
+        db.session.commit()
+        control.avisar_contacto(nuevo)
+    session["torneo_pedido_ok"] = nombre
+    return volver
+
+
+def _portada(deporte, pedido=None, error_pedido=None, pedido_ok=None):
     competencias = (
         Competencia.query
         .filter(Competencia.estado == EST_INSCRIPCION, Competencia.en_cartelera.is_(True))
@@ -58,11 +97,10 @@ def calendario():
         libres = [lugares_libres(x) for x in cats]
         abiertos.append({"c": c, "padel": es_padel(c), "pickleball": es_pickleball(c), "categorias": [x.nombre for x in cats],
                          "libres": None if any(x is None for x in libres) else sum(libres)})
-    deporte = (request.args.get("deporte") or "").lower()
     return render_template(
         "torneos/organizar.html",
         **contexto(error=None, datos={}, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
-                   deporte_landing=deporte if deporte in ("tenis", "pickleball") else "padel",
+                   deporte_landing=deporte, pedido=pedido or {}, error_pedido=error_pedido, pedido_ok=pedido_ok,
                    portada=True, torneos_abiertos=abiertos),
     )
 

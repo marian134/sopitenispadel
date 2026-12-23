@@ -140,7 +140,26 @@
  .tc .fijo{display:none}
   @media (max-width:700px){
  .tc .fijo{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:9;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+ .tc .fijo{min-height:54px}
+ .tc .fijo[hidden]{display:none}
   }
+
+  /* Pedido corto */
+  @media (max-width:700px){ .tc .portada{padding-top:18px} .tc .elige{margin-bottom:14px} .tc .portada p.baj{font-size:16px;margin-top:10px}}
+ .tc .pedido{display:block;margin-top:16px;max-width:520px;background:var(--sup);border:1px solid #2a3d63;border-radius:18px;padding:18px;scroll-margin-top:84px}
+ .tc .pedido label{display:block;font-weight:700;font-size:15px;margin:0 0 6px}
+ .tc .pedido input:not([type=hidden]){display:block;width:100%;min-height:48px;padding:10px 14px;margin:0 0 14px;border-radius:12px;border:1px solid #3a5080;background:var(--bg);color:#fff;font:inherit;font-size:16px}
+ .tc .pedido input:focus-visible{outline:2px solid var(--nar);outline-offset:1px}
+ .tc .pedido input::placeholder{color:#8798b8}
+ .tc .pedido .boton{width:100%}
+ .tc .pedido .nota{margin:12px 0 0}
+ .tc .pedido h2{font-size:22px}
+ .tc .pedido p{margin:10px 0 0}
+ .tc .pedido .pedido-error{margin:0 0 14px;padding:10px 12px;border:1px solid #e63946;border-radius:10px;background:rgba(230,57,70,.14);color:#ffd3d6}
+ .tc .pedido-trampa{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+ .tc .otras{display:flex;flex-wrap:wrap;gap:4px 20px}
+ .tc .otras a{display:inline-flex;align-items:center;min-height:44px;color:#fff;font-weight:700}
+ .tc .otras a[data-dep]{display:inline-flex}
 
 
   /* Selector de deporte: se ve solo lo del deporte elegido */
@@ -160,28 +179,44 @@
   <div class="portada">
     <div>
       <div class="elige">
-        <span class="suave" id="elige-txt">Mi club es de</span>
+        <span class="suave" id="elige-txt">Quiero un torneo de</span>
         <div class="selector" role="group" aria-labelledby="elige-txt">
           <a href="?deporte=padel" class="opcion" data-elegir="padel" aria-pressed="{{ 'true' if dep == 'padel' else 'false' }}">Pádel</a>
           <a href="?deporte=tenis" class="opcion" data-elegir="tenis" aria-pressed="{{ 'true' if dep == 'tenis' else 'false' }}">Tenis</a>
           <a href="?deporte=pickleball" class="opcion" data-elegir="pickleball" aria-pressed="{{ 'true' if dep == 'pickleball' else 'false' }}">Pickleball</a>
         </div>
       </div>
-      <h1>El torneo de <span data-dep="padel">pádel</span><span data-dep="tenis">tenis</span><span data-dep="pickleball">pickleball</span> de tu club, sin planillas ni 200 mensajes de WhatsApp</h1>
-      <p class="baj" data-dep="padel">Las parejas se anotan desde el celular y mandan el comprobante. Vos armás las zonas y el cuadro con un botón, y cada pareja ve su zona, a qué hora juega y en qué cancha.</p>
-      <p class="baj" data-dep="tenis">Los jugadores se anotan desde el celular y mandan el comprobante. Vos armás el cuadro o los grupos con un botón, y cada uno ve sus partidos, sus horarios y sus resultados.</p>
-      <p class="baj" data-dep="pickleball">Zonas y llave, o un round robin social donde cada ronda cambian compañero y rivales. Los jugadores se anotan desde el celular y siguen todo en vivo. Ideal si tu club recién arranca con pickleball.</p>
-      <div class="botones">
-        {% if organizador %}
-        <a class="boton b-pri" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a>
-        {% else %}
-        <a class="boton b-pri" href="#cuenta" data-ir-alta>Crear mi torneo gratis</a>
-        {% endif %}
-        <a class="boton b-sec" data-dep="padel" href="{{ wa_padel }}" target="_blank" rel="noopener" data-wa-origen="torneos padel"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Prefiero que me ayuden</a>
-        <a class="boton b-sec" data-dep="tenis" href="{{ wa_tenis }}" target="_blank" rel="noopener" data-wa-origen="torneos tenis"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Prefiero que me ayuden</a>
-        <a class="boton b-sec" data-dep="pickleball" href="{{ wa_pickleball }}" target="_blank" rel="noopener" data-wa-origen="torneos pickleball"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i> Prefiero que me ayuden</a>
+      <h1>Tu primer torneo de <span data-dep="padel">pádel</span><span data-dep="tenis">tenis</span><span data-dep="pickleball">pickleball</span>, gratis</h1>
+      <p class="baj" data-dep="padel">Dejanos tu WhatsApp y lo armamos con vos: inscripción, zonas, cuadro y horarios.</p>
+      <p class="baj" data-dep="tenis">Dejanos tu WhatsApp y lo armamos con vos: inscripción, cuadro y resultados.</p>
+      <p class="baj" data-dep="pickleball">Dejanos tu WhatsApp y lo armamos con vos: zonas y llave, o todos contra todos.</p>
+      {% if organizador %}
+      <div class="botones"><a class="boton b-pri" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a></div>
+      {% elif pedido_ok %}
+      <div class="pedido" id="pedido" role="status">
+        <h2>¡Listo, {{ pedido_ok }}!</h2>
+        <p>Recibimos tu pedido. Te escribimos por WhatsApp para armar tu torneo gratis.</p>
+        <p class="nota">¿Querés adelantar? <a href="{{ wa_torneo }}" target="_blank" rel="noopener" data-wa-origen="torneos pedido listo">Escribinos vos ahora</a>.</p>
       </div>
-      <p class="nota"><b>Tu primer torneo es gratis</b>, de hasta <span data-dep="padel">{{ tope_gratis // 2 }} parejas</span><span data-dep="tenis">{{ tope_gratis }} jugadores</span><span data-dep="pickleball">{{ tope_gratis }} jugadores</span>, y lo armamos con vos. Sin tarjeta.</p>
+      <script>if (window.sopiEvento) sopiEvento('generate_lead', {origen: 'torneos pedido {{ dep }}', pagina: '/torneos/'});</script>
+      {% else %}
+      <form class="pedido" id="pedido" method="post" action="{{ url_for('torneos.contacto_torneo') }}#pedido">
+        {% if error_pedido %}<p class="pedido-error" role="alert">{{ error_pedido }}</p>{% endif %}
+        <input type="hidden" name="deporte" value="{{ dep }}" data-deporte-alta>
+        <div class="pedido-trampa" aria-hidden="true"><label>No completar<input name="sitio" tabindex="-1" autocomplete="off"></label></div>
+        <label for="pedido-nombre">Tu nombre</label>
+        <input id="pedido-nombre" name="nombre" value="{{ (pedido or {}).nombre or '' }}" required maxlength="120" autocomplete="name">
+        <label for="pedido-wa">Tu WhatsApp</label>
+        <input id="pedido-wa" type="tel" name="whatsapp" value="{{ (pedido or {}).whatsapp or '' }}" required maxlength="40" placeholder="11 2345-6789" autocomplete="tel" inputmode="tel">
+        <button class="boton b-pri" type="submit">Quiero mi torneo gratis</button>
+        <p class="nota">Sin tarjeta y sin crear una cuenta. Usamos tu número solo para hablarte de tu torneo.</p>
+      </form>
+      <p class="nota otras">
+        <a data-dep="padel" href="{{ wa_padel }}" target="_blank" rel="noopener" data-wa-origen="torneos padel">Prefiero escribirles yo</a><a data-dep="tenis" href="{{ wa_tenis }}" target="_blank" rel="noopener" data-wa-origen="torneos tenis">Prefiero escribirles yo</a><a data-dep="pickleball" href="{{ wa_pickleball }}" target="_blank" rel="noopener" data-wa-origen="torneos pickleball">Prefiero escribirles yo</a>
+        <a href="#cuenta" data-boton="crear cuenta">Crear mi cuenta y armarlo solo</a>
+      </p>
+      {% endif %}
+      <p class="nota">Gratis hasta <span data-dep="padel">{{ tope_gratis // 2 }} parejas</span><span data-dep="tenis">{{ tope_gratis }} jugadores</span><span data-dep="pickleball">{{ tope_gratis }} jugadores</span>.</p>
       {% if torneos_abiertos %}<p class="nota">¿Querés jugar? <a href="#jugar">Mirá los torneos con inscripción abierta</a>.</p>{% endif %}
     </div>
 
@@ -370,6 +405,7 @@
     </div>
   </div>
 </section>
+{% if not organizador and not pedido_ok %}<a class="boton b-pri fijo" href="#pedido" id="pedido-fijo" data-boton="fijo" hidden>Quiero mi torneo gratis</a>{% endif %}
 </div>
 
 {# ---------- Alta ---------- #}
@@ -380,7 +416,7 @@
     <p class="tn-suave">Seguí armando tus torneos desde tu panel.</p>
     <a class="tn-boton" href="{{ url_for('torneos.panel') }}">Ir a mi panel</a>
     {% else %}
-    <h2>Creá tu torneo gratis</h2>
+    <h2>¿Preferís armarlo vos? Creá tu cuenta</h2>
     <p class="tn-suave" style="margin-top:0;">Son 4 datos y empezás a armarlo ya. Sin tarjeta.</p>
     {% if error %}<p class="tn-error">{{ error }}</p>{% endif %}
     <form method="post" class="tn-form" action="{{ url_for('torneos.organizar') }}#cuenta">
@@ -401,7 +437,7 @@
         </span>
       </label>
       <p class="tn-suave" style="margin:0;">Al crear la cuenta aceptás los <a href="{{ url_for('torneos.terminos') }}" target="_blank" rel="noopener">términos de SOPI Torneos</a>.</p>
-      <button class="tn-boton" type="submit">Crear mi torneo gratis</button>
+      <button class="tn-boton" type="submit">Crear mi cuenta gratis</button>
       <p class="tn-suave" style="margin:0;">¿Ya tenés cuenta? <a href="{{ url_for('torneos.ingresar') }}">Ingresá</a> · ¿Dudas? <a href="{{ wa_torneo }}" target="_blank" rel="noopener">Escribinos por WhatsApp</a></p>
     </form>
     {% endif %}
@@ -418,10 +454,39 @@
         var d = a.dataset.elegir;
         lp.dataset.elegido = d;
         lp.querySelectorAll('[data-elegir]').forEach(function (b) { b.setAttribute('aria-pressed', b === a ? 'true' : 'false'); });
-        var alta = document.querySelector('[data-deporte-alta]'); if (alta) alta.value = d;
+        document.querySelectorAll('[data-deporte-alta]').forEach(function (alta) { alta.value = d; });
         if (history.replaceState) history.replaceState(null, '', '?deporte=' + d + location.hash);
       });
     });
+    /* Medición: qué botón tocan y si empiezan a completar un formulario (una vez por carga) */
+    function anotar(nombre, origen) { if (window.sopiEvento) sopiEvento(nombre, {origen: origen, pagina: location.pathname}); }
+    document.querySelectorAll('[data-boton]').forEach(function (b) {
+      b.addEventListener('click', function () { anotar('torneo_boton', b.dataset.boton + ' ' + lp.dataset.elegido); });
+    });
+    ['pedido', 'cuenta'].forEach(function (id) {
+      var caja = document.getElementById(id), ya = false;
+      if (caja) caja.addEventListener('input', function () {
+        if (!ya) { ya = true; anotar('torneo_form_inicio', id + ' ' + lp.dataset.elegido); }
+      });
+    });
+    var ped = document.querySelector('form#pedido');
+    if (ped) {
+      /* Doble toque: un solo envío */
+      var enviar = ped.querySelector('button[type=submit]');
+      ped.addEventListener('submit', function () { enviar.disabled = true; enviar.textContent = 'Enviando…'; });
+      window.addEventListener('pageshow', function () { enviar.disabled = false; enviar.textContent = 'Quiero mi torneo gratis'; });
+    }
+    /* Botón fijo del celular: solo cuando no hay ningún formulario a la vista */
+    var fijo = document.getElementById('pedido-fijo');
+    if (fijo && ped && 'IntersectionObserver' in window) {
+      var visibles = new Set();
+      var mirar = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { visibles[e.isIntersecting ? 'add' : 'delete'](e.target); });
+        fijo.hidden = visibles.size > 0;
+      });
+      mirar.observe(ped);
+      var cta = document.getElementById('cuenta'); if (cta) mirar.observe(cta);
+    }
     var ver = document.querySelector('[data-ver-clave]');
     if (ver) ver.addEventListener('click', function () {
       var c = document.getElementById('clave-alta');

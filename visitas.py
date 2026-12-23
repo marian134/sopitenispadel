@@ -30,7 +30,8 @@ BOTS = re.compile(r"bot|crawl|spider|slurp|facebookexternalhit|uptimerobot|previ
 MOVIL = re.compile(r"mobi|android|iphone|ipad", re.I)
 
 # Eventos que acepta /evento (los mismos nombres que usa sopiEvento en base.html)
-EVENTOS = {"add_to_cart", "begin_checkout", "contacto_whatsapp", "search", "generate_lead"}
+EVENTOS = {"add_to_cart", "begin_checkout", "contacto_whatsapp", "search", "generate_lead",
+           "torneo_boton", "torneo_form_inicio"}   # portada de Torneos: tocó un botón / empezó un formulario
 
 
 class Visita(db.Model):

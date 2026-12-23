@@ -284,6 +284,19 @@ class Cobro(db.Model):
         return self.inscriptos * self.precio_unitario
 
 
+class Contacto(db.Model):
+    """Pedido corto de la portada: alguien que quiere su primer torneo gratis y
+    todavía no tiene cuenta. Sopi le escribe por WhatsApp."""
+    __tablename__ = "torneo_contacto"
+
+    id = db.Column(db.Integer, primary_key=True)
+    creado_en = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+    nombre = db.Column(db.String(120), nullable=False)
+    whatsapp = db.Column(db.String(40), nullable=False)
+    deporte = db.Column(db.String(12), nullable=False, default="padel")
+    atendido = db.Column(db.Boolean, nullable=False, default=False)
+
+
 # Columnas agregadas después de crear las tablas: (tabla, columna, tipo SQL).
 # init_app las agrega si faltan (db.create_all no modifica tablas existentes).
 COLUMNAS_NUEVAS = [

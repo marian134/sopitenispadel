@@ -5,7 +5,7 @@ Los datos para que el organizador le pague a Sopi salen de la variable de
 entorno TORNEOS_DATOS_PAGO (ej. "Alias: sopi.torneos · Titular: ...").
 """
 import os
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import wraps
 
 import csv
@@ -17,7 +17,7 @@ from models import db
 from .bp import contexto
 from . import control
 from .cobros import impagos
-from .models import Categoria, Cobro, Competencia, Inscripcion, Organizador, PLAN_GRATIS, PLAN_PAGO, EST_BORRADOR, EST_INSCRIPCION
+from .models import Categoria, Cobro, Competencia, Contacto, Inscripcion, Organizador, PLAN_GRATIS, PLAN_PAGO, EST_BORRADOR, EST_INSCRIPCION
 from .util import link_whatsapp, pesos
 
 admin_bp = Blueprint("torneos_admin", __name__, url_prefix="/admin/torneos")
@@ -108,6 +108,10 @@ def inicio():
     return render_template(
         "torneos/admin_torneos.html",
         **contexto(
+            contactos=[{"c": c, "deporte": control.DEPORTES.get(c.deporte, c.deporte),
+                        "cuando": c.creado_en - timedelta(hours=3),   # hora argentina
+                        "wa": link_whatsapp(c.whatsapp, control.texto_contacto(c))}
+                       for c in Contacto.query.filter_by(atendido=False).order_by(Contacto.creado_en.desc()).all()],
             filas=filas, cobros_pend=cobros_pend, por_aprobar=por_aprobar, en_marcha=en_marcha, numeros=numeros,
             mes=["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre",
                  "octubre", "noviembre", "diciembre"][ahora.month - 1],
@@ -118,6 +122,16 @@ def inicio():
             total_pendiente=numeros["por_cobrar"], total_cobrado=numeros["cobrado_total"],
         ),
     )
+
+
+@admin_bp.route("/contacto/<int:contacto_id>", methods=["POST"])
+@admin_requerido
+def contacto_atendido(contacto_id):
+    """Marca como contactada a una persona que pidió su torneo gratis."""
+    c = db.session.get(Contacto, contacto_id) or abort(404)
+    c.atendido = True
+    db.session.commit()
+    return redirect(url_for("torneos_admin.inicio") + "#contactos")
 
 
 @admin_bp.route("/organizador/<int:org_id>", methods=["POST"])
