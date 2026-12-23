@@ -186,7 +186,7 @@ def avisar_alta(org):
     return enviar_mail(_destino_sopi(), asunto, cuerpo)
 
 
-DEPORTES = {"padel": "pádel", "tenis": "tenis", "pickleball": "pickleball"}
+DEPORTES = {"padel": "pádel", "tenis": "tenis", "pickleball": "pickleball", "damas": "pádel de damas o mixto"}
 
 
 def texto_contacto(c):

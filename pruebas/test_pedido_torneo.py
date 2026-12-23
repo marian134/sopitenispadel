@@ -65,6 +65,19 @@ ok(cuantos(Contacto) == 1 and len(MAILS) == 1, "el mismo número el mismo día n
 h = c.post("/torneos/contacto", data={**PEDIDO, "nombre": "<b>x</b>", "whatsapp": "1"}, headers=CEL).get_data(as_text=True)
 ok("<b>x</b>" not in h, "lo que escriben no se mete como código en la página")
 
+print("Damas y mixtos")
+c = a.test_client()   # visitante nuevo, sin el "¡Listo!" del pedido anterior
+h = c.get("/torneos/?deporte=padel&para=damas", headers=CEL).get_data(as_text=True)
+ok("damas o mixto</span>" in h and 'name="para" value="damas"' in h, "la portada le habla a quien organiza damas y mixtos")
+r = c.post("/torneos/contacto", data={"nombre": "Eva Prueba", "whatsapp": "376 412-3456", "deporte": "padel", "para": "damas"}, headers=CEL)
+with a.app_context():
+    ok(Contacto.query.filter_by(deporte="damas").count() == 1, "el pedido queda marcado como damas, también desde Posadas")
+ok("para=damas" in r.location and "pádel de damas o mixto" in MAILS[-1][0], "vuelve a su versión y el aviso lo aclara")
+c.get("/torneos/?deporte=padel&para=damas", headers=CEL)
+h = c.get("/torneos/?deporte=tenis&para=damas", headers=CEL).get_data(as_text=True)
+ok('name="para"' not in h, "si elige tenis no queda marcado como damas")
+ok("damas o mixto</span>" not in c.get("/torneos/?deporte=padel", headers=CEL).get_data(as_text=True), "la portada de siempre no cambia")
+
 print("Medición")
 for ev in ("torneo_boton", "torneo_form_inicio"):
     c.post("/evento", json={"nombre": ev, "datos": {"origen": "fijo tenis", "pagina": "/torneos/"}}, headers=CEL)

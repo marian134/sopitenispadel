@@ -45,11 +45,17 @@ def _deporte_valido(valor):
     return d if d in ("tenis", "pickleball") else "padel"
 
 
+def _es_damas(datos, deporte):
+    """Versión de la portada para quien organiza torneos de damas y mixtos (?para=damas)."""
+    return deporte == "padel" and (datos.get("para") or "").lower() == "damas"
+
+
 @bp.route("/")
 def calendario():
     """Portada de Torneos: la página del servicio para clubes. Abajo, solo si hay,
     los torneos reales con inscripción abierta (los de prueba se ocultan desde el admin)."""
-    return _portada(_deporte_valido(request.args.get("deporte")),
+    deporte = _deporte_valido(request.args.get("deporte"))
+    return _portada(deporte, damas=_es_damas(request.args, deporte),
                     # se usa una sola vez: si recarga la página no se cuenta otro contacto
                     pedido_ok=session.pop("torneo_pedido_ok", None))
 
@@ -60,7 +66,8 @@ def contacto_torneo():
     deporte = _deporte_valido(request.form.get("deporte"))
     nombre = " ".join((request.form.get("nombre") or "").split())[:120]
     whatsapp = (request.form.get("whatsapp") or "").strip()[:40]
-    volver = redirect(url_for("torneos.calendario", deporte=deporte) + "#pedido")
+    damas = _es_damas(request.form, deporte)
+    volver = redirect(url_for("torneos.calendario", deporte=deporte, para="damas" if damas else None) + "#pedido")
     if request.form.get("sitio"):   # casillero oculto: solo lo completan los robots
         return volver
     numero = control.normal_whatsapp(whatsapp)
@@ -70,11 +77,12 @@ def contacto_torneo():
     elif len(numero) != 10:
         error = "Revisá el WhatsApp: poné el código de área y el número. Por ejemplo, 11 2345-6789."
     if error:
-        return _portada(deporte, pedido={"nombre": nombre, "whatsapp": whatsapp}, error_pedido=error)
+        return _portada(deporte, damas=damas, pedido={"nombre": nombre, "whatsapp": whatsapp}, error_pedido=error)
+    tipo = "damas" if damas else deporte
     recientes = Contacto.query.filter(Contacto.creado_en >= datetime.utcnow() - timedelta(days=1),
-                                      Contacto.deporte == deporte).all()
+                                      Contacto.deporte == tipo).all()
     if not any(control.normal_whatsapp(c.whatsapp) == numero for c in recientes):
-        nuevo = Contacto(nombre=nombre, whatsapp=whatsapp, deporte=deporte)
+        nuevo = Contacto(nombre=nombre, whatsapp=whatsapp, deporte=tipo)
         db.session.add(nuevo)
         db.session.commit()
         control.avisar_contacto(nuevo)
@@ -82,7 +90,7 @@ def contacto_torneo():
     return volver
 
 
-def _portada(deporte, pedido=None, error_pedido=None, pedido_ok=None):
+def _portada(deporte, damas=False, pedido=None, error_pedido=None, pedido_ok=None):
     competencias = (
         Competencia.query
         .filter(Competencia.estado == EST_INSCRIPCION, Competencia.en_cartelera.is_(True))
@@ -100,7 +108,7 @@ def _portada(deporte, pedido=None, error_pedido=None, pedido_ok=None):
     return render_template(
         "torneos/organizar.html",
         **contexto(error=None, datos={}, precio=PRECIO_POR_INSCRIPTO, whatsapp_sopi=WHATSAPP_SOPI,
-                   deporte_landing=deporte, pedido=pedido or {}, error_pedido=error_pedido, pedido_ok=pedido_ok,
+                   deporte_landing=deporte, damas=damas, pedido=pedido or {}, error_pedido=error_pedido, pedido_ok=pedido_ok,
                    portada=True, torneos_abiertos=abiertos),
     )
 

@@ -10,7 +10,7 @@
 {# Página de SOPI Torneos para clubes (también es la portada de /torneos).
    Sin precios del plan pago: en la página solo va "tu primer torneo es gratis". #}
 {% set dep = deporte_landing %}
-{% set wa_padel = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de pádel con SOPI Torneos"|urlencode %}
+{% set wa_padel = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ ("Hola! Quiero organizar mi primer torneo gratis de " ~ ("damas o mixto" if damas else "pádel") ~ " con SOPI Torneos")|urlencode %}
 {% set wa_tenis = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de tenis con SOPI Torneos"|urlencode %}
 {% set wa_pickleball = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ "Hola! Quiero organizar mi primer torneo gratis de pickleball con SOPI Torneos"|urlencode %}
 {% set wa_torneo = "https://wa.me/" ~ whatsapp_sopi_panel ~ "?text=" ~ ("Hola! Quiero organizar mi primer torneo gratis de " ~ {"tenis": "tenis", "pickleball": "pickleball"}.get(dep, "pádel") ~ " con SOPI Torneos")|urlencode %}
@@ -186,8 +186,8 @@
           <a href="?deporte=pickleball" class="opcion" data-elegir="pickleball" aria-pressed="{{ 'true' if dep == 'pickleball' else 'false' }}">Pickleball</a>
         </div>
       </div>
-      <h1>Tu primer torneo de <span data-dep="padel">pádel</span><span data-dep="tenis">tenis</span><span data-dep="pickleball">pickleball</span>, gratis</h1>
-      <p class="baj" data-dep="padel">Dejanos tu WhatsApp y lo armamos con vos: inscripción, zonas, cuadro y horarios.</p>
+      <h1>Tu primer torneo de <span data-dep="padel">{{ "damas o mixto" if damas else "pádel" }}</span><span data-dep="tenis">tenis</span><span data-dep="pickleball">pickleball</span>, gratis</h1>
+      <p class="baj" data-dep="padel">Dejanos tu WhatsApp y lo armamos con vos: inscripción, zonas, cuadro y horarios.{% if damas %} De principiantes a las que ya compiten.{% endif %}</p>
       <p class="baj" data-dep="tenis">Dejanos tu WhatsApp y lo armamos con vos: inscripción, cuadro y resultados.</p>
       <p class="baj" data-dep="pickleball">Dejanos tu WhatsApp y lo armamos con vos: zonas y llave, o todos contra todos.</p>
       {% if organizador %}
@@ -198,11 +198,12 @@
         <p>Recibimos tu pedido. Te escribimos por WhatsApp para armar tu torneo gratis.</p>
         <p class="nota">¿Querés adelantar? <a href="{{ wa_torneo }}" target="_blank" rel="noopener" data-wa-origen="torneos pedido listo">Escribinos vos ahora</a>.</p>
       </div>
-      <script>if (window.sopiEvento) sopiEvento('generate_lead', {origen: 'torneos pedido {{ dep }}', pagina: '/torneos/'});</script>
+      <script>if (window.sopiEvento) sopiEvento('generate_lead', {origen: 'torneos pedido {{ "damas" if damas else dep }}', pagina: '/torneos/'});</script>
       {% else %}
       <form class="pedido" id="pedido" method="post" action="{{ url_for('torneos.contacto_torneo') }}#pedido">
         {% if error_pedido %}<p class="pedido-error" role="alert">{{ error_pedido }}</p>{% endif %}
         <input type="hidden" name="deporte" value="{{ dep }}" data-deporte-alta>
+        {% if damas %}<input type="hidden" name="para" value="damas">{% endif %}
         <div class="pedido-trampa" aria-hidden="true"><label>No completar<input name="sitio" tabindex="-1" autocomplete="off"></label></div>
         <label for="pedido-nombre">Tu nombre</label>
         <input id="pedido-nombre" name="nombre" value="{{ (pedido or {}).nombre or '' }}" required maxlength="120" autocomplete="name">
