@@ -21,7 +21,7 @@ En el panel:
 3. **Publicar**. Se abre la inscripción y queda el link para compartir
    (botón de WhatsApp en el panel).
 
-Cuenta gratis: hasta 8 parejas por torneo. Con más, la cuenta tiene que estar en el plan pago
+Cuenta gratis: hasta 16 parejas por torneo. Con más, la cuenta tiene que estar en el plan pago
 (se cobra por jugador inscripto con el pago confirmado).
 
 ## 2. Mientras dura la inscripción

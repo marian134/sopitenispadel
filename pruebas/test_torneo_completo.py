@@ -253,14 +253,14 @@ c2 = cliente(org2)
 cid2, slug2, (cg,) = crear_torneo(c2, "Torneo Gratis Prueba", 0, [("Libre", "sin")])
 c2.post(f"/torneos/panel/{cid2}/estado", data={"accion": "abrir"})
 hechas = 0
-for k in range(9):
+for k in range(17):
     r = inscribir(slug2, cg, comprobante=False)
     if r.status_code == 302:
         hechas += 1
     else:
         print("     se cortó en la", k + 1, errores(r))
         break
-ok(hechas == 8, f"cuenta gratis: entran 8 parejas y la 9ª no ({hechas})")
+ok(hechas == 16, f"cuenta gratis: entran 16 parejas y la 17ª no ({hechas})")
 r = c2.get(f"/torneos/panel/{cid2}")
 ok("pagos para revisar" not in r.get_data(as_text=True), "torneo sin costo no pide revisar pagos")
 c2.post(f"/torneos/panel/{cid2}/estado", data={"accion": "cerrar"})

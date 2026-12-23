@@ -19,7 +19,7 @@ from .acceso import con_acceso
 from .models import Organizador, PLAN_GRATIS
 from .util import enviar_mail, link_whatsapp
 
-TOPE_GRATIS = 16          # jugadores por torneo en el plan gratis (una pareja = 2)
+TOPE_GRATIS = 32          # jugadores por torneo en el plan gratis (una pareja = 2)
 COOKIE_EQUIPO = "torneos_equipo"
 
 
