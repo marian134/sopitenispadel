@@ -146,9 +146,12 @@
     {% if not sin_medir_vista %}
     /* Página vista: la anota el navegador (los robots que no ejecutan JavaScript no cuentan) */
     try {
+      var sopiQ = new URLSearchParams(location.search);
+      /* Los anuncios de damas y mixto no llevan utm_source: se reconocen por ?para=damas llegando desde Meta */
+      var sopiDeAnuncio = sopiQ.get('para') === 'damas' && (sopiQ.has('fbclid') || /instagram\.|facebook\./.test(document.referrer));
       navigator.sendBeacon('/evento', new Blob([JSON.stringify({nombre: 'vista', datos: {
         pagina: location.pathname, ref: document.referrer,
-        utm: new URLSearchParams(location.search).get('utm_source') || '{{ utm_por_defecto|default('') }}'}})], {type: 'application/json'}));
+        utm: sopiQ.get('utm_source') || (sopiDeAnuncio ? 'meta' : '{{ utm_por_defecto|default('') }}')}})], {type: 'application/json'}));
     } catch (e) {}
     {% endif %}
   </script>
