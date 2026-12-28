@@ -12,6 +12,7 @@
 from datetime import date, datetime
 
 from models import db
+from .hora import hoy as hoy_argentina
 from .models import Movimiento, Partido, PAGO_CONFIRMADO, PAR_AGENDADO, PAR_JUGADO, PAR_WO
 
 JUGADOS = (PAR_JUGADO, PAR_WO)
@@ -40,7 +41,7 @@ def proxima_fecha(comp, hoy=None):
     o si la liga ya terminó (o se canceló)."""
     if comp.estado in ("finalizada", "cancelada"):
         return None
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_argentina()
     for n, d in fechas(comp):
         if d >= hoy:
             return n
@@ -50,7 +51,7 @@ def proxima_fecha(comp, hoy=None):
 def estado_fechas(comp, hoy=None):
     """Para la tira de fechas: [{numero, fecha, estado}] con estado
     jugada | proxima | futura | sin_partidos."""
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_argentina()
     prox = proxima_fecha(comp, hoy)
     con_partidos = {p.semana for p in Partido.query.filter_by(competencia_id=comp.id).all()
                     if p.estado in JUGADOS}

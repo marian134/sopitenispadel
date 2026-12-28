@@ -9,6 +9,7 @@ from flask import url_for
 
 from models import db
 from .acceso import con_acceso
+from .hora import hoy as hoy_argentina
 from . import util
 from .models import Partido, PAR_AGENDADO
 
@@ -149,7 +150,7 @@ def resultado_para_confirmar(p, quien_cargo):
 def recordatorios(hoy=None):
     """Mail a los que juegan mañana (día, hora, cancha y rival). Una sola vez por partido.
     Lo corre una tarea programada todos los días: flask --app app torneos-recordatorios"""
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_argentina()
     desde = datetime.combine(hoy + timedelta(days=1), datetime.min.time())
     hasta = desde + timedelta(days=1)
     partidos = Partido.query.filter(Partido.estado == PAR_AGENDADO, Partido.fecha_hora >= desde,

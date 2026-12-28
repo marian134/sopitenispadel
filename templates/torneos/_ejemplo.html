@@ -1,0 +1,11 @@
+{# Cartel de los torneos de ejemplo (torneos/ejemplo.py): deja claro que los datos son inventados. #}
+{% if es_ejemplo(comp) %}
+{% set dep_ej = "pádel" if es_padel(comp) else "tenis" %}
+<div class="tn-wrap" style="padding-top:14px; padding-bottom:14px;">
+  <div class="tn-alerta-pagos" style="margin:0;">
+    <span style="flex:1 1 260px;"><strong>Torneo de ejemplo.</strong> Jugadores y resultados inventados. Así lo ven los tuyos en el celular, sin bajar ninguna app.</span>
+    <a class="tn-boton tn-boton-chico" target="_blank" rel="noopener" data-wa-origen="torneos ejemplo {{ dep_ej }}"
+       href="https://wa.me/{{ whatsapp_sopi_panel }}?text={{ ('Hola! Vi el torneo de ejemplo de ' ~ dep_ej ~ ' y quiero uno así, gratis')|urlencode }}">Quiero uno así, gratis</a>
+  </div>
+</div>
+{% endif %}

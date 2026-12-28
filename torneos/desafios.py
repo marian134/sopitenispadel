@@ -9,6 +9,7 @@ from models import db
 from . import avisos
 from . import escalera as esc
 from .bp import bp
+from .hora import ahora as hora_argentina, hoy as hoy_argentina
 from .models import (
     Inscripcion, Jugador, Partido, Resultado,
     PAR_AGENDADO, PAR_DESAFIO, PAR_EN_DISPUTA, PAR_RECHAZADO,
@@ -62,7 +63,7 @@ def liga_anotarse(enlace):
     numero = request.form.get("fecha", type=int)
     dia = liga.fecha_numero(comp, numero) if comp.tipo == "liga" else None
     from datetime import date
-    if not dia or dia < date.today() or not liga.participa(insc):
+    if not dia or dia < hoy_argentina() or not liga.participa(insc):
         return _volver(enlace, error="invalido", ancla=f"insc-{insc.id}")
     si = request.form.get("accion") == "anotarme"
     if not si and any(insc.id in (p.lado_a_id, p.lado_b_id)
@@ -121,7 +122,7 @@ def desafiar(enlace):
     nuevo = Partido(
         competencia_id=comp.id, categoria_id=insc.categoria_id, semana=semana,
         lado_a_id=insc.id, lado_b_id=rival_id, desafiante_id=insc.id,
-        estado=PAR_DESAFIO, vence_en=datetime.now() + timedelta(days=dias),
+        estado=PAR_DESAFIO, vence_en=hora_argentina() + timedelta(days=dias),
     )
     db.session.add(nuevo)
     db.session.commit()

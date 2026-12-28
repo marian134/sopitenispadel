@@ -1,5 +1,5 @@
 {# Plan gratis: SOPI acompaña el torneo #}
-{% if comp.organizador.plan != "pago" %}
+{% if comp.organizador.plan != "pago" and not es_ejemplo(comp) %}
   <div class="tn-caja" style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; border-color: var(--lime, #E57E3C);">
     <div>
       <span class="tn-etiqueta">Torneo con SOPI</span>

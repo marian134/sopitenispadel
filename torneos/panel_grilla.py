@@ -9,6 +9,7 @@ from . import avisos
 from .acceso import con_acceso
 from . import grilla as grl
 from .bp import bp, contexto
+from .hora import ahora as hora_argentina, hoy as hoy_argentina
 from .models import Partido, TIPO_CUADRO
 from .panel import _mi_competencia
 from .util import link_whatsapp, organizador_requerido
@@ -24,7 +25,7 @@ def _dia_elegido(comp, texto):
         dia = None
     if dia:
         return dia, dias
-    hoy = date.today()
+    hoy = hoy_argentina()
     if hoy in dias:
         return hoy, dias
     futuros = [d for d in dias if d >= hoy]
@@ -71,7 +72,7 @@ def _resultado(p):
 
 
 def _datos_dia(comp, dia):
-    ahora = datetime.now()
+    ahora = hora_argentina()
     conflictos = grl.conflictos(comp)
     g = grl.armar(comp, dia)
     categorias = sorted({c.nombre for c in comp.categorias})

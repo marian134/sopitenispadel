@@ -17,6 +17,7 @@ from models import db
 from .bp import contexto
 from . import control
 from .cobros import impagos
+from .ejemplo import ids_ejemplo
 from .models import Categoria, Cobro, Competencia, Contacto, Inscripcion, Organizador, PLAN_GRATIS, PLAN_PAGO, EST_BORRADOR, EST_INSCRIPCION
 from .util import link_whatsapp, pesos
 
@@ -56,7 +57,9 @@ def _jugadores(comp):
 def inicio():
     """Tablero de Sopi: qué hay que hacer hoy, cómo va el negocio y la ficha de cada club."""
     from .deporte import es_padel, es_pickleball
-    organizadores = Organizador.query.order_by(Organizador.creado_en.desc()).all()
+    # los torneos de ejemplo no cuentan en los números ni en las listas
+    org_ejemplo, comps_ejemplo = ids_ejemplo()
+    organizadores = [o for o in Organizador.query.order_by(Organizador.creado_en.desc()).all() if o.id != org_ejemplo]
     ahora = datetime.now()
     inicio_mes = ahora.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     filas = []
@@ -91,9 +94,12 @@ def inicio():
     en_marcha = []
     for c in (Competencia.query.filter(Competencia.estado.in_([EST_INSCRIPCION, "en_curso"]))
               .order_by(Competencia.fecha_inicio.asc().nullslast()).all()):
+        if c.id in comps_ejemplo:
+            continue
         en_marcha.append({"c": c, "jugadores": _jugadores(c),
                           "deporte": "Pickleball" if es_pickleball(c) else ("Pádel" if es_padel(c) else "Tenis")})
-    inscriptos_mes = (Inscripcion.query.filter(Inscripcion.creado_en >= inicio_mes, Inscripcion.baja.is_(False)).all())
+    inscriptos_mes = [i for i in Inscripcion.query.filter(Inscripcion.creado_en >= inicio_mes, Inscripcion.baja.is_(False)).all()
+                      if i.categoria.competencia_id not in comps_ejemplo]
     numeros = {
         "por_cobrar": sum(c.monto for c in pendientes),
         "cobrado_mes": sum(c.monto for c in cobrados if c.pagado_en and c.pagado_en >= inicio_mes),
@@ -281,7 +287,8 @@ def inscriptos():
     estado = request.args.get("pago") or ""
     texto = (request.args.get("q") or "").strip().lower()
     consulta = (Inscripcion.query.join(Categoria, Inscripcion.categoria_id == Categoria.id)
-                .join(Competencia, Categoria.competencia_id == Competencia.id))
+                .join(Competencia, Categoria.competencia_id == Competencia.id)
+                .filter(Competencia.id.notin_(ids_ejemplo()[1])))   # sin los jugadores inventados
     if comp_id:
         consulta = consulta.filter(Competencia.id == comp_id)
     if org_id:

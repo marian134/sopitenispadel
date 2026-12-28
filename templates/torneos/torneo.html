@@ -2,10 +2,11 @@
 
 {% block title %}{{ comp.nombre }} | Torneos SOPI{% endblock %}
 {% block meta_description %}{{ comp.nombre }}{% if comp.localidad %} en {{ comp.localidad }}{% endif %}. Organiza {{ comp.organizador.nombre }}. Inscripción online y resultados en SOPI Torneos.{% endblock %}
-{% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
+{% block robots %}{% if torneos_visible and not es_ejemplo(comp) %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
 {% block content %}
 {% include "torneos/_estilos.html" %}
+{% include "torneos/_ejemplo.html" %}
 <div class="tn-wrap">{% with migas = [(comp.nombre, none)] %}{% include "torneos/_migas.html" %}{% endwith %}
   {% if comp.estado == "borrador" %}
     <div class="tn-alerta-pagos" style="margin-top:10px; display:block;"><strong>Vista previa:</strong> el torneo todavía es un borrador y solo lo ves vos. Cuando lo publiques desde el panel, se abre la inscripción.</div>

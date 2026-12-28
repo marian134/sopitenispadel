@@ -14,6 +14,7 @@ from datetime import timedelta
 import random
 
 from models import db
+from .hora import hoy as hoy_argentina
 from .deporte import es_padel, quien
 from .models import (
     Categoria, Competencia, Inscripcion, Partido, PAGO_CONFIRMADO,
@@ -72,7 +73,7 @@ def plazo_de(comp, p):
 def plazos_vencidos(comp, hoy=None):
     """[(nombre de etapa, hasta, cantidad de partidos sin resultado)]."""
     from datetime import date
-    hoy = hoy or date.today()
+    hoy = hoy or hoy_argentina()
     pendientes = {}
     for p in Partido.query.filter_by(competencia_id=comp.id).all():
         if p.estado not in (PAR_AGENDADO,):

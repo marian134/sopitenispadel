@@ -17,6 +17,7 @@ from .models import (
     Categoria, Competencia, Contacto, Inscripcion, Jugador, Partido,
     ESTADOS_PUBLICOS, EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION,
 )
+from .hora import ahora as hora_argentina
 from .util import enviar_mail, guardar_archivo, link_whatsapp, nombre_propio, organizador_actual, pesos, solo_digitos
 
 WHATSAPP_ORGANIZAR = (
@@ -30,7 +31,7 @@ def inscripcion_abierta(comp):
     # nivel inicial la semana siguiente), salvo que el organizador la cierre.
     if comp.estado != EST_INSCRIPCION:
         return False
-    return not comp.cierre_inscripcion or comp.cierre_inscripcion > datetime.now()
+    return not comp.cierre_inscripcion or comp.cierre_inscripcion > hora_argentina()
 
 
 def lugares_libres(cat):
@@ -196,7 +197,7 @@ def _datos_padel(comp, categorias):
     "Hoy en el club" (hoy, o el próximo día con partidos), lo que se está jugando
     y los números del encabezado."""
     from . import grilla as grl
-    ahora = datetime.now()
+    ahora = hora_argentina()
     nombres_cancha = {c["numero"]: c["nombre"] + (f" · {c['detalle']}" if c["detalle"] else "")
                       for c in grl.canchas(comp)}
     con_hora = (Partido.query.filter(Partido.competencia_id == comp.id, Partido.fecha_hora.isnot(None),

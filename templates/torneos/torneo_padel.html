@@ -3,12 +3,13 @@
 
 {% block title %}{{ comp.nombre }} | Torneos SOPI{% endblock %}
 {% block meta_description %}{{ comp.nombre }}{% if comp.localidad %} en {{ comp.localidad }}{% endif %}. Organiza {{ comp.organizador.nombre }}. Zonas, cuadro, horarios e inscripción online en SOPI Torneos.{% endblock %}
-{% block robots %}{% if torneos_visible %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
+{% block robots %}{% if torneos_visible and not es_ejemplo(comp) %}index,follow{% else %}noindex,nofollow{% endif %}{% endblock %}
 
 {% macro pareja(i) %}{% if i %}{{ i.jugador1.apellido }}{% if i.jugador2 %} / {{ i.jugador2.apellido }}{% endif %}{% else %}A definir{% endif %}{% endmacro %}
 
 {% block content %}
 {% include "torneos/_estilos.html" %}
+{% include "torneos/_ejemplo.html" %}
 <style>
   .tp-hero { position: relative; overflow: hidden; background: #1f5fae; color: #fff; }
   .tp-hero svg.tp-cancha { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .3; pointer-events: none; }

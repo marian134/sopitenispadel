@@ -33,7 +33,7 @@ from werkzeug.exceptions import HTTPException
 from .deporte import es_padel, es_pickleball, quien  # noqa: E402
 from . import models  # noqa: F401  (registra las tablas antes de db.create_all)
 from .bp import bp, contexto, _estado
-from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, panel_popcorn, desafios  # noqa: F401  (registran sus rutas en bp)
+from . import publico, cuentas, panel, panel_cuadro, panel_grilla, panel_liga, panel_planillas, panel_popcorn, desafios, ejemplo  # noqa: F401  (registran sus rutas en bp)
 from .acceso import (  # noqa: F401  (es_privado y tiene_acceso también se usan desde afuera)
     PARAM_ACCESO, destino_seguro, es_privado, firma_valida, guardar_cookie, sin_acceso, tiene_acceso, ve_pickleball,
 )
@@ -88,7 +88,8 @@ def rutas_sitemap():
     from .models import Competencia, ESTADOS_PUBLICOS
     rutas = [url_for("torneos.calendario"), url_for("torneos.organizar")]
     rutas += [url_for("torneos.torneo", slug=c.slug)
-              for c in Competencia.query.filter(Competencia.estado.in_(ESTADOS_PUBLICOS)).order_by(Competencia.id)]
+              for c in Competencia.query.filter(Competencia.estado.in_(ESTADOS_PUBLICOS)).order_by(Competencia.id)
+              if not ejemplo.es_ejemplo(c)]
     return rutas
 
 
@@ -158,6 +159,7 @@ def init_app(app, contexto_base):
         return "Torneo de pádel"
 
     app.add_template_global(quien, "quien")
+    app.add_template_global(ejemplo.es_ejemplo, "es_ejemplo")
     app.add_template_global(es_padel, "es_padel")
     app.add_template_global(es_pickleball, "es_pickleball")
     app.add_template_global(ve_pickleball, "ve_pickleball")

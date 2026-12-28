@@ -16,6 +16,7 @@ from datetime import date, datetime, timedelta
 
 from models import db
 from .deporte import PICKLE_A, es_pickleball
+from .hora import ahora as hora_argentina, hoy as hoy_argentina
 from .models import (
     Movimiento, Partido, RankingSemana,
     EST_EN_CURSO, EST_FINALIZADA, EST_INSCRIPCION, PAGO_CONFIRMADO,
@@ -44,7 +45,7 @@ def semana_de(comp, momento):
 
 
 def semana_actual(comp, hoy=None):
-    return semana_de(comp, hoy or date.today())
+    return semana_de(comp, hoy or hoy_argentina())
 
 
 def inicio_semana(comp, semana):
@@ -377,7 +378,7 @@ def procesar(comp, ahora=None):
     """Pone la escalera al día. Se puede llamar todas las veces que haga falta."""
     if comp.tipo != TIPO_ESCALERA or not comp.fecha_inicio:
         return
-    ahora = ahora or datetime.now()
+    ahora = ahora or hora_argentina()
     cambio = _vencer_desafios(comp, ahora)
     actual = semana_de(comp, ahora)
     hasta = min((actual or 0) - 1, total_semanas(comp))
