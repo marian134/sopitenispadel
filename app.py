@@ -14,6 +14,7 @@ from fichas import (ficha_tecnica, ficha_rapida, filtros_de_pedido, filtrar_pale
                     resumen_colecciones, datos_ficha, es_liviana, es_para_empezar)
 from templates import legales
 import torneos  # módulo de torneos (registra sus tablas antes de db.create_all)
+from torneos.util import link_whatsapp  # arma el link wa.me con el celular argentino
 from datetime import timedelta, datetime, date, timezone
 from functools import wraps
 from flask_mail import Mail, Message
@@ -451,6 +452,7 @@ with app.app_context():
         "entrega_estado": "VARCHAR(20)",
         "seguimiento": "VARCHAR(60)",
         "recordatorio_en": "TIMESTAMP",
+        "aviso_vendedor_en": "TIMESTAMP",
     }
 
     for nombre_columna, tipo_columna in nuevas_columnas_pedidos.items():
@@ -3650,7 +3652,11 @@ def vencer_pedidos_viejos():
 # Recordatorio de pago: a las HORAS_RECORDATORIO del pedido, si sigue sin pagar,
 # le llega UN mail al cliente con el botón para pagar. No se manda si al pedido
 # le quedan menos de 6 horas (ya casi vence) ni si no dejó mail.
-HORAS_RECORDATORIO = 24
+HORAS_RECORDATORIO = 3
+
+# Aviso a SOPI: a los MINUTOS_AVISO_VENDEDOR de un pedido sin pagar llega UN mail
+# a VENTAS_EMAIL con el link de WhatsApp listo para escribirle al cliente.
+MINUTOS_AVISO_VENDEDOR = 60
 _ultimo_chequeo_recordatorios = {"t": None}
 
 
@@ -3688,10 +3694,56 @@ def enviar_recordatorios_pago():
     return enviados
 
 
+def avisar_vendedor_sin_pagar():
+    """Avisa a SOPI de los pedidos que siguen sin pagar, con el WhatsApp del cliente
+    listo para escribirle. Uno por pedido. Devuelve cuántos avisó."""
+    ahora = datetime.utcnow()
+    candidatos = (Pedido.query
+                  .filter(Pedido.estado == ESTADO_PENDIENTE,
+                          Pedido.aviso_vendedor_en == None,                              # noqa: E711
+                          Pedido.creado_en <= ahora - timedelta(minutes=MINUTOS_AVISO_VENDEDOR),
+                          Pedido.creado_en > ahora - timedelta(hours=HORAS_VENCIMIENTO))
+                  .all())
+    avisados = 0
+    for p in candidatos:
+        tomado = db.session.execute(
+            db.update(Pedido).where(Pedido.id == p.id, Pedido.aviso_vendedor_en == None)  # noqa: E711
+            .values(aviso_vendedor_en=ahora)
+        ).rowcount
+        db.session.commit()
+        if not tomado:
+            continue
+        pedido = db.session.get(Pedido, p.id)
+        productos = ", ".join(f"{nombre_con_talle(l.nombre_producto, l.talle)} x{l.cantidad}" for l in pedido.lineas)
+        nombre = (pedido.nombre_cliente or "").split(" ")[0]
+        texto = (f"Hola {nombre}! Te escribo de SOPI Sports 🎾 Vi que te quedó pendiente el pedido "
+                 f"#{pedido.id} ({productos}). ¿Te ayudo a terminarlo? Te lo guardo al mismo precio.")
+        wa = link_whatsapp(pedido.telefono_cliente, texto) if pedido.telefono_cliente else ""
+        horas = max(1, round((ahora - pedido.creado_en).total_seconds() / 3600))
+        cuerpo = "\n".join([
+            f"El pedido #{pedido.id} sigue sin pagar desde hace {horas} h. ¡Escribile ahora que está caliente!",
+            "",
+            f"Cliente: {pedido.nombre_cliente or 'No informado'}",
+            f"Teléfono: {pedido.telefono_cliente or 'No informado'}",
+            f"Email: {pedido.email_cliente or 'No informado'}",
+            f"Medio de pago elegido: {pedido.medio_pago}",
+            f"Total: ${pedido.total:,.0f}",
+            f"Productos: {productos}",
+            "",
+            (f"Escribirle por WhatsApp (el mensaje ya va escrito): {wa}" if wa else "No dejó teléfono: escribile por mail."),
+            "",
+            f"Panel de administración: {URL_PUBLICA}/admin/pedidos",
+        ])
+        if enviar_aviso_venta(f"SOPI: pedido #{pedido.id} sin pagar ({pedido.nombre_cliente or 'cliente'})", cuerpo):
+            avisados += 1
+    return avisados
+
+
 def _chequear_recordatorios():
     try:
         with app.app_context():
             vencer_pedidos_viejos()
+            avisar_vendedor_sin_pagar()
             enviar_recordatorios_pago()
     except Exception:
         app.logger.exception("Error mandando recordatorios de pago")

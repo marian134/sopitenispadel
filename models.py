@@ -110,6 +110,8 @@ class Pedido(db.Model):
     seguimiento = db.Column(db.String(60), nullable=True)  # código de Correo Argentino
     # Cuándo se le mandó al cliente el recordatorio de pago pendiente (una sola vez)
     recordatorio_en = db.Column(db.DateTime, nullable=True)
+    # Cuándo se le avisó a SOPI que el pedido sigue sin pagar (para escribirle al cliente)
+    aviso_vendedor_en = db.Column(db.DateTime, nullable=True)
     creado_en = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
     actualizado_en = db.Column(
         db.DateTime, nullable=False, default=datetime.utcnow, onupdate=datetime.utcnow
