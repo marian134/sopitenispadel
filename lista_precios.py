@@ -26,7 +26,7 @@ def _orden(p):
             (p.marca or "").lower(), (p.nombre or "").lower())
 
 
-def armar_excel(productos, *, precio_transferencia, url_producto, hoy, negocio, envio_gratis_desde,
+def armar_excel(productos, *, precio_transferencia, url_producto, hoy, negocio, zona_gratis,
                 aviso_promo=None):
     """Devuelve el Excel (BytesIO) con la lista de precios.
 
@@ -42,8 +42,7 @@ def armar_excel(productos, *, precio_transferencia, url_producto, hoy, negocio, 
     ws["A1"] = f"{negocio.get('nombre', 'SOPI Sports')} · Lista de precios"
     ws["A1"].font = Font(name=ARIAL, size=16, bold=True, color=NAVY)
     ws["A2"] = (f"Actualizada al {hoy:%d/%m/%Y}. Precios en pesos argentinos, sujetos a cambio y a "
-                f"disponibilidad de stock. Envíos a todo el país · gratis desde "
-                f"${envio_gratis_desde:,.0f}.".replace(",", "."))
+                f"disponibilidad de stock. Envíos a todo el país. Entrega gratis en {zona_gratis}.")
     ws["A3"] = (f"WhatsApp {negocio.get('whatsapp_texto', '')} · {negocio.get('email', '')} · "
                 "sopitenispadel.com.ar")
     for c in ("A2", "A3"):

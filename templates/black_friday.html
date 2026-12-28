@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 
 {% block title %}Black Friday: {{ black_friday.pct }}% OFF en paletas de pádel | SOPI Sports{% endblock %}
-{% block meta_description %}Black Friday en SOPI Sports del {{ black_friday.fechas }}: {{ black_friday.pct }}% de descuento en paletas de pádel pagando por transferencia. Bullpadel, Nox, Adidas, Head y más, con envío gratis desde $150.000.{% endblock %}
+{% block meta_description %}Black Friday en SOPI Sports del {{ black_friday.fechas }}: {{ black_friday.pct }}% de descuento en paletas de pádel pagando por transferencia. Bullpadel, Nox, Adidas, Head y más, con entrega gratis en Quilmes y Zona Sur.{% endblock %}
 
 {% block content %}
 <div class="bfp">
@@ -9,7 +9,7 @@
   <section class="bfp-hero">
     <span class="bf-chip">BLACK FRIDAY · {{ black_friday.fechas|upper }}</span>
     <h1>{{ black_friday.pct }}% OFF en paletas</h1>
-    <p class="bfp-sub">Pagando por transferencia. Envío gratis desde $150.000 a todo el país.</p>
+    <p class="bfp-sub">Pagando por transferencia. Entrega gratis en Quilmes y Zona Sur, y envíos a todo el país.</p>
     <p class="bfp-reloj">
       {% if black_friday.estado == 'activo' %}
         Termina en <span class="bf-reloj" data-hasta="{{ black_friday.fin_iso }}"></span>

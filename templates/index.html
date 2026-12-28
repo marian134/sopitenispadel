@@ -55,15 +55,15 @@
     {% elif deporte_slug == 'tenis' %}
     <section class="banner-promo">
         <a href="https://wa.me/5491128321531?text=Hola!%20Quiero%20consultar%20precios%20de%20pelotas%20Penn%20para%20profes%20y%20clubes" target="_blank" rel="noopener">
-            <img src="{{ url_for('static', filename='img/banner_penn.jpg') }}"
-                 alt="Pelotas Penn para profes y clubes - Envío gratis">
+            <img src="{{ url_for('static', filename='img/banner_penn.jpg') }}?v=2"
+                 alt="Pelotas Penn para profes y clubes - Precio por cantidad">
         </a>
     </section>
     {% else %}
     <section class="banner-promo">
         <a href="https://wa.me/5491128321531?text=Hola!%20Quiero%20consultar%20precios%20de%20pelotas%20de%20p%C3%A1del" target="_blank" rel="noopener">
-            <img src="{{ url_for('static', filename='img/banner_padel.png') }}"
-                 alt="Pelotas de pádel para clubes y jugadores - Envío gratis">
+            <img src="{{ url_for('static', filename='img/banner_padel.png') }}?v=2"
+                 alt="Pelotas de pádel para clubes y jugadores - Precio por cantidad">
         </a>
     </section>
     {% endif %}

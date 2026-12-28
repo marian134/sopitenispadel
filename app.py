@@ -35,7 +35,7 @@ app = Flask(__name__)
 POPUP = {
     "id": "cajas-profes-oct26",
     "titulo": "Cajas x24 para profes y clubes",
-    "texto": "Head Pro, Head Championship y Penn Premier con envío gratis.",
+    "texto": "Head Pro, Head Championship y Penn Premier. Entrega gratis en Quilmes y Zona Sur.",
     "cta": "Consultar por WhatsApp",
     "url": "https://wa.me/5491128321531?text=Hola%20SOPI!%20Quiero%20info%20de%20las%20cajas",
 }
@@ -754,10 +754,6 @@ def lineas_de(item):
 # =========================================================
 # ENVÍO POR CORREO ARGENTINO (MiCorreo)
 # =========================================================
-
-# Envío gratis cuando el subtotal (sin descuentos) llega a este monto
-ENVIO_GRATIS_DESDE = 150000
-app.jinja_env.globals["ENVIO_GRATIS_DESDE"] = ENVIO_GRATIS_DESDE   # franja de arriba (base.html)
 
 # (peso por unidad en g, largo, ancho, alto en cm). Son estimaciones: ajustalas.
 EMBALAJE = {
@@ -2052,7 +2048,6 @@ def producto_detalle(slug):
     contexto["relacionados"] = productos_relacionados(producto)
     contexto["precio_transferencia"] = precio_transferencia_de(producto)
     contexto["pct_transferencia"] = round(descuento_transferencia_de(producto) * 100)
-    contexto["envio_gratis_desde"] = ENVIO_GRATIS_DESDE
 
     if producto.deporte == "Pádel":
 
@@ -2167,7 +2162,6 @@ def carrito_ver():
 
         "total_transferencia": total_con_transferencia(items) if items else 0,
 
-        "envio_gratis_desde": ENVIO_GRATIS_DESDE,
     })
 
     return render_template(
@@ -4116,7 +4110,7 @@ def admin_lista_precios():
         url_producto=lambda p: url_abs(url_for("producto_detalle", slug=p.slug)),
         hoy=hoy,
         negocio=legales.NEGOCIO,
-        envio_gratis_desde=ENVIO_GRATIS_DESDE,
+        zona_gratis=ZONA_GRATIS_TEXTO,
         aviso_promo=aviso,
     )
     nombre = f"Lista de precios SOPI Sports {hoy:%d-%m-%Y}.xlsx"

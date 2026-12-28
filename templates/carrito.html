@@ -20,10 +20,6 @@
 .carrito-transf span { display: block; font-size: 12px; color: var(--muted, #9fb0cc); }
 .carrito-envio { margin: 10px 0 0; font-size: 14px; }
 .carrito-envio p { margin: 0 0 6px; }
-.carrito-envio.ok p { color: var(--verde, #8fb487); }
-.carrito-envio .carrito-envio-zs { margin: 8px 0 0; font-size: 13px; color: var(--verde, #8fb487); }
-.carrito-envio-barra { height: 8px; border-radius: 999px; background: rgba(159,176,204,.2); overflow: hidden; }
-.carrito-envio-barra span { display: block; height: 100%; border-radius: 999px; background: var(--lime, #E57E3C); }
 .btn-checkout { text-transform: none !important; letter-spacing: 0 !important; font-size: 17px !important; }
 .carrito-barra { display: none; }
 @media (max-width: 900px) {
@@ -252,15 +248,10 @@
         </div>
         {% endif %}
 
-        {% if total < envio_gratis_desde %}
         <div class="carrito-envio">
-            <p>🚚 Te faltan <strong>{{ (envio_gratis_desde - total)|pesos }}</strong> para el <strong>envío gratis</strong> a todo el país</p>
-            <div class="carrito-envio-barra"><span style="width: {{ (total * 100 / envio_gratis_desde)|round|int }}%"></span></div>
-            <p class="carrito-envio-zs">📍 En <strong>{{ zona_gratis }}</strong> la entrega es gratis siempre.</p>
+            <p>📍 <strong>Entrega gratis</strong> en {{ zona_gratis }}, sin monto mínimo.</p>
+            <p>🚚 Al resto del país, por Correo Argentino: ves el costo en el próximo paso con tu código postal.</p>
         </div>
-        {% else %}
-        <div class="carrito-envio ok"><p>🚚 <strong>¡Tenés envío gratis!</strong> a todo el país</p></div>
-        {% endif %}
 
         <div class="resumen-separador"></div>
 

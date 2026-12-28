@@ -44,7 +44,6 @@ NEGOCIO = {
     # imagen del QR (archivo en static/img). Si están vacíos no se muestran.
     "data_fiscal_url": "",
     "data_fiscal_img": "",
-    "envio_gratis_desde": 150000,
     "plazo_envio": "3 días hábiles",
     "dias_arrepentimiento": 10,       # mínimo legal: 10 días corridos (Ley 24.240, art. 34)
 }
@@ -99,7 +98,7 @@ def _render(pagina, titulo, descripcion, **extra):
 def envios():
     return _render(
         "envios", "Envíos",
-        "Enviamos a todo el país por Correo Argentino. Envío gratis en compras desde $150.000.",
+        "Enviamos a todo el país por Correo Argentino. Entrega gratis en Quilmes y Zona Sur.",
     )
 
 
