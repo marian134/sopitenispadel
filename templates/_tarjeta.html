@@ -35,11 +35,11 @@
 
         <!-- ETIQUETA -->
         {% if p.stock == 1 %}
-        <span class="shop-badge shop-badge-low">ÚLTIMA</span>
+        <span class="shop-badge shop-badge-low">Última</span>
         {% elif p.stock == 2 %}
-        <span class="shop-badge shop-badge-low">ÚLTIMAS 2</span>
+        <span class="shop-badge shop-badge-low">Últimas 2</span>
         {% elif p.stock <= 0 %}
-        <span class="shop-badge shop-badge-out">SIN STOCK</span>
+        <span class="shop-badge shop-badge-out">Sin stock</span>
         {% endif %}
         {% set bf_tarjeta = black_friday and black_friday.estado == 'activo' and es_paleta(p) and p.stock > 0 %}
         {% if bf_tarjeta %}<span class="shop-badge-bf">BLACK FRIDAY</span>{% endif %}
@@ -65,7 +65,7 @@
                 action="{{ url_for('carrito_agregar', producto_id=p.id) }}"
             >
                 <button type="submit" class="shop-add" title="Agregar al carrito" aria-label="Agregar {{ p.nombre }} al carrito"
-                    onclick="window.sopiEvento && sopiEvento('add_to_cart', {value: {{ p.precio }}, items: [{item_id: '{{ p.id }}', item_name: {{ p.nombre|tojson|forceescape }}, price: {{ p.precio }}, quantity: 1}]})">+</button>
+                    onclick="window.sopiEvento && sopiEvento('add_to_cart', {value: {{ p.precio }}, items: [{item_id: '{{ p.id }}', item_name: {{ p.nombre|tojson|forceescape }}, price: {{ p.precio }}, quantity: 1}]})"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4h2l2.4 11.2a1.5 1.5 0 0 0 1.5 1.2h8.6a1.5 1.5 0 0 0 1.5-1.1L21 8H6.2"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/><path d="M13 9.5v4M11 11.5h4"/></svg></button>
             </form>
             {% endif %}
 

@@ -157,7 +157,7 @@
   </script>
 
   {# Tema oscuro: va último para pisar al resto #}
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}?v=20261127">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}?v=20261228">
 </head>
 
 <body{% if deporte_slug %} data-deporte="{{ deporte_slug }}"{% endif %}>
@@ -282,17 +282,17 @@
 
       <span>
         <i class="fas fa-credit-card"></i>
-        MERCADO PAGO
+        Mercado Pago
       </span>
 
       <span>
         <i class="fas fa-percent"></i>
-        DESCUENTO POR TRANSFERENCIA
+        5% off por transferencia
       </span>
 
       <span>
         <i class="fas fa-truck"></i>
-        ENVÍO GRATIS DESDE {{ ENVIO_GRATIS_DESDE|pesos }}
+        Envío gratis desde {{ ENVIO_GRATIS_DESDE|pesos }}
       </span>
 
     </div>
@@ -508,7 +508,7 @@
       <div class="footer-content">
 
         <div class="footer-section">
-          <h4>AYUDA</h4>
+          <h4>Ayuda</h4>
           <p><a href="{{ url_for('legales.envios') }}">Envíos</a></p>
           <p><a href="{{ url_for('zona_sur') }}">Entrega gratis en Quilmes y Zona Sur</a></p>
           <p><a href="{{ url_for('legales.devoluciones') }}">Cambios y devoluciones</a></p>
@@ -546,7 +546,7 @@
 
         <div class="footer-section">
 
-          <h4>COMPRÁ CON CONFIANZA</h4>
+          <h4>Comprá con confianza</h4>
 
           <p>
             <i class="fas fa-credit-card"></i>
@@ -570,7 +570,7 @@
 
         <div class="footer-section">
 
-          <h4>CONTACTO</h4>
+          <h4>Contacto</h4>
 
           <div class="social-links">
 
@@ -609,7 +609,7 @@
         <div>
           <i class="fas fa-shield-alt"></i>
 
-          <strong>COMPRA SEGURA</strong>
+          <strong>Compra segura</strong>
 
           <span>
             Pagá de forma segura
@@ -621,7 +621,7 @@
         <div>
           <i class="fas fa-truck"></i>
 
-          <strong>ENVÍOS</strong>
+          <strong>Envíos</strong>
 
           <span>
             Enviamos a todo el país
@@ -633,7 +633,7 @@
         <div>
           <i class="fab fa-whatsapp"></i>
 
-          <strong>ATENCIÓN</strong>
+          <strong>Atención</strong>
 
           <span>
             Consultanos por WhatsApp

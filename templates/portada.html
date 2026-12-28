@@ -22,15 +22,16 @@
     .hb { width: min(1180px, 92%); margin: 64px auto 0; }
     .hb + .hb { margin-top: 80px; }
     .hb-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-    .hb-eyebrow { display: block; font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--accent); }
-    .hb-head h2 { margin: 6px 0 0; font-size: clamp(30px, 4vw, 48px); }
+    .hb-head h2 { margin: 0; font-size: clamp(28px, 3.6vw, 44px); }
+    /* Detalle propio: una línea de cancha corta, naranja, debajo de cada título de sección */
+    .hb-head h2::after { content: ""; display: block; width: 48px; height: 3px; margin-top: 12px; border-radius: 2px; background: var(--lime, #E57E3C); }
     .hb-todo {
-        display: inline-flex; align-items: center; gap: 8px; padding: 11px 20px;
-        border-radius: 999px; background: var(--accent); color: #fff;
-        font-weight: 800; font-size: 14px; letter-spacing: .04em; text-decoration: none;
+        display: inline-flex; align-items: center; gap: 8px; padding: 12px 20px;
+        border-radius: 10px; background: var(--lime, #E57E3C); color: #fff;
+        font-weight: 600; font-size: 15px; text-decoration: none; transition: background-color .15s ease;
     }
     @media (hover: hover) and (pointer: fine) {
-  .hb-todo:hover { filter: brightness(1.1); }
+  .hb-todo:hover { background: var(--lime-dark, #cf6a2a); }
 }
     .hb-cats { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 0; }
     .hb-cats a {
@@ -41,14 +42,7 @@
   .hb-cats a:hover { border-color: var(--accent); color: var(--accent); }
 }
     .hb-fila { margin-top: 30px; }
-    .hb-fila h3 {
-        margin: 0 0 14px; font-size: 18px; letter-spacing: .02em;
-        display: flex; align-items: center; gap: 10px;
-    }
-    .hb-fila h3 span {
-        font-family: var(--f-texto, inherit); font-size: 11px; font-weight: 800; letter-spacing: .08em;
-        padding: 3px 9px; border-radius: 999px; background: var(--amarillo, #EAE339); color: var(--on-amarillo, #0b1530);
-    }
+    .hb-fila h3 { margin: 0 0 16px; font-size: 18px; }
     .hb-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
     .hb-grid .shop-product-image { height: auto; aspect-ratio: 1 / 1; }
     .hb-grid .shop-product-image img { width: 100%; height: 100%; object-fit: contain; }
@@ -57,11 +51,6 @@
         .hb { margin-top: 44px; }
         .hb + .hb { margin-top: 56px; }
         .home-hero.home-hero-corto { padding: 32px 0 24px; min-height: 0; }
-        /* beneficios en 2 x 2 para no ocupar media pantalla */
-        .home-sopi .home-benefits { grid-template-columns: 1fr 1fr; padding: 18px 0; }
-        .home-sopi .home-benefit { padding: 12px 8px; gap: 10px; border: 0; }
-        .home-sopi .home-benefit strong { font-size: 14px; }
-        .home-sopi .home-benefit span { font-size: 12px; }
     }
 </style>
 
@@ -71,8 +60,7 @@
 <!-- TÍTULO -->
 
 <section class="home-intro">
-    <span class="home-eyebrow">TIENDA DE PÁDEL Y TENIS · QUILMES Y ZONA SUR</span>
-    <h1>Paletas de pádel y todo para tu tenis</h1>
+    <h1>Tienda de pádel y tenis en Quilmes y Zona Sur</h1>
     {% if colecciones %}
     <p class="home-intro-pregunta">¿Qué paleta buscás?</p>
     <nav class="home-elegi" aria-label="Paletas según lo que buscás">
@@ -89,8 +77,9 @@
 </section>
 <style>
     .home-intro { width: min(1180px, 92%); margin: 40px auto 0; }
-    .home-intro h1 { margin: 8px 0 0; font-size: clamp(26px, 3.4vw, 40px); line-height: 1.1; }
-    .home-intro-pregunta { margin: 22px 0 10px; font-weight: 800; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; opacity: .8; }
+    /* El carrusel es la portada: este título queda chico, como presentación del selector de paletas */
+    html body .home-intro h1 { margin: 0; font-family: var(--f-texto, inherit); font-size: 15px; line-height: 1.4; font-weight: 500; letter-spacing: 0; color: var(--muted, #9fb0cc); }
+    .home-intro-pregunta { margin: 8px 0 16px; font-family: var(--f-titulo, inherit); font-size: clamp(24px, 3vw, 36px); line-height: 1.15; }
     .home-elegi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .home-elegi a { display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: 16px; text-decoration: none; color: inherit;
         border: 1px solid rgba(255,255,255,.16); background: rgba(255,255,255,.05); }
@@ -152,30 +141,8 @@
 {% endif %}
 
 
-<!-- BENEFICIOS -->
-
-<section class="home-benefits">
-    <div class="home-benefit">
-        <div class="home-benefit-icon"><i class="fas fa-credit-card"></i></div>
-        <div><strong>MERCADO PAGO</strong><span>Pagá de forma segura.</span></div>
-    </div>
-    <div class="home-benefit">
-        <div class="home-benefit-icon"><i class="fas fa-university"></i></div>
-        <div><strong>TRANSFERENCIA</strong><span>5% de descuento.</span></div>
-    </div>
-    <div class="home-benefit">
-        <div class="home-benefit-icon"><i class="fas fa-truck"></i></div>
-        <div><strong>ENVÍO GRATIS</strong><span>A todo el país desde {{ ENVIO_GRATIS_DESDE|pesos }}.</span></div>
-    </div>
-    <div class="home-benefit">
-        <div class="home-benefit-icon"><i class="fab fa-whatsapp"></i></div>
-        <div><strong>ATENCIÓN</strong><span>Consultanos por WhatsApp.</span></div>
-    </div>
-</section>
-
-
-<!-- NUEVO: SOPI TORNEOS (se ve cuando Torneos está abierto a todos) -->
-{% if torneos_visible %}{% include "torneos/_promo_portada.html" %}{% endif %}
+<!-- Los beneficios (Mercado Pago, transferencia, envío) ya están en la franja de arriba y en el pie: no se repiten acá.
+     SOPI Torneos va al final, después de los productos, para no cortar el camino a la compra. -->
 
 <!-- BLACK FRIDAY (solo en las fechas de BLACK_FRIDAY, app.py) -->
 
@@ -229,7 +196,7 @@
         {% for f in c.fotos %}<img src="{{ url_for('static', filename='img/' ~ f) }}" alt="" width="160" height="160" loading="lazy">{% endfor %}
     </div>
     <div class="combo-texto">
-        <span class="combo-chip">PROMO TENIS</span>
+        <span class="combo-chip">Promo tenis</span>
         <h2>{{ c.titulo }}</h2>
         <p><s>{{ c.normal|pesos }}</s> <strong>{{ c.precio|pesos }}</strong> · ahorrás {{ c.ahorro|pesos }}</p>
     </div>
@@ -269,7 +236,6 @@
 
     <div class="hb-head">
         <div>
-            <span class="hb-eyebrow">{{ b.deporte|upper }}</span>
             <h2>{{ 'Todo para tu pádel' if b.slug == 'padel' else 'Todo para tu tenis' }}</h2>
         </div>
         <a class="hb-todo" href="{{ url_for('catalogo', deporte_slug=b.slug) }}">Ver todo {{ b.deporte|lower }} →</a>
@@ -294,7 +260,7 @@
 
     {% if b.nuevos %}
     <div class="hb-fila">
-        <h3>Recién llegados <span>NUEVO</span></h3>
+        <h3>Recién llegados</h3>
         <div class="hb-grid">
             {% for p in b.nuevos %}{% include '_tarjeta.html' %}{% endfor %}
         </div>
@@ -305,6 +271,9 @@
 {% endfor %}
 
 
+<!-- SOPI TORNEOS (se ve cuando Torneos está abierto a todos), después de los productos -->
+{% if torneos_visible %}{% include "torneos/_promo_portada.html" %}{% endif %}
+
 
 <!-- SOBRE SOPI (ayuda a Google a entender qué vendemos) -->
 
@@ -312,7 +281,7 @@
     <div class="home-brand-inner">
         <div class="home-brand-number">SOPI</div>
         <div class="home-brand-content">
-            <span>SOBRE SOPI SPORTS</span>
+            <span>Sobre SOPI Sports</span>
             <h2>Equipamiento para quienes <em>viven el deporte.</em></h2>
             <p>
                 Trabajamos con clubes, profes y jugadores de todo el país:

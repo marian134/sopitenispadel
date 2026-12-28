@@ -14,7 +14,7 @@
         <div class="shop-hero-inner">
 
             <div class="shop-hero-copy">
-                <span class="shop-eyebrow">SOPI SPORTS • TENIS & PÁDEL</span>
+                <span class="shop-eyebrow">SOPI Sports · tenis y pádel</span>
 
                 <h1>{{ seo.h1 }}</h1>
 
@@ -35,12 +35,12 @@
             <div class="shop-hero-action">
                 {% if deporte_slug == 'tenis' %}
                     <a href="{{ url_for('catalogo', deporte_slug='padel') }}">
-                        VER PÁDEL
+                        Ver pádel
                         <span>→</span>
                     </a>
                 {% else %}
                     <a href="{{ url_for('catalogo', deporte_slug='tenis') }}">
-                        VER TENIS
+                        Ver tenis
                         <span>→</span>
                     </a>
                 {% endif %}
@@ -95,7 +95,7 @@
         <div class="shop-heading"{% if compacto %} hidden{% endif %}>
 
             <div>
-                <span class="shop-kicker">NUESTRA COLECCIÓN</span>
+                <span class="shop-kicker">Nuestra colección</span>
                 <h2>{{ deporte }}</h2>
             </div>
 

@@ -697,3 +697,82 @@ button:active:not(:disabled), .btn-primary:active, .btn-checkout:active, .shop-a
 .nav-drawer { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); overscroll-behavior: contain; }
 .mf-sheet { padding-bottom: env(safe-area-inset-bottom, 0px); }
 .mf-sheet-body { overscroll-behavior: contain; }
+
+/* =========================================================
+   PULIDO DIC. 2026
+   Títulos en mayúscula inicial y sin negrita extrema, etiquetas
+   sin mayúsculas espaciadas, el naranja como único color de botón
+   y tarjetas que no saltan al pasar el mouse.
+   ========================================================= */
+html body h1, html body h2, html body h3,
+html body .home-hero h1, html body .shop-hero h1,
+html body .product-title, html body .carrito-header h1,
+html body .pago-header h1, html body .co-head h1 {
+    text-transform: none;
+    font-weight: 600;
+    letter-spacing: -.01em;
+}
+
+/* Etiquetas chicas: se leen mejor escritas normal */
+html body .sopi-promo-bar,
+html body .home-eyebrow,
+html body .home-section-heading > span,
+html body .home-brand-content > span,
+html body .shop-eyebrow,
+html body .shop-kicker,
+html body .shop-product-brand,
+html body .product-brand, html body .marca,
+html body .cat-group-label,
+html body .combo-chip,
+html body .shop-necesidad-titulo,
+html body .pf-filtro-titulo,
+html body .shop-badge {
+    text-transform: none;
+    letter-spacing: .01em;
+}
+html body .sopi-promo-bar { font-weight: 600; }
+html body .shop-product-brand { font-size: 12px; font-weight: 500; }
+
+/* Botones: mayúscula inicial, peso medio */
+html body .shop-add, html body .product-add-button, html body .btn-primary,
+html body .btn-checkout, html body .co-confirmar, html body .pago-metodos .btn-checkout,
+html body .carrito-seguir-comprando, html body .pago-resumen .carrito-seguir-comprando,
+html body .co-cupon-form button, html body .cupon-form button, html body .home-product-cart,
+html body .bn-btn, html body .home-btn, html body .home-cta-btn, html body .shop-hero-action a {
+    text-transform: none;
+    letter-spacing: 0;
+    font-weight: 600;
+}
+html body .shop-add, html body .product-add-button, html body .btn-primary, html body .btn-checkout {
+    transition: background-color .15s ease, border-color .15s ease;
+}
+
+/* Precios: mismo ancho de números en toda la tienda */
+html body .shop-product-price, html body .product-price, html body .precio,
+html body .resumen-total, html body .carrito-subtotal strong {
+    font-variant-numeric: tabular-nums;
+    font-weight: 700;
+}
+
+/* La tarjeta ya no salta al pasar el mouse: solo se marca el borde */
+html body .shop-product-card { transition: border-color .15s ease; }
+@media (hover: hover) and (pointer: fine) {
+  html body .shop-product-card:hover { transform: none; border-color: var(--line-2); }
+}
+
+/* Las mayúsculas forzadas de style.css y orden.css pasan a escritura normal
+   (el casillero del cupón queda en mayúsculas: los códigos se escriben así) */
+html body .sopi-promo-inner, html body .nav-sport-link, html body .nav-cart,
+html body .home-section-heading h2, html body .home-sport-card h3, html body .home-benefit strong,
+html body .home-products-link strong, html body .shop-heading h2, html body .shop-filter summary,
+html body .shop-sort span, html body .shop-placeholder, html body .cart-page h1,
+html body .ficha-tecnica caption, html body .form-cantidad label, html body .btn,
+html body .product-description h3, html body .carrito-subtotal > span, html body .pago-eyebrow,
+html body .home-brand-content h2, html body .home-cta-content h2,
+html body .nav-drawer a, html body .nav-acc-btn, html body .nav-acc-btn span,
+html body .nav-drawer .nav-acc-panel a.nav-sub-genero, html body .mf-label,
+html body .footer h4 {
+    text-transform: none;
+    letter-spacing: .01em;
+}
+html body .nav-sport-link { font-weight: 600; }
