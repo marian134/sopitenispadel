@@ -260,10 +260,12 @@ def filtrar_coleccion(productos, slug):
 
 
 def resumen_colecciones(productos):
-    """Para mostrar los accesos: [{'slug','titulo','bajada','cantidad'}], solo las que tienen paletas."""
+    """Para mostrar los accesos: [{'slug','titulo','bajada','cantidad'}], solo las que tienen paletas.
+    La cantidad cuenta solo las paletas con stock: es lo que la clienta puede comprar."""
     salida = []
+    con_stock = [p for p in productos if (p.stock or 0) > 0]
     for slug, c in COLECCIONES.items():
-        n = len(filtrar_coleccion(productos, slug))
+        n = len(filtrar_coleccion(con_stock, slug))
         if n:
             salida.append({"slug": slug, "titulo": c["titulo"], "corto": c["corto"], "bajada": c["bajada"], "cantidad": n})
     return salida
