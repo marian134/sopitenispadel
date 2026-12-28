@@ -35,7 +35,11 @@ app = Flask(__name__)
 POPUP = {
     "id": "cajas-profes-oct26",
     "titulo": "Cajas x24 para profes y clubes",
-    "texto": "Head Pro, Head Championship y Penn Premier. Entrega gratis en Quilmes y Zona Sur.",
+    # Un texto por deporte; solo se muestra si hay cajas con stock (popup_cajas)
+    "textos": {
+        "tenis": "Head Pro, Head Championship y Penn Premier. Entrega gratis en Quilmes y Zona Sur.",
+        "padel": "Penn Padel, NIU Padel y NIU Pro. Entrega gratis en Quilmes y Zona Sur.",
+    },
     "cta": "Consultar por WhatsApp",
     "url": "https://wa.me/5491128321531?text=Hola%20SOPI!%20Quiero%20info%20de%20las%20cajas",
 }
@@ -722,8 +726,30 @@ def aplicar_combos(items):
     return aplicados
 
 
+def hay_pelotas(deporte_slug, solo_cajas=False):
+    """¿Queda alguna pelota de ese deporte a la venta? (para no ofrecer lo que no hay)"""
+    q = Producto.query.filter(Producto.deporte == NAV_DEPORTES[deporte_slug], Producto.categoria == "Pelotas",
+                              Producto.stock > 0).filter(con_foto())
+    if solo_cajas:
+        q = q.filter(db.func.lower(Producto.nombre).like("caja%"))
+    return q.first() is not None
+
+
+def popup_cajas(deporte_slug):
+    """El cartel de cajas x24, con las marcas de ese deporte y solo si hay stock."""
+    if estado_black_friday() or not hay_pelotas(deporte_slug, solo_cajas=True):
+        return None
+    return dict({k: v for k, v in POPUP.items() if k != "textos"}, texto=POPUP["textos"][deporte_slug])
+
+
+def _se_puede_completar(parte, faltan):
+    return Producto.query.filter(db.func.lower(Producto.nombre).in_(parte["nombres"]),
+                                 Producto.stock >= faltan).first() is not None
+
+
 def combos_casi(items):
-    """Combos a los que al cliente le falta poco (para sugerirle que los complete)."""
+    """Combos a los que al cliente le falta poco (para sugerirle que los complete).
+    Si no hay stock de lo que falta, no se sugiere."""
     sugerencias = []
     for combo in combos_activos():
         tiene = {id(parte): 0 for parte in combo["partes"]}
@@ -731,7 +757,8 @@ def combos_casi(items):
             parte = _parte_de(combo, i["producto"])
             if parte:
                 tiene[id(parte)] += i["cantidad"] - i.get("combo_cant", 0)
-        if any(tiene.values()) and not all(tiene[id(p)] >= p["cantidad"] for p in combo["partes"]):
+        faltan = [(p, p["cantidad"] - tiene[id(p)]) for p in combo["partes"] if tiene[id(p)] < p["cantidad"]]
+        if any(tiene.values()) and faltan and all(_se_puede_completar(p, n) for p, n in faltan):
             sugerencias.append(combo)
     return sugerencias
 
@@ -1920,7 +1947,8 @@ def catalogo(deporte_slug):
         "secciones": ([(COLECCIONES[coleccion]["titulo"], productos)] if coleccion and productos
                       else unir_paletas(agrupar_por_categoria(productos), filtros["sub"], productos)),
         # El cartel de cajas x24 para profes y clubes, solo en pelotas
-        "popup": POPUP if (filtros["categoria"] or "").lower().startswith("pelota") and not estado_black_friday() else None,
+        "popup": popup_cajas(deporte_slug) if (filtros["categoria"] or "").lower().startswith("pelota") else None,
+        "hay_pelotas": hay_pelotas(deporte_slug),   # banner de pelotas (index.html)
 
         "categorias": categorias,
         "categorias_agrupadas": agrupar_categorias(categorias),
