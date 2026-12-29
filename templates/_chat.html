@@ -1,0 +1,16 @@
+{# Chat "¿Te ayudamos?" (abajo a la izquierda). Lo sirve auto-pymes; las respuestas se cambian en su panel, en "Menú del bot".
+   No va en el pago, los pedidos, el admin ni las páginas de torneos con clave o enlace privado.
+   Para sacarlo de toda la web, borrá su include en base.html. #}
+{% set sin_chat = ('/admin', '/carrito', '/pedido', '/pago', '/torneos/panel', '/torneos/jugador', '/torneos/ingresar',
+                   '/torneos/nueva-clave', '/torneos/olvide-mi-clave', '/torneos/recuperar-enlace') %}
+{% if not request.path.startswith(sin_chat) %}
+<style>
+  /* sube cuando hay una barra fija abajo y se esconde con el menú, los filtros o un cartel abierto */
+  body.con-barra { --chat-abajo: 86px; }
+  @media (max-width: 700px) { body:has(#pedido-fijo:not([hidden])) { --chat-abajo: 80px; } }
+  body.nav-open, body.mf-abierto { --chat-boton: hidden; }
+  body:has(.sp-overlay.on), body:has(.ag-aviso:not([hidden])) { --chat-boton: hidden; }
+</style>
+<script async src="https://auto-pymes.onrender.com/chat.js" data-negocio="1" data-whatsapp="5491128321531" data-color="#e67e3c"
+  onload="var r = document.body.lastElementChild.shadowRoot, s = document.createElement('style'); if (r) { s.textContent = '.abrir{bottom:var(--chat-abajo,18px);visibility:var(--chat-boton,visible)}'; r.append(s); }"></script>
+{% endif %}
